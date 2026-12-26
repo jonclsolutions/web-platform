@@ -14,6 +14,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { StockItemModalComponent } from './stock-item-modal.component';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../../testing/admin-test-helpers';
 
 describe('StockItemModalComponent', () => {
@@ -83,12 +84,32 @@ describe('StockItemModalComponent', () => {
     component.pieces = 2;
     component.note = ' Broken ';
     component.save();
-    expect((ctx.dataHandler as any).post).toHaveBeenCalledOnceWith('shop/stock/movements', { reason: 'damage', note: 'Broken', items: [{ product_id: 3, variant_id: 7, pieces: 2 }] });
+    expect((ctx.dataHandler as any).post).toHaveBeenCalledOnceWith('shop/stock/movements', { reason: 'damage', warehouse_id: null, note: 'Broken', items: [{ product_id: 3, variant_id: 7, pieces: 2 }] });
     expect(closed).toEqual([true]);
 
     (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Mug', available: 1 } })));
     component.save();
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-stock.stock_error_message', 'danger');
     expect([closed, component.saving]).toEqual([[true], false]);
+  });
+
+  /**
+   * @description With more warehouses a movement is judged by the pieces of the chosen one, not by all of them.
+   * @input 1 + 4 pieces in two places; −2 in the main one, then in the other.
+   * @output Too many; valid, saved with the warehouse; the table of the places.
+   */
+  it('takes the pieces out of the chosen warehouse', () => {
+    spyOnProperty(TestBed.inject(ShopWarehousesService), 'places').and.returnValue([{ id: 1, name: 'Main', is_main: true }, { id: 5, name: 'Brno', is_main: false }] as any);
+    (ctx.dataHandler as any).get.and.returnValue(of({ row, places: [{ id: 1, name: 'Main', available: 1, reserved: 2 }, { id: 5, name: 'Brno', available: 4, reserved: 0 }], movements: [] }));
+    component.ngOnInit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.stock-places tbody tr').length).toBe(2);
+    component.pieces = -2;
+    component.note = 'Counted';
+    expect([component.there, component.tooMany]).toEqual([{ available: 1, physical: 3 }, true]);
+    component.warehouseId = 5;
+    expect(component.valid).toBeTrue();
+    component.save();
+    expect((ctx.dataHandler as any).post.calls.mostRecent().args[1].warehouse_id).toBe(5);
   });
 });

@@ -15,6 +15,7 @@ namespace App\Apps\Shop\Services;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopShipment;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Models\ShopWithdrawal;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Time\AppTime;
@@ -38,21 +39,25 @@ final class OrderPacking
     /**
      * @description The orders for packing, the oldest first.
      * @param array<int, int> $ids Order ids.
+     * @param array<int, int|null>|null $places Only the goods of these warehouses (NULL = the main one), null = of all.
      * @return Collection<int, array<string, mixed>>
      */
-    public static function of(array $ids): Collection
+    public static function of(array $ids, ?array $places = null): Collection
     {
         return ShopOrder::with(['customer', 'shippingMethod', 'paymentMethod', 'items.soldProduct', 'items.soldVariant', 'shipments.items', 'withdrawals'])
-            ->whereKey($ids)->orderBy('id')->get()->map(self::order(...));
+            ->whereKey($ids)->orderBy('id')->get()->map(fn (ShopOrder $order) => self::order($order, $places));
     }
 
     /**
      * @description One order. The slip goes to the buyer: names and labels are in the language of the order, without prices.
      * @param ShopOrder $order The order with everything of of().
+     * @param array<int, int|null>|null $places As of().
      * @return array<string, mixed>
      */
-    private static function order(ShopOrder $order): array
+    private static function order(ShopOrder $order, ?array $places): array
     {
+        $sources = OrderStock::isOnSite($order->status) && ShopWarehouse::places()->count() > 1 ? OrderSources::waiting($order->items) : [];
+        $mine = fn (int $itemId) => collect($sources[$itemId] ?? [])->filter(fn (int $pieces, int $place) => $places === null || in_array($place ?: null, $places, true));
         $sent = $order->shipments->flatMap->items->groupBy('order_item_id')->map->sum('quantity');
         $onSite = OrderStock::isOnSite($order->status);
         $items = $order->items->map(fn (ShopOrderItem $item) => [
@@ -60,7 +65,9 @@ final class OrderPacking
             'name'          => implode(' – ', array_filter([$item->product_name, $item->variant_name])),
             'buyer_name'    => implode(' – ', array_filter([$item->buyerName(), $item->buyerVariant()])),
             'quantity'      => (int) $item->quantity,
-            'waiting'       => $onSite ? max(0, $item->quantity - (int) ($sent[$item->id] ?? 0)) : 0,
+            'waiting'       => !$onSite ? 0 : ($sources ? $mine($item->id)->sum() : max(0, $item->quantity - (int) ($sent[$item->id] ?? 0))),
+            // [{name, pieces}] - where they lie, [] = the e-shop has one warehouse.
+            'places'        => $mine($item->id)->map(fn (int $pieces, int $place) => ['name' => ShopWarehouse::named($place ?: null)['name'], 'pieces' => $pieces])->values()->all(),
             // On paper the SKU of the product helps to find the shelf.
             'sku'           => $item->codes()['sku'] ?? $item->soldProduct?->sku,
             'ean'           => $item->codes()['ean'],

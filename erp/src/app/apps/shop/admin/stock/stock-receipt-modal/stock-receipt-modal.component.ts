@@ -5,11 +5,11 @@
  * @author JS
  * @created 2026
  * @description Receipt of goods: several items of one delivery with their pieces and purchase prices, the number of
- *   the document and a note. All items are saved together or none of them.
- * @dependencies AdminModalComponent, stock.models.ts, API shop/stock (goods), shop/stock/movements
+ *   the document and a note. The same window moves goods from one warehouse to another. All items are saved together or none of them.
+ * @dependencies AdminModalComponent, stock.models.ts, API shop/stock (goods), shop/stock/movements, shop/stock/transfers
  */
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Output, inject } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, Input, OnInit, Output, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Observable, finalize, map } from 'rxjs';
@@ -24,6 +24,8 @@ import { findByCode } from '../../shared/scan';
 import { ScanAnswer, ScanFieldComponent } from '../../shared/scan-field/scan-field.component';
 import { StockItem, stockItemName, validPieces } from '../stock.models';
 import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-unsaved.directive';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
+import { WarehouseSelectComponent } from '../../shared/warehouse-select/warehouse-select.component';
 
 /** A line of the receipt. */
 export interface ReceiptLine {
@@ -33,6 +35,9 @@ export interface ReceiptLine {
   /** Purchase price of a piece in EUR without VAT. */
   cost: number | null;
 }
+
+/** A receipt from a supplier, or a transfer between two warehouses. */
+export type ReceiptMode = 'receipt' | 'transfer';
 
 /** Most items of one receipt - the same limit as the API. */
 const MAX_LINES = 200;
@@ -45,20 +50,24 @@ interface ReceiptGoods extends PickedGoods { item: StockItem; }
 
 /**
  * @description Popup of a receipt of goods.
- * @usage <app-stock-receipt-modal (closed)="…($event)" /> - emits true when the goods were received.
+ * @usage <app-stock-receipt-modal mode="transfer" (closed)="…($event)" /> - emits true when the goods were received / moved.
  */
 @Component({
   selector: 'app-stock-receipt-modal',
   standalone: true,
-  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminIconComponent, GoodsPickerComponent, ScanFieldComponent],
+  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminIconComponent, GoodsPickerComponent, ScanFieldComponent, WarehouseSelectComponent],
   templateUrl: './stock-receipt-modal.component.html',
   styleUrls: ['../../../../../admin/shared-styles/modal.css', '../../shared-styles/list-page.css', '../stock-modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class StockReceiptModalComponent {
+export class StockReceiptModalComponent implements OnInit {
+  @Input() mode: ReceiptMode = 'receipt';
   /** The window should close; true = goods were received. */
   @Output() closed = new EventEmitter<boolean>();
 
+  /** Where the goods come (null = the main warehouse) and, of a transfer, where they are taken. */
+  warehouseId: number | null = null;
+  fromId: number | null = null;
   lines: ReceiptLine[] = [{ item: '', pieces: null, cost: null }];
   document = '';
   note = '';
@@ -67,9 +76,10 @@ export class StockReceiptModalComponent {
   saving = false;
 
   readonly i18n = inject(AdminLocalizationService);
-  /** Whether the person sees and enters the purchase prices. */
-  readonly seesCosts = inject(PermissionService).hasPermission('shop-costs-view');
+  /** Whether the person sees the purchase prices. */
+  private readonly mayCosts = inject(PermissionService).hasPermission('shop-costs-view');
   private readonly dataHandler = inject(DataHandler);
+  private readonly warehouses = inject(ShopWarehousesService);
   private readonly alert = inject(AlertDialogService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -78,9 +88,32 @@ export class StockReceiptModalComponent {
   /** Goods of the read codes. */
   private readonly codes = new Map<string, StockItem | null | 'ambiguous'>();
 
-  /** @description Goods of the picker for a typed text. */
+  /** @description A transfer starts with the main warehouse (or the first one of the account) and the first other place. */
+  ngOnInit(): void {
+    if (this.mode !== 'transfer') return;
+    const mine = this.warehouses.mine;
+    this.fromId = (mine.find(place => place.is_main) ?? mine[0])?.id ?? null;
+    this.warehouseId = this.warehouses.places.find(place => place.id !== this.fromId)?.id ?? null;
+  }
+
+  /** @description Whether the purchase prices are entered: with the permission, at a receipt. */
+  get seesCosts(): boolean {
+    return this.mayCosts && this.mode === 'receipt';
+  }
+
+  /** @description Text of a receipt, or the one of a transfer. */
+  m(key: string): string {
+    return this.t(`${this.mode}_${key}`);
+  }
+
+  /** @description A transfer needs two different places. */
+  get samePlace(): boolean {
+    return this.mode === 'transfer' && this.fromId === this.warehouseId;
+  }
+
+  /** @description Goods of the picker for a typed text; of a transfer with the pieces in the place they are taken from. */
   readonly searchGoods = (text: string): Observable<ReceiptGoods[]> =>
-    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=${OFFERED}&search=${encodeURIComponent(text)}`)
+    this.dataHandler.getInBackground<StockItem[]>(`shop/stock?per_page=${OFFERED}&search=${encodeURIComponent(text)}${this.fromId ? `&warehouse_id=${this.fromId}` : ''}`)
       .pipe(map(items => items.map(item => ({ item, label: this.labelOf(item), note: this.t('picker_pieces').replace('{pieces}', String(item.available)) }))));
 
   /** @description Name of the goods with the code. */
@@ -161,26 +194,29 @@ export class StockReceiptModalComponent {
 
   /** @description Whether the receipt can be saved. */
   get valid(): boolean {
-    return this.lines.every(line => this.isValid(line));
+    return !this.samePlace && this.lines.every(line => this.isValid(line));
   }
 
   /** @description Saves the receipt; success closes the window with a message. */
   save(): void {
     if (this.saving || !this.valid) return;
     this.saving = true;
-    this.dataHandler.post('shop/stock/movements', {
-      reason: 'receipt', document: this.document.trim() || null, note: this.note.trim() || null, update_cost: this.updateCost,
-      items: this.lines.map(line => {
-        const item = this.items.get(line.item)!;
-        return { product_id: item.product_id, variant_id: item.variant_id, pieces: line.pieces, unit_cost: line.cost };
-      }),
-    }).pipe(finalize(() => { this.saving = false; this.cd.markForCheck(); })).subscribe({
+    const goods = this.lines.map(line => ({ item: this.items.get(line.item)!, line })).map(({ item, line }) => ({ product_id: item.product_id, variant_id: item.variant_id, pieces: line.pieces, unit_cost: line.cost }));
+    const papers = { document: this.document.trim() || null, note: this.note.trim() || null };
+    const request = this.mode === 'transfer'
+      ? this.dataHandler.post('shop/stock/transfers', { from: this.fromId, to: this.warehouseId, ...papers, items: goods.map(({ product_id, variant_id, pieces }) => ({ product_id, variant_id, pieces })) })
+      : this.dataHandler.post('shop/stock/movements', { reason: 'receipt', warehouse_id: this.warehouseId, ...papers, update_cost: this.updateCost, items: goods });
+    request.pipe(finalize(() => { this.saving = false; this.cd.markForCheck(); })).subscribe({
       next: () => {
-        this.alert.open(this.i18n.getValue('shared.success'), this.t('receipt_saved_message'), 'success');
+        this.alert.open(this.i18n.getValue('shared.success'), this.m('saved_message'), 'success');
         this.closed.emit(true);
       },
-      // The message of the refusal is shown by the data handler; the entered lines stay.
-      error: () => undefined,
+      // The other refusals are shown by the data handler; the entered lines stay.
+      error: err => {
+        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
+          this.alert.open(this.i18n.getValue('shared.error'), this.t('transfer_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
+        }
+      },
     });
   }
 }

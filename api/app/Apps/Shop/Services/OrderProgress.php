@@ -19,6 +19,7 @@ use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopPayment;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -144,8 +145,8 @@ final class OrderProgress
      * @description Does a step: state, dates (ShopOrder), stock and coupon.
      * @param int $id Order id.
      * @param string $step One of ALL.
-     * @param array{tracking_number?: string|null, items?: array<int, array{id: int, quantity: int}>|null, reason?: string|null, paid?: bool, withdrawn_confirmed?: bool, amount?: float|null} $data
-     *   Number of the parcel and its goods when it is not everything (ship), reason (cancel), paid
+     * @param array{tracking_number?: string|null, items?: array<int, array{id: int, quantity: int}>|null, warehouse_id?: int|null, reason?: string|null, paid?: bool, withdrawn_confirmed?: bool, amount?: float|null} $data
+     *   Number of the parcel, its goods when it is not everything and the warehouse it leaves from (ship), reason (cancel), paid
      *   at the handover (deliver), sent although the buyer has withdrawn (ship), returned part of the money (refund, null = everything).
      * @return ShopOrder The changed order.
      * @throws ValidationException The step is not possible (any more) - somebody else was faster.
@@ -177,7 +178,8 @@ final class OrderProgress
             }
             $old = $order->status;
             $coupon = $order->usedCouponId();
-            if ($step === self::SHIP && !OrderParcels::send($order, $data['items'] ?? null, $data['tracking_number'] ?? null)) {
+            if ($step === self::SHIP && !OrderParcels::send($order, $data['items'] ?? null, $data['tracking_number'] ?? null,
+                empty($data['warehouse_id']) ? false : ShopWarehouse::referenceOf((int) $data['warehouse_id']))) {
                 // A part has left: the order goes on being prepared, the numbers are the ones of the parcels.
                 $order->fill(['status' => 'processing', 'tracking_number' => null])->touch();
 

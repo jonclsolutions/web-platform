@@ -22,7 +22,7 @@ import { CartItem, CartService } from '../components/services/cart.service';
 import { CurrencyService } from '../components/services/currency.service';
 import { LegalGuaranteeComponent } from '../components/legal-guarantee/legal-guarantee.component';
 import { ShopPublicService } from '../components/services/public-data.service';
-import { CartQuote, QuoteRequest } from '../components/interfaces/cart-quote.interface';
+import { CartQuote, QuoteRequest, PickupStore } from '../components/interfaces/cart-quote.interface';
 import { ShippingMethod } from '../components/interfaces/shipping-method.interface';
 import { PaymentMethod } from '../components/interfaces/payment-method.interface';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
@@ -75,6 +75,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   quoteState = signal<'loading' | 'ready' | 'error'>('loading');
   private readonly quoteRequests = new Subject<void>();
   private readonly currencies = inject(CurrencyService);
+  /** The e-shop has discount coupons. */
+  readonly coupons = this.currencies.coupons;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   shippingMethods = signal<ShippingMethod[]>([]);
@@ -122,6 +124,8 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     paymentMethodId: null as number | null,
     /** Pickup point of the carrier (only for a method that needs one). */
     pickupPoint: '',
+    /** Store of the shop the goods are picked up in. */
+    pickupStoreId: null as number | null,
     notes: '',
     agreeToTerms: false
   };
@@ -142,6 +146,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     shippingMethodId: '',
     paymentMethodId: '',
     pickupPoint: '',
+    pickupStore: '',
     company: '',
     ico: '',
     dic: '',
@@ -260,6 +265,11 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
     if (quote.coupon) this.takeCoupon(quote.coupon);
     if (this.formData.shippingMethodId) this.errors['shippingMethodId'] = '';
     if (this.formData.paymentMethodId) this.errors['paymentMethodId'] = '';
+    // The only store is chosen, one that is not offered any more is forgotten.
+    const stores = this.stores();
+    if (stores.length === 1) this.formData.pickupStoreId = stores[0].id;
+    else if (!stores.some(store => store.id === this.formData.pickupStoreId)) this.formData.pickupStoreId = null;
+    if (!stores.length || this.formData.pickupStoreId) this.errors['pickupStore'] = '';
     if (!this.needsPickupPoint()) this.errors['pickupPoint'] = '';
     if (!this.needsAddress()) this.errors['address'] = this.errors['city'] = this.errors['postalCode'] = '';
     if (!this.hasBilling()) this.clearBillingErrors();
@@ -282,6 +292,17 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
   /** @description Whether the chosen shipping method needs a pickup point of the carrier. */
   needsPickupPoint(): boolean {
     return !!this.shippingMethods().find(m => m.id === this.formData.shippingMethodId)?.requires_pickup_point;
+  }
+
+  /** @description Stores to choose from: only for goods picked up in the shop. */
+  stores(): PickupStore[] {
+    return this.needsDelivery() ? [] : this.quote()?.pickup_stores ?? [];
+  }
+
+  /** @description The buyer chose a store. */
+  selectStore(id: number): void {
+    this.formData.pickupStoreId = id;
+    this.errors['pickupStore'] = '';
   }
 
   /** @description Whether the goods are delivered (not picked up in the shop). */
@@ -515,6 +536,10 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
         this.errors['pickupPoint'] = this.needsPickupPoint() && !this.formData.pickupPoint.trim() ? this.t?.errors?.pickup_point_required : '';
         break;
 
+      case 'pickupStore':
+        this.errors['pickupStore'] = this.stores().length && !this.formData.pickupStoreId ? this.t?.errors?.store_required : '';
+        break;
+
       case 'agreeToTerms':
         this.errors['agreeToTerms'] = !this.formData.agreeToTerms ? this.t?.errors?.terms_required : '';
         break;
@@ -635,6 +660,7 @@ export class CheckoutComponent extends BasePublicComponent implements OnInit {
       payment_method_id: Number(this.formData.paymentMethodId),
       shipping_method_id: Number(this.formData.shippingMethodId),
       pickup_point: this.needsPickupPoint() ? this.formData.pickupPoint.trim() : null,
+      ...(this.stores().length ? { pickup_warehouse_id: this.formData.pickupStoreId } : {}),
       coupon_code: this.appliedCode(),
       currency: quote.currency,
       total_amount: quote.totals.final_amount,

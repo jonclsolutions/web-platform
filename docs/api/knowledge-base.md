@@ -32,6 +32,8 @@ povolují jeho oprávnění (`App\Support\KnowledgeBase\KnowledgeBase`).
     (stejná hodnota jako `data.permission` v `admin-routing.module.ts`).
   - `sections`: volitelná mapa `key` sekce → oprávnění. Použij ji pro sekce o akcích, které
     potřebují víc než zobrazení, např. vytvoření, úpravu nebo smazání.
+  - `adminPage`: volitelná cesta stránky administrace pod `/admin/<group>/`, kterou stránka popisuje.
+    Vypne-li ji nastavení aplikace (`AppManifest::switchedOffPages()`), zmizí i z manuálu.
   - `devNote`: poznámka pro vývojáře. Nikdy se neposílá do prohlížeče.
 - `cz.json`, `en.json` a další jazykové soubory obsahují texty každé stránky: `navLabel`,
   `header` a `sections`. Sekce má volitelný `key`, volitelný `heading` a své `blocks`.

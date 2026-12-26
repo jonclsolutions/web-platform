@@ -1,0 +1,65 @@
+<!--
+    @file: shop-kind.component.html
+    @path: /src/app/apps/shop/admin/shop-kind/shop-kind.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Kind of the e-shop: the ready kinds, the parts one by one with what uses them, VAT payer or not, the save button.
+-->
+
+<app-page-header [title]="t('page_title')" [subtitle]="t('page_subtitle')" />
+
+@if (failed()) {
+  <p class="kind-error" role="alert">{{ t('load_failed') }}</p>
+}
+
+@if (kind(); as k) {
+  <form class="kind" (ngSubmit)="save()">
+    <fieldset class="kind-card" [disabled]="!canUpdate">
+      <legend>{{ t('presets_title') }}</legend>
+      <p class="kind-hint">{{ t('presets_hint') }}</p>
+      <div class="kind-presets">
+        @for (name of presetNames(); track name) {
+          <label class="kind-preset" [class.kind-preset--on]="chosenPreset() === name">
+            <input type="radio" name="preset" [value]="name" [checked]="chosenPreset() === name" (change)="choosePreset(name)">
+            <span><strong>{{ t('preset_' + name) }}</strong><span class="kind-text">{{ t('preset_' + name + '_text') }}</span></span>
+          </label>
+        }
+      </div>
+      @if (!chosenPreset()) { <p class="kind-hint kind-note" role="status">{{ t('preset_own') }}</p> }
+    </fieldset>
+
+    <fieldset class="kind-card" [disabled]="!canUpdate">
+      <legend>{{ t('features_title') }}</legend>
+      <p class="kind-hint">{{ t('features_hint') }}</p>
+      @for (feature of k.features; track feature.key) {
+        <label class="kind-feature">
+          <input type="checkbox" [name]="'feature-' + feature.key" [checked]="feature.on" (change)="toggle(feature.key)">
+          <span><strong>{{ t('feature_' + feature.key) }}</strong><span class="kind-text">{{ t('feature_' + feature.key + (feature.on ? '_text' : '_off')) }}</span>
+            @if (usesOf(feature); as uses) { <span class="kind-uses">{{ uses }}</span> }</span>
+        </label>
+      }
+    </fieldset>
+
+    <fieldset class="kind-card" [disabled]="!canUpdate">
+      <legend>{{ t('vat_title') }}</legend>
+      <div class="kind-presets">
+        <label class="kind-preset" [class.kind-preset--on]="k.vat_payer">
+          <input type="radio" name="vat_payer" [checked]="k.vat_payer" (change)="setVatPayer(true)">
+          <span><strong>{{ t('vat_payer') }}</strong><span class="kind-text">{{ t('vat_payer_text') }}</span></span>
+        </label>
+        <label class="kind-preset" [class.kind-preset--on]="!k.vat_payer">
+          <input type="radio" name="vat_payer" [checked]="!k.vat_payer" (change)="setVatPayer(false)">
+          <span><strong>{{ t('vat_none') }}</strong><span class="kind-text">{{ t('vat_none_text') }}</span></span>
+        </label>
+      </div>
+      <p class="kind-hint kind-note">{{ t('vat_hint') }}</p>
+    </fieldset>
+
+    <p class="kind-hint">{{ t('company_hint') }} <a routerLink="/admin/core/settings">{{ t('company_link') }}</a></p>
+
+    @if (canUpdate) {
+      <button type="submit" class="am-btn am-btn--primary" [disabled]="saving()">{{ i18n.getValue('shared.save') }}</button>
+    }
+  </form>
+}

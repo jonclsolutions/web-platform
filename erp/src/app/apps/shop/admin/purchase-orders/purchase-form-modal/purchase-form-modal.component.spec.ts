@@ -60,7 +60,7 @@ describe('PurchaseFormModalComponent', () => {
     dh().post.and.returnValue(of({}));
     c.save(true);
     expect(dh().post).toHaveBeenCalledOnceWith('shop/purchase-orders', {
-      supplier_id: 1, ordered: true, expected_on: dayAhead(7), note: null,
+      supplier_id: 1, ordered: true, expected_on: dayAhead(7), warehouse_id: null, note: null,
       items: [{ product_id: 5, variant_id: null, quantity: 12, unit_cost: 3.5 }, { product_id: 6, variant_id: 9, quantity: 3, unit_cost: null }],
     });
     expect(closed).toEqual([true]);

@@ -49,6 +49,24 @@ describe('AdminModulesService', () => {
   });
 
   /**
+   * @description A page switched off by the settings of its application is not in the menu, has no address and is never the landing page - also for the sysadmin.
+   * @input The first page of the menu of an installed application switched off; sysadmin.
+   * @output The rest of the menu; pageUrl null; another landing page; empty groups are left out.
+   */
+  it('leaves out the switched-off pages of an application', () => {
+    const app = APPS.find(item => navOf(item.id).flatMap(group => group.items).length > 1);
+    if (!app) return pending('no application with more pages');
+    ctx.auth.session.role = 'sysadmin';
+    const pages = navOf(app.id).flatMap(group => group.items).map(item => item.path);
+    expect(service.landingUrl(app.id)).toBe(`/admin/${app.id}/${pages[0]}`);
+    ctx.auth.session.offPages = { [app.id]: [pages[0]] };
+    expect(service.nav(app.id).flatMap(group => group.items).map(item => item.path)).toEqual(pages.slice(1));
+    expect(service.nav(app.id).every(group => group.items.length > 0)).toBeTrue();
+    expect(service.landingUrl(app.id)).toBe(`/admin/${app.id}/${pages[1]}`);
+    expect(service.pageUrl(app.id, pages[0])).toBeNull();
+  });
+
+  /**
    * @description A module is available with its tab permission and a page; the landing page is
    *   the first page of the sidebar the user may open; the applications follow the same rule.
    * @input view-project-portal + project-portal-view-logs; then + project-portal-projects-view; then

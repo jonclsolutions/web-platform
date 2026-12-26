@@ -34,13 +34,11 @@ import { IconComponent } from '../../../../shared/components/icon/icon.component
 import { RecordHistoryComponent } from '../../../../admin/components/record-history/record-history.component';
 import { RowButton, RowButtonLanguage, languageRowButtons } from '../../../../admin/components/builders/row-button-builder/row-button';
 import { RowButtonBuilderComponent } from '../../../../admin/components/builders/row-button-builder/row-button-builder.component';
+import { ShopImageFilesService } from '../shared/shop-image-files.service';
 import { ShopLanguagesService } from '../shared/shop-languages.service';
 import { TranslationFieldsComponent } from '../shared/translation-fields/translation-fields.component';
 import { TranslatedField, Translations, missingTexts } from '../shared/translations';
 import { AsksUnsavedDirective } from '../../../../admin/shared-forms/asks-unsaved.directive';
-
-/** Largest image the API takes. */
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
 /**
  * @description Orchestrates the category management interface, handling recursive tree display, editing, and side-panel product associations.
@@ -321,6 +319,9 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     this.cd.markForCheck();
   }
 
+  /** Check and shrinking of the chosen image; saving waits while it is busy. */
+  readonly imageFiles = inject(ShopImageFilesService);
+
   /** The edited category had an image when the form was opened. */
   private hadImage = false;
 
@@ -329,17 +330,16 @@ export class CategoriesComponent extends BaseDataComponent<CategoryNode> impleme
     return this.newImage?.preview ?? this.storedImage;
   }
 
-  /** @description A file from the disk: JPG, PNG or WebP up to 5 MB, as the API takes it. */
-  onImageChosen(event: Event): void {
+  /** @description A file from the disk: JPG, PNG or WebP; one over the limit of the API is shrunk, when the user agrees. */
+  async onImageChosen(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    input.value = '';
-    if (!file) return;
-    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > MAX_IMAGE_BYTES) {
-      this.alertDialogService.open(this.t('form_title'), this.t('image_invalid'), 'warning');
-      return;
-    }
-    this.setImage(file);
+    const edited = this.edited;
+    const taken = this.imageFiles.take(input);
+    this.cd.markForCheck();
+    const file = await taken;
+    input.value = ''; // the same file can be chosen again
+    this.cd.markForCheck();
+    if (file && edited && this.edited?.id === edited.id) this.setImage(file);
   }
 
   /** @description Chooses an image, null = the category will have none. */

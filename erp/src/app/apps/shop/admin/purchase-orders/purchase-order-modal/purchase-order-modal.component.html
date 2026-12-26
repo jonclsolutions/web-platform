@@ -36,6 +36,7 @@
       <div><dt>{{ t('col_status') }}</dt><dd><span class="table-badge" [attr.data-tone]="tones[order.status]">{{ t('status_' + order.status) }}</span></dd></div>
       <div><dt>{{ t('col_ordered_at') }}</dt><dd>{{ date(order.ordered_at) }}</dd></div>
       @if (!isOpen || !canUpdate) { <div><dt>{{ t('col_expected_on') }}</dt><dd>{{ day(order.expected_on) }}</dd></div> }
+      @if (places.length && order.warehouse) { <div><dt>{{ t('label_warehouse') }}</dt><dd>{{ order.warehouse.name }}</dd></div> }
       @if (order.closed_at) { <div><dt>{{ t('col_closed_at') }}</dt><dd>{{ date(order.closed_at) }}</dd></div> }
       @if (order.supplier?.email) { <div><dt>{{ t('label_email') }}</dt><dd>{{ order.supplier!.email }}</dd></div> }
       @if (order.supplier?.phone) { <div><dt>{{ t('label_phone') }}</dt><dd>{{ order.supplier!.phone }}</dd></div> }

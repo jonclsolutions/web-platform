@@ -13,6 +13,7 @@
 namespace App\Apps\Shop\Http\Resources;
 
 use App\Apps\Shop\Models\ShopStocktakeItem;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Http\Resources\Concerns\WithAuthorship;
 use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
@@ -34,6 +35,7 @@ class ShopStocktakeResource extends JsonResource
         return [
             'id'               => $this->id,
             'name'             => $this->name,
+            'warehouse'        => ShopWarehouse::named($this->warehouse_id),
             'status'           => $this->status,
             'note'             => $this->note,
             'items_count'      => (int) $this->items_count,

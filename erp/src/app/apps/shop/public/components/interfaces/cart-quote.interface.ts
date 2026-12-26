@@ -45,6 +45,16 @@ export interface QuoteTotals {
   final_amount: number;
 }
 
+/** A store of the shop; `stock` = whether the goods of the cart are there. */
+export interface PickupStore {
+  id: number;
+  name: string;
+  address: string | null;
+  opening_hours: string | null;
+  phone: string | null;
+  stock?: 'all' | 'part' | 'none';
+}
+
 /** What is sent to be priced. */
 export interface QuoteRequest {
   items: { product_id: number; product_variant_id: number | null; quantity: number }[];
@@ -71,6 +81,8 @@ export interface CartQuote {
   payment_methods: { id: number; fee: number }[];
   shipping_method_id: number | null;
   payment_method_id: number | null;
+  /** Stores to pick the goods up in, [] = nothing to choose. */
+  pickup_stores?: PickupStore[];
   totals: QuoteTotals;
   vat: { rate: number; base: number; vat: number }[];
 }

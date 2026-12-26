@@ -10,9 +10,10 @@
  */
 
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 
 import { StockReceiptModalComponent } from './stock-receipt-modal.component';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
 import { AdminTestContext, createAdminTestContext } from '../../../../../../testing/admin-test-helpers';
 
 describe('StockReceiptModalComponent', () => {
@@ -23,6 +24,7 @@ describe('StockReceiptModalComponent', () => {
 
   beforeEach(async () => {
     ctx = createAdminTestContext();
+    ctx.auth.session.offPages = { shop: ['warehouses'] };
     await TestBed.configureTestingModule({ imports: [StockReceiptModalComponent], providers: ctx.providers }).compileComponents();
     const goods = [
       { id: 'p1', product_id: 1, variant_id: null, product_name: 'Lamp', variant_name: null, sku: 'L1', ean: '96385074' },
@@ -90,7 +92,7 @@ describe('StockReceiptModalComponent', () => {
     component.document = ' DL 12 ';
     component.save();
     expect((ctx.dataHandler as any).post).toHaveBeenCalledOnceWith('shop/stock/movements', {
-      reason: 'receipt', document: 'DL 12', note: null, update_cost: true,
+      reason: 'receipt', warehouse_id: null, document: 'DL 12', note: null, update_cost: true,
       items: [{ product_id: 3, variant_id: 7, pieces: 2, unit_cost: 40.5 }, { product_id: 1, variant_id: null, pieces: 5, unit_cost: null }],
     });
     expect(closed).toEqual([true]);
@@ -123,5 +125,29 @@ describe('StockReceiptModalComponent', () => {
     expect(component.answer).toEqual({ ok: false, text: 'shop-stock.scan_unknown' });
     expect(component.lines.length).toBe(1);
     expect((ctx.dataHandler as any).getInBackground.calls.count()).toBe(3); // the second reading of the EAN needs no request
+  });
+
+  /**
+   * @description A transfer starts with the main warehouse and the first other place, looks for the goods there and needs two different places.
+   * @input Two places; the lamp, 2 pcs; the same place twice; save.
+   * @output The search with warehouse_id; not valid; POST shop/stock/transfers without prices; a refusal says how many pieces there are.
+   */
+  it('moves goods between the warehouses', () => {
+    const places = [{ id: 1, name: 'Main', is_main: true }, { id: 5, name: 'Brno', is_main: false }];
+    spyOnProperty(TestBed.inject(ShopWarehousesService), 'places').and.returnValue(places as any);
+    component.mode = 'transfer';
+    component.ngOnInit();
+    expect([component.fromId, component.warehouseId, component.seesCosts]).toEqual([1, 5, false]);
+    component.searchGoods('lamp').subscribe(goods => component.choose(component.lines[0], goods[0]));
+    expect((ctx.dataHandler as any).getInBackground).toHaveBeenCalledWith('shop/stock?per_page=20&search=lamp&warehouse_id=1');
+    component.lines[0].pieces = 2;
+    component.warehouseId = 1;
+    expect(component.valid).toBeFalse();
+    component.warehouseId = 5;
+    (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Lamp', available: 1 } })));
+    component.save();
+    expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('shop/stock/transfers', { from: 1, to: 5, document: null, note: null, items: [{ product_id: 1, variant_id: null, pieces: 2 }] });
+    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-stock.transfer_error_message', 'danger');
+    expect(closed).toEqual([]);
   });
 });

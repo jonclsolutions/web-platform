@@ -13,6 +13,7 @@
 namespace App\Apps\Shop\Http\Resources;
 
 use App\Apps\Shop\Models\ShopPurchaseOrderItem;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Http\Resources\Concerns\WithAuthorship;
 use App\Models\Legal\SiteSetting;
 use App\Support\Time\AppTime;
@@ -38,6 +39,7 @@ class ShopPurchaseOrderResource extends JsonResource
             'supplier_id'     => $this->supplier_id,
             'supplier_name'   => $this->supplier_name,
             'supplier'        => $this->whenLoaded('supplier', fn () => $this->supplier?->only(['email', 'phone', 'contact_person'])),
+            'warehouse'       => ShopWarehouse::named($this->warehouse_id) + ['address' => $this->when($this->relationLoaded('items'), fn () => $this->warehouse?->address)],
             'status'          => $this->status,
             'note'            => $this->note,
             'pieces'          => (int) $this->pieces,

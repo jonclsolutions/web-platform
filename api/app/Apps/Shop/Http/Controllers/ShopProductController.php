@@ -24,15 +24,18 @@ use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\ListPrice;
 use App\Apps\Shop\Models\ShopCategory;
 use App\Apps\Shop\Models\ShopLog;
+use App\Apps\Shop\Models\ShopManufacturer;
 use App\Apps\Shop\Http\Resources\ShopProductResource;
 use App\Apps\Shop\Http\Resources\ShopProductVariantResource;
 use App\Apps\Shop\Http\Requests\ShopProduct\StoreShopProductRequest;
 use App\Apps\Shop\Http\Requests\ShopProduct\UpdateShopProductRequest;
+use App\Apps\Shop\Services\PickupStores;
 use App\Apps\Shop\Services\ProductCopy;
 use App\Apps\Shop\Services\ProductImages;
 use App\Apps\Shop\Support\Ean;
 use App\Support\Media\MediaFileException;
 use App\Apps\Shop\Support\InsufficientStockException;
+use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopLanguage;
 use App\Apps\Shop\Support\WordSearch;
 use App\Apps\Shop\Support\Stock;
@@ -224,6 +227,7 @@ class ShopProductController extends Controller
                 $productData['is_active'] = false;
             }
 
+            $productData = $this->madeByTheShop($productData);
             $product = ShopProduct::create($productData);
 
             $primaryId   = isset($productData['category_id']) ? (int) $productData['category_id'] : null;
@@ -335,7 +339,7 @@ class ShopProductController extends Controller
                 $updateData['is_active'] = false;
             }
 
-            $product->update($updateData);
+            $product->update(array_key_exists('manufacturer_id', $updateData) ? $this->madeByTheShop($updateData) : $updateData);
 
             $primaryId = $sendsCategory
                 ? (!empty($updateData['category_id']) ? (int) $updateData['category_id'] : null)
@@ -396,6 +400,18 @@ class ShopProductController extends Controller
             $this->logAction($request, ShopLog::class, 'error', 'ShopProduct', "Update failed for ID {$id}: " . $e->getMessage(), (int) $id, 'ShopProduct');
             return response()->json(['message' => 'Update failed.'], 500);
         }
+    }
+
+    /**
+     * @description Goods without a manufacturer in an e-shop that sells only what it makes: the shop itself is the manufacturer.
+     * @param array<string, mixed> $data Data of the product.
+     * @return array<string, mixed>
+     */
+    private function madeByTheShop(array $data): array
+    {
+        return empty($data['manufacturer_id']) && empty($data['gpsr_exempt']) && !ShopFeatures::on(ShopFeatures::MANUFACTURERS)
+            ? ['manufacturer_id' => ShopManufacturer::own()->id] + $data
+            : $data;
     }
 
     /**
@@ -757,7 +773,10 @@ class ShopProductController extends Controller
             return response()->json(['message' => 'Product not found or not active.'], 404);
         }
 
-        return $this->respond(new ShopProductResource($product));
+        // Stores with the pickup and whether the goods are there (only when the e-shop has some).
+        $stores = PickupStores::forProduct($product);
+
+        return $this->respond(new ShopProductResource($product), 200, $stores ? ['pickup_stores' => $stores] : []);
     }
 
     /**

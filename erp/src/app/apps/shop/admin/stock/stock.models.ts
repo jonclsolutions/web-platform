@@ -56,10 +56,20 @@ export interface StockMovement {
   document: string | null;
   note: string | null;
   created_at: string;
+  /** Where it happened. */
+  warehouse?: { id: number; name: string };
+}
+
+/** Pieces of an item in one warehouse. */
+export interface StockPlace {
+  id: number;
+  name: string;
+  available: number;
+  reserved: number;
 }
 
 /** Reasons of the movements (ShopStockMovement::REASONS). */
-export const STOCK_REASONS = ['opening', 'receipt', 'correction', 'damage', 'loss', 'order', 'release', 'return', 'split', 'inventory', 'removed', 'restored'];
+export const STOCK_REASONS = ['opening', 'receipt', 'correction', 'damage', 'loss', 'order', 'release', 'return', 'split', 'inventory', 'removed', 'restored', 'transfer'];
 
 /** Reasons entered in the window of an item (a receipt has its own window). */
 export const ITEM_REASONS = ['correction', 'damage', 'loss'];
@@ -67,7 +77,7 @@ export const ITEM_REASONS = ['correction', 'damage', 'loss'];
 /** Tones of the reasons: goods came in / left with an order / were lost. */
 export const STOCK_REASON_TONES: BadgeTones = {
   receipt: 'success', return: 'success', release: 'info', order: 'neutral', opening: 'neutral', split: 'neutral', removed: 'warning', restored: 'info',
-  correction: 'warning', inventory: 'info', damage: 'danger', loss: 'danger',
+  correction: 'warning', inventory: 'info', transfer: 'info', damage: 'danger', loss: 'danger',
 };
 
 /** Highest number of pieces of one movement - the same limit as the API. */

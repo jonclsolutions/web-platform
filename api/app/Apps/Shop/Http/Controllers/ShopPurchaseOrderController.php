@@ -18,6 +18,7 @@ use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopPurchaseOrder;
 use App\Apps\Shop\Models\ShopSupplier;
 use App\Apps\Shop\Services\Purchasing;
+use App\Apps\Shop\Support\WarehouseChoice;
 use App\Http\Controllers\Controller;
 use App\Support\Database\Like;
 use App\Support\Http\ListField;
@@ -53,7 +54,7 @@ class ShopPurchaseOrderController extends Controller
 
     /**
      * @description List of the orders, the newest first; preset `late` = the goods did not come by the expected day.
-     * @param Request $request search, conditions, sorting, paging, no_pagination (export).
+     * @param Request $request warehouse_id, search, conditions, sorting, paging, no_pagination (export).
      * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
@@ -66,6 +67,7 @@ class ShopPurchaseOrderController extends Controller
         if ($request->input('preset') === 'late') {
             $query->late();
         }
+        WarehouseChoice::narrow($query, $request);
         $this->applySorting($query, $request, 'id', 'desc');
 
         return $request->boolean('no_pagination')
@@ -80,7 +82,7 @@ class ShopPurchaseOrderController extends Controller
      */
     public function show($id): JsonResponse
     {
-        return $this->respond(new ShopPurchaseOrderResource(ShopPurchaseOrder::withTotals()->with(['supplier', 'items' => fn ($query) => $query->orderBy('id')])->findOrFail($id)));
+        return $this->respond(new ShopPurchaseOrderResource(ShopPurchaseOrder::withTotals()->with(['supplier', 'warehouse', 'items' => fn ($query) => $query->orderBy('id')])->findOrFail($id)));
     }
 
     /**

@@ -343,4 +343,21 @@ describe('ProductDetailComponent', () => {
     expect(page.unitText()).toBe('');
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description Stores with the pickup say whether the chosen variant is there; sold out everywhere = nothing to say.
+   * @input Two stores: Red in the first one only; Red, then Blue (sold out).
+   * @output there true / false; no stores.
+   */
+  it('tells which stores have the goods', fakeAsync(() => {
+    const store = (id: number, variants: number[]) => ({ id, name: `Store ${id}`, address: 'Street', opening_hours: null, in_stock: true, variants });
+    create({ ...withVariants, pickup_stores: [store(1, [10]), store(2, [])] });
+    page.selectedVariant.set(withVariants.variants[1]);
+    fixture.detectChanges();
+    expect(page.stores().map(item => item.there)).toEqual([true, false]);
+    expect(fixture.nativeElement.querySelectorAll('.stores li').length).toBe(2);
+    page.selectedVariant.set(withVariants.variants[0]);
+    expect(page.stores()).toEqual([]);
+    discardPeriodicTasks();
+  }));
 });

@@ -12,6 +12,7 @@
 
 import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
@@ -20,6 +21,7 @@ import { PurchaseFormModalComponent } from './purchase-form-modal/purchase-form-
 import { PurchaseOrderModalComponent } from './purchase-order-modal/purchase-order-modal.component';
 import { PurchaseOrder, dayText, euro } from './purchase-orders.models';
 import * as Config from './purchase-orders.config';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 
 /**
  * @description Page `/admin/shop/purchase-orders`.
@@ -57,10 +59,11 @@ export class PurchaseOrdersComponent extends BaseDataComponent<any> implements C
     private router: Core.Router
   ) {
     super(dataHandler, cd, genericTableService);
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    const warehouses = inject(ShopWarehousesService);
+    combineLatest([this.i18n.translations$, warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
-      this.columns = Config.createPurchaseColumns(this.i18n);
-      this.filterColumns = Config.createPurchaseFilterColumns(this.i18n);
+      this.columns = warehouses.withColumn(Config.createPurchaseColumns(this.i18n));
+      this.filterColumns = warehouses.withFilter(Config.createPurchaseFilterColumns(this.i18n));
       this.detailsColumns = Config.createPurchaseDetailsColumns(this.i18n);
       this.toolbarButtons = Config.createPurchaseToolbarButtons(this.i18n, this.canUpdate);
       this.cd.markForCheck();

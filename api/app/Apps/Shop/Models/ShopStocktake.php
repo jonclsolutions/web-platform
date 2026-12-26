@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property string $name Name of the stock-taking (the document of its movements).
+ * @property int|null $warehouse_id Counted warehouse, NULL = the main one.
  * @property string $status One of STATUSES.
  * @property string|null $note
  * @property \Illuminate\Support\Carbon|null $closed_at When it was closed or canceled.
@@ -41,7 +42,7 @@ class ShopStocktake extends Model
     protected $table = 'shop_stocktakes';
 
     /** @var array<int, string> */
-    protected $fillable = ['name', 'status', 'note', 'closed_at'];
+    protected $fillable = ['warehouse_id', 'name', 'status', 'note', 'closed_at'];
 
     /** @var array<string, string> */
     protected $attributes = ['status' => self::OPEN];

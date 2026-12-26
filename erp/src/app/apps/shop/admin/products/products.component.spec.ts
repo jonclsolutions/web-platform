@@ -7,7 +7,7 @@
  * @description Unit tests of ProductsComponent and products.config.ts – the product catalogue:
  *   translated configuration, toolbar by permission, list rows with price / category / supplier,
  *   category and supplier lookups, trash, details / edit / variants / images modals (prices from
- *   nested or flat values), variant and image editing, file checks (max 5 MB), validation rules
+ *   nested or flat values), variant and image editing, chosen files, validation rules
  *   and the multipart payload sent when saving (POST, _method=PUT for edits).
  * @dependencies
  * - src/testing/admin-test-helpers.ts (all admin doubles), LoadingService (real, spied on),
@@ -63,6 +63,26 @@ describe('ProductsComponent', () => {
   afterEach(() => { fixture.destroy(); });
 
   describe('configuration and list', () => {
+    /**
+     * @description Parts the e-shop does not use are not in the form, the filter or the actions, and nothing is loaded for them.
+     * @input suppliers, manufacturers and attributes off.
+     * @output No supplier field / filter / column, no manufacturer filter, no variants button and tab; no request for them.
+     */
+    it('leaves out the switched-off parts', () => {
+      ctx.auth.session.offPages = { shop: ['suppliers', 'manufacturers', 'attributes'] };
+      fixture.destroy();
+      dh().getCollection.calls.reset();
+      fixture = TestBed.createComponent(ProductsComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+      expect(component.formFields.map(f => f.column_name)).not.toContain('supplier_id');
+      expect(component.filterColumns.map(c => c.key)).not.toContain('supplier_id');
+      expect(component.filterColumns.map(c => c.key)).not.toContain('manufacturer_id');
+      expect(component.buttons.map(b => b.action)).not.toContain('custom_prod_var');
+      expect(component.formTabs.find(tab => tab.value === 'variants')?.hidden).toBeTrue();
+      expect(dh().getCollection.calls.allArgs().filter(([url]: string[]) => /suppliers|manufacturers|attributes/.test(url))).toEqual([]);
+    });
+
     /**
      * @description The configuration is built from the 'shop-products' translations.
      * @input  component created
@@ -460,41 +480,42 @@ describe('ProductsComponent', () => {
     });
 
     /**
-     * @description Selected image files are limited to JPG / PNG / WebP up to 5 MB (as the API)
-     *   and shown as a preview; the inputs offer only those types.
-     * @input  onFileSelected with 6 MB, a GIF, empty selection, 1 KB (product with images), 1 KB (no images); same for variant images
-     * @output warning 'shop-products.file_too_large_message' / 'file_type_message' and input cleared; preview data URL set;
-     *   nothing without a target image; imageAccept 'image/jpeg,image/png,image/webp'
+     * @description A chosen image gets into its row with a preview, a refused one changes nothing; the inputs offer only the types the API takes.
+     * @input  a GIF; 1 KB for an image of the product and of a variant; empty selection; 1 KB without a row
+     * @output a warning; name and data URL in the rows; nothing; imageAccept 'image/jpeg,image/png,image/webp'
      */
-    it('checks and previews image files', async () => {
-      const big = fileInput(6 * 1024 * 1024);
-      component.onFileSelected(big, 0);
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.file_too_large_title', 'shop-products.file_too_large_message', 'warning');
-      expect(big.target.value).toBe('');
-      const gif = { target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })], value: 'C:\\fake\\a.gif' } };
-      component.onVariantImageFileSelected(gif, 0);
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-products.file_type_title', 'shop-products.file_type_message', 'warning');
-      expect(gif.target.value).toBe('');
+    it('puts the chosen image files into their rows', async () => {
       expect(component.imageAccept).toBe('image/jpeg,image/png,image/webp');
-      component.onFileSelected({ target: { files: [] } }, 0);
       component.editingProduct = { images: [{ image_path: '' }] };
-      component.onFileSelected(fileInput(1024), 0);
-      expect(component.editingProduct.images[0].image_path).toBe('a.png');
-      await new Promise(r => setTimeout(r, 50));
-      expect(component.editingProduct.images[0].url).toMatch(/^data:/);
-      component.editingProduct = {};
-      expect(() => component.onFileSelected(fileInput(1024), 0)).not.toThrow();
-
-      const bigV = fileInput(6 * 1024 * 1024);
-      component.onVariantImageFileSelected(bigV, 0);
-      expect(bigV.target.value).toBe('');
-      component.onVariantImageFileSelected({ target: { files: [] } }, 0);
       component.editingVariantImages = [{ image_path: '', alt_text: '', is_primary: false, sort_order: 0 }];
-      component.onVariantImageFileSelected(fileInput(1024, 'v.png'), 0);
-      expect(component.editingVariantImages[0].image_path).toBe('v.png');
+      const [image, variantImage] = [component.editingProduct.images[0], component.editingVariantImages[0]];
+      await component.onFileSelected({ target: { files: [new File(['x'], 'a.gif', { type: 'image/gif' })], value: 'x' } }, 0);
+      expect(ctx.alert.open).toHaveBeenCalledWith('shop-image.type_title', 'shop-image.type_message', 'warning');
+      await component.onFileSelected({ target: { files: [] } }, 0);
+      expect(image.image_path).toBe('');
+      await component.onFileSelected(fileInput(1024), 0);
+      await component.onVariantImageFileSelected(fileInput(1024, 'v.png'), 0);
+      expect([image.image_path, variantImage.image_path]).toEqual(['a.png', 'v.png']);
       await new Promise(r => setTimeout(r, 50));
-      expect(component.editingVariantImages[0].url).toMatch(/^data:/);
-      expect(() => component.onVariantImageFileSelected(fileInput(1024), 5)).not.toThrow();
+      expect(image.url).toMatch(/^data:/);
+      expect(variantImage.url).toMatch(/^data:/);
+      await expectAsync(component.onVariantImageFileSelected(fileInput(1024), 5)).toBeResolved();
+      component.editingProduct = {};
+      await expectAsync(component.onFileSelected(fileInput(1024), 0)).toBeResolved();
+    });
+
+    /**
+     * @description A new image of a variant stays a file when the images of the variant are opened again before the product is saved.
+     * @input  a variant with a chosen file; editVariantImages twice with a save between
+     * @output the same File
+     */
+    it('keeps a new image of a variant', () => {
+      const file = new File(['x'], 'v.png', { type: 'image/png' });
+      component.editingProduct = { variants: [{ variant_name: 'A', images: [{ image_path: 'v.png', file }] }] };
+      component.editVariantImages(0);
+      component.saveVariantImages();
+      component.editVariantImages(0);
+      expect(component.editingVariantImages[0].file).toBe(file);
     });
   });
 

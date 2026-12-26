@@ -52,4 +52,16 @@ describe('packing.models', () => {
     expect(packingSlip(gone, null, 'cs-CZ').rows).toEqual([['Tasse – Rot', 'M-1', 3], ['Buch', '', 1]]);
     expect(packingSlip(gone, null, 'cs-CZ').intro).toContain('Abholstelle: Box 7');
   });
+
+  /**
+   * @description With more warehouses the list goes place by place.
+   * @input Mugs 1 + 1 in two places.
+   * @output A row for each place with its name in front.
+   */
+  it('lists the goods by the warehouse', () => {
+    const order = packedOrder({ items: [{ ...packedOrder().items[0], places: [{ name: 'Main', pieces: 1 }, { name: 'Brno', pieces: 1 }] }] });
+    const list = pickingList([order], i18n);
+    expect(list.headers[0]).toBe('shop-orders.pack_col_place');
+    expect(list.rows.map(row => [row[0], row[1], row[4]])).toEqual([['Brno', 'Mug – Red', 1], ['Main', 'Mug – Red', 1]]);
+  });
 });

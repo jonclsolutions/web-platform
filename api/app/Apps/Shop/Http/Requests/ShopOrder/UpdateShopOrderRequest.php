@@ -118,6 +118,8 @@ class UpdateShopOrderRequest extends FormRequest
             'shipping_country'     => [...$sent, $address, 'string', 'max:50'],
             ...BillingAddress::rules(),
             'pickup_point'         => ['nullable', 'string', 'max:255'],
+            // Store of the shop (its name and address are written to pickup_point).
+            'pickup_warehouse_id'  => ['nullable', 'integer', Rule::exists('shop_warehouses', 'id')->where('type', 'store')],
             'notes'                => ['nullable', 'string', 'max:1000'],
             // Language of the e-mails to the customer.
             'lang'                 => ['sometimes', 'required', Rule::in([...ShopOrder::languages(), $order?->lang])],

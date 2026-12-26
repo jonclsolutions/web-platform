@@ -57,7 +57,7 @@ final class OrderStock
     {
         foreach ($order->items as $item) {
             $held = min($item->heldQuantity(), $item->quantity - $item->sentQuantity());
-            self::move($item, $held, ShopStockMovement::RELEASE);
+            OrderSources::giveBack($item, $held);
             $item->update(['restocked_quantity' => $item->restocked_quantity + $held]);
         }
     }
@@ -70,10 +70,9 @@ final class OrderStock
      */
     public static function hold(ShopOrder $order): void
     {
-        foreach ($order->items as $item) {
-            $sent = $item->sentQuantity();
-            $taken = min((int) $item->restocked_quantity, $item->quantity - $sent);
-            self::move($item, -$taken, ShopStockMovement::ORDER);
+        $lines = $order->items->map(fn (ShopOrderItem $item) => [$item, $sent = $item->sentQuantity(), min((int) $item->restocked_quantity, $item->quantity - $sent)]);
+        OrderSources::take($order, $lines->map(fn (array $line) => [$line[0], $line[2]]));
+        foreach ($lines as [$item, $sent, $taken]) {
             $item->update(['restocked_quantity' => $item->restocked_quantity - $taken, 'discarded_quantity' => $sent > 0 ? $item->discarded_quantity : 0]);
         }
     }
@@ -91,9 +90,13 @@ final class OrderStock
         $new = $order->status;
         if (!self::isOnSite($old) && !self::isReleased($old) && self::isOnSite($new)) {
             // "Sent" was a mistake: nothing has left, so there are no parcels either.
-            $order->shipments()->delete();
+            OrderParcels::forget($order);
         }
         $inParts = $order->shipments()->exists();
+        if (self::isOnSite($old) && !self::isOnSite($new) && !self::isReleased($new) && OrderProgress::isStorePickup($order)) {
+            // Ready to be picked up (or handed over): the goods are in the store.
+            OrderSources::gather($order);
+        }
         if (self::isOnSite($old) && self::isReleased($new)) {
             self::release($order);
         } elseif ((self::isOnSite($new) && !self::isOnSite($old))
@@ -107,19 +110,19 @@ final class OrderStock
     }
 
     /**
-     * @description Sets aside the pieces of a new line; a line of a canceled / returned order holds nothing.
+     * @description Sets aside the pieces of new lines, all at once - the warehouse is chosen for the whole; a line of a canceled / returned order holds nothing.
      * @param ShopOrder $order The order.
-     * @param ShopOrderItem $item The stored line.
+     * @param iterable<int, ShopOrderItem> $items The stored lines.
      * @param string $status State the order had before the edit.
      * @return void
      * @throws InsufficientStockException
      */
-    public static function addLine(ShopOrder $order, ShopOrderItem $item, string $status): void
+    public static function addLines(ShopOrder $order, iterable $items, string $status): void
     {
         if (self::isReleased($status)) {
-            $item->update(['restocked_quantity' => $item->quantity]);
+            collect($items)->each(fn (ShopOrderItem $item) => $item->update(['restocked_quantity' => $item->quantity]));
         } else {
-            self::move($item, -$item->quantity, ShopStockMovement::ORDER);
+            OrderSources::take($order, collect($items)->map(fn (ShopOrderItem $item) => [$item, $item->quantity]));
         }
     }
 
@@ -149,7 +152,11 @@ final class OrderStock
         if ($quantity < $item->restocked_quantity + $item->discarded_quantity) {
             throw Refusal::because('SHOP_LINE_RETURNED', 'items', 'Fewer pieces than were already returned.');
         }
-        self::move($item, $item->quantity - $quantity, $quantity > $item->quantity ? ShopStockMovement::ORDER : ShopStockMovement::RELEASE);
+        if ($quantity > $item->quantity) {
+            OrderSources::take($item->order, [[$item, $quantity - $item->quantity]]);
+        } else {
+            OrderSources::giveBack($item, $item->quantity - $quantity);
+        }
     }
 
     /**
@@ -167,7 +174,7 @@ final class OrderStock
         if (!self::isReleased($status) && !self::isOnSite($status)) {
             self::dropReturned($item, $item->quantity);
         } elseif (!self::isReleased($status)) {
-            self::move($item, $item->heldQuantity(), ShopStockMovement::RELEASE);
+            OrderSources::giveBack($item, $item->heldQuantity());
         }
     }
 
@@ -195,13 +202,14 @@ final class OrderStock
      * @param ShopOrder $order The order with its lines.
      * @param array<int, array{id: int, restock: int, discard: int}> $lines Pieces by line.
      * @param string|null $note Note of the movements.
+     * @param int|null|false $warehouse Where the goods came, NULL = the main warehouse, false = where they were sent from.
      * @return array{restocked: int, discarded: int} Received pieces.
      * @throws ValidationException Order not sent yet, foreign line, more pieces than the customer has, nothing entered.
      */
-    public static function receiveReturn(ShopOrder $order, array $lines, ?string $note): array
+    public static function receiveReturn(ShopOrder $order, array $lines, ?string $note, int|null|false $warehouse = false): array
     {
-        $onSite = self::isOnSite($order->status);
-        if ($onSite && !$order->shipments()->exists()) {
+        [$onSite, $inParts] = [self::isOnSite($order->status), $order->shipments()->exists()];
+        if ($onSite && !$inParts) {
             throw Refusal::because('SHOP_RETURN_UNSENT', 'items', 'The order has not been sent yet - cancel it instead.');
         }
         $sum = ['restocked' => 0, 'discarded' => 0];
@@ -212,8 +220,16 @@ final class OrderStock
             if (!$item || $pieces > ($onSite ? $item->sentQuantity() - $item->restocked_quantity - $item->discarded_quantity : $item->heldQuantity())) {
                 throw Refusal::because('SHOP_RETURN_PIECES', "items.{$i}", 'More pieces than the customer has.');
             }
-            self::move($item, $pieces, ShopStockMovement::RETURN, $note);
-            self::move($item, -(int) $line['discard'], ShopStockMovement::DAMAGE, $note);
+            if ($pieces === 0) {
+                continue;
+            }
+            $details = ['order_id' => $item->order_id, 'note' => $note, 'warehouse_id' => $warehouse === false ? OrderSources::home($item) : $warehouse];
+            $variantId = $item->product_variant_id ? (int) $item->product_variant_id : null;
+            Stock::change((int) $item->product_id, $variantId, $pieces, ShopStockMovement::RETURN, $details);
+            Stock::change((int) $item->product_id, $variantId, -(int) $line['discard'], ShopStockMovement::DAMAGE, $details);
+            if (!$inParts) {
+                OrderSources::drop($item, $pieces);
+            }
             $item->update([
                 'restocked_quantity' => $item->restocked_quantity + (int) $line['restock'],
                 'discarded_quantity' => $item->discarded_quantity + (int) $line['discard'],
@@ -226,19 +242,5 @@ final class OrderStock
         }
 
         return $sum;
-    }
-
-    /**
-     * @description A movement of the goods of a line.
-     * @param ShopOrderItem $item The line.
-     * @param int $pieces Pieces added to the stock (negative = taken out).
-     * @param string $reason Reason of the movement.
-     * @param string|null $note Note.
-     * @return void
-     * @throws InsufficientStockException
-     */
-    private static function move(ShopOrderItem $item, int $pieces, string $reason, ?string $note = null): void
-    {
-        Stock::change((int) $item->product_id, $item->product_variant_id ? (int) $item->product_variant_id : null, $pieces, $reason, ['order_id' => $item->order_id, 'note' => $note]);
     }
 }

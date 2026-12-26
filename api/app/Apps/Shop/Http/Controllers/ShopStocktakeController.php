@@ -17,6 +17,7 @@ use App\Apps\Shop\Http\Resources\ShopStocktakeResource;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopStocktake;
 use App\Apps\Shop\Services\Stocktaking;
+use App\Apps\Shop\Support\WarehouseChoice;
 use App\Http\Controllers\Controller;
 use App\Support\Database\Like;
 use App\Support\Http\ListField;
@@ -40,7 +41,7 @@ class ShopStocktakeController extends Controller
 
     /**
      * @description List of the stock-takings, the newest first.
-     * @param Request $request search, conditions, sorting, paging, no_pagination (export).
+     * @param Request $request warehouse_id, search, conditions, sorting, paging, no_pagination (export).
      * @return JsonResponse
      */
     public function index(Request $request): JsonResponse
@@ -54,6 +55,7 @@ class ShopStocktakeController extends Controller
             'status'     => ListField::choice('status', ShopStocktake::STATUSES),
             'created_at' => ListField::date('created_at'),
         ]);
+        WarehouseChoice::narrow($query, $request);
         $this->applySorting($query, $request, 'id', 'desc');
 
         return $request->boolean('no_pagination')
@@ -73,7 +75,7 @@ class ShopStocktakeController extends Controller
 
     /**
      * @description Starts a stock-taking (Stocktaking::start()).
-     * @param Request $request {name, note?, category_id?, supplier_id?, include_inactive?}.
+     * @param Request $request {name, note?, warehouse_id?, category_id?, supplier_id?, include_inactive?, include_empty?}.
      * @return JsonResponse 201 with the items | 422 another one is open, no goods.
      */
     public function store(Request $request): JsonResponse
@@ -81,9 +83,11 @@ class ShopStocktakeController extends Controller
         $stocktake = Stocktaking::start($request->validate([
             'name'             => 'required|string|max:100',
             'note'             => 'nullable|string|max:500',
+            'warehouse_id'     => WarehouseChoice::rules($request),
             'category_id'      => 'nullable|integer|exists:shop_categories,id',
             'supplier_id'      => 'nullable|integer|exists:shop_suppliers,id',
             'include_inactive' => 'sometimes|boolean',
+            'include_empty'    => 'sometimes|boolean',
         ]));
         $this->log($request, 'create', "Started stock-taking {$stocktake->name}.", $stocktake);
 

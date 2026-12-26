@@ -25,12 +25,17 @@ use App\Apps\Shop\Services\SalesAbroad;
 use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\Currencies;
+use App\Apps\Shop\Support\Refusal;
+use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Support\Auth\PasswordGuard;
+use App\Support\Realtime\AdminAudience;
+use App\Support\Realtime\Realtime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -89,6 +94,9 @@ class ShopSiteSettingController extends Controller
             // Currencies the visitor may choose, the default one first.
             'currencies'          => Currencies::shown(),
             'max_per_item'        => $settings->max_per_item ?? null,
+            // Whether the prices are with VAT, and whether there is a field for a discount code.
+            'vat_payer'           => (bool) ($settings->is_vat_payer ?? true),
+            'coupons'             => ShopFeatures::on(ShopFeatures::COUPONS),
         ]);
     }
 
@@ -105,6 +113,7 @@ class ShopSiteSettingController extends Controller
             'currencies'           => $shown,
             'default_currency'     => $shown[0],
             'supported_currencies' => Currencies::SUPPORTED,
+            'vat_payer'            => (bool) (ShopSiteSetting::first()->is_vat_payer ?? true),
             'oss_enabled'          => (bool) ShopSiteSetting::first()?->oss_enabled,
             'vat_rates'            => CountryVat::rates(),
             'sales_abroad'         => SalesAbroad::overview(),
@@ -125,7 +134,8 @@ class ShopSiteSettingController extends Controller
             'currencies'       => 'required|array|min:1',
             'currencies.*'     => ['distinct', Rule::in(Currencies::SUPPORTED)],
             'default_currency' => ['required', 'string', Rule::in((array) $request->input('currencies'))],
-            'oss_enabled'      => 'sometimes|boolean',
+            // Without a VAT registration there is no VAT of another country either.
+            'oss_enabled'      => ['sometimes', 'boolean', Rule::when(!(ShopSiteSetting::first()->is_vat_payer ?? true), 'declined')],
             'max_per_item'     => 'sometimes|nullable|integer|min:1|max:10000',
             'new_order_email'  => 'sometimes|nullable|email|max:150',
             ...CountryVat::rules('vat_rates'),
@@ -138,12 +148,56 @@ class ShopSiteSettingController extends Controller
     }
 
     /**
+     * @description Kind of the e-shop: the parts it uses, whether the seller is a VAT payer, the ready kinds to choose from.
+     * @return JsonResponse 200 {features: [{key, on, uses, needs}], presets, vat_payer}.
+     */
+    public function showKind(): JsonResponse
+    {
+        return $this->respond([
+            'features'  => array_map(fn (string $key) => ['key' => $key, 'on' => ShopFeatures::on($key), 'uses' => ShopFeatures::uses($key), 'needs' => ShopFeatures::NEEDS[$key] ?? null], array_keys(ShopFeatures::PAGES)),
+            'presets'   => ShopFeatures::PRESETS,
+            'vat_payer' => (bool) (ShopSiteSetting::first()->is_vat_payer ?? true),
+        ]);
+    }
+
+    /**
+     * @description Saves the kind of the e-shop. Data of a part that is switched off stay; a part something still depends on cannot be switched off.
+     *   Orders already placed keep the VAT they were sold with.
+     * @param Request $request {off: parts that are not used, vat_payer}.
+     * @return JsonResponse 200 showKind() | 422 SHOP_FEATURE_USED {used}, SHOP_COMPANY_INCOMPLETE.
+     */
+    public function updateKind(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'off'       => 'present|array',
+            'off.*'     => ['string', 'distinct', Rule::in(array_keys(ShopFeatures::PAGES))],
+            'vat_payer' => 'required|boolean',
+        ]);
+        $data['off'] = ShopFeatures::withDependent($data['off']);
+        if ($used = ShopFeatures::blockedBy($data['off'])) {
+            throw Refusal::because('SHOP_FEATURE_USED', 'off', 'Something still depends on a part that is to be switched off.', ['used' => $used]);
+        }
+        $settings = ShopSiteSetting::first() ?? new ShopSiteSetting(['is_shop_active' => true]);
+        DB::transaction(function () use ($settings, $data): void {
+            $settings->fill(['switched_off' => array_values($data['off']), 'is_vat_payer' => $data['vat_payer']] + ($data['vat_payer'] ? [] : ['oss_enabled' => false]))->save();
+            if (in_array(ShopFeatures::MANUFACTURERS, $data['off'], true)) {
+                ShopFeatures::giveGoodsToOwnManufacturer();
+            }
+        });
+        $this->logAction($request, ShopLog::class, 'update', 'Shop', 'Kind of the e-shop - switched off: ' . (implode(', ', $data['off']) ?: 'nothing') . '; ' . ($data['vat_payer'] ? 'VAT payer' : 'no VAT payer'), $settings->id, 'ShopSiteSetting');
+        // The menu of everybody who is signed in follows at once.
+        Realtime::signal('auth.permissions.changed', [], AdminAudience::app('shop'));
+
+        return $this->showKind();
+    }
+
+    /**
      * @description Currencies the forms of prices need (products, shipping, payments, coupons, orders).
-     * @return JsonResponse 200 {currencies}.
+     * @return JsonResponse 200 {currencies, vat_payer}.
      */
     public function currencies(): JsonResponse
     {
-        return $this->respond(['currencies' => Currencies::shown()]);
+        return $this->respond(['currencies' => Currencies::shown(), 'vat_payer' => (bool) (ShopSiteSetting::first()->is_vat_payer ?? true)]);
     }
 
     /**

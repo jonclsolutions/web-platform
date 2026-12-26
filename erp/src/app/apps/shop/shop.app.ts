@@ -26,6 +26,7 @@ export const SHOP_APP: AppManifest = {
       items: [
         { path: 'welcome-page', permission: 'shop-welcome-page-view', labelKey: 'nav_welcome', keywords: ['vítejte', 'úvod', 'welcome'], icon: 'home' },
         { path: 'dashboard', permission: 'shop-view-dashboard', labelKey: 'nav_shop_dashboard', keywords: ['nástěnka', 'tržby', 'prodeje', 'statistiky', 'dashboard', 'revenue', 'sales'], icon: 'bar-chart' },
+        { path: 'kind', permission: 'shop-sales-settings-view', labelKey: 'nav_shop_kind', keywords: ['typ e-shopu', 'jednotlivec', 'živnostník', 'osvč', 'firma', 'neplátce dph', 'zapnout funkce', 'vypnout funkce', 'kind of the shop', 'features', 'sole trader', 'vat payer'], icon: 'layout' },
       ],
     },
     {
@@ -45,6 +46,7 @@ export const SHOP_APP: AppManifest = {
         { path: 'stock-movements', permission: 'shop-stock-view', labelKey: 'nav_stock_movements', keywords: ['skladové pohyby', 'historie skladu', 'výdej', 'stock movements', 'stock history'], icon: 'list' },
         { path: 'purchase-orders', permission: 'shop-purchases-view', labelKey: 'nav_purchase_orders', keywords: ['objednávky u dodavatelů', 'nákup zboží', 'doobjednat', 'doplnění skladu', 'purchase orders', 'reorder', 'restock'], icon: 'truck' },
         { path: 'stocktakes', permission: 'shop-stock-view', labelKey: 'nav_stocktakes', keywords: ['inventura', 'inventury', 'počítání zboží', 'manko', 'stock-taking', 'inventory count'], icon: 'clipboard' },
+        { path: 'warehouses', permission: 'shop-stock-view', labelKey: 'nav_warehouses', keywords: ['sklady', 'prodejny', 'pobočky', 'kamenný obchod', 'výdejna', 'warehouses', 'stores', 'branches'], icon: 'building' },
       ],
     },
     {

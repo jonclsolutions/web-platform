@@ -409,6 +409,16 @@ abstract class AppManifest
     }
 
     /**
+     * @description Admin pages of the application the installation does not use (a setting of the application, e.g. a small e-shop without suppliers):
+     *   the menu, the search and the manual leave them out, their endpoints answer 404 (middleware `app.page`). Their data stay.
+     * @return array<int, string> Paths below `/admin/<id>/` ([] = every page is on).
+     */
+    public function switchedOffPages(): array
+    {
+        return [];
+    }
+
+    /**
      * @description Permissions of the application that reach personal data or security (shown
      *   marked on the role page - CorePermission::isSensitive()). Every `*-delete` and
      *   `*-set-maintenance-mode` is marked anyway.

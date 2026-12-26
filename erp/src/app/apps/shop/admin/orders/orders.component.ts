@@ -27,18 +27,21 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
-import { Observable, map, switchMap } from 'rxjs';
+import { combineLatest, Observable, map, switchMap } from 'rxjs';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.service';
+import { ShopFeaturesService } from '../shared/shop-features.service';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 import { formState, mayDiscard } from '../shared/unsaved';
 import * as Config from './orders.config';
 import { RowButton, RowButtonItems } from '../../../../admin/components/builders/row-button-builder/row-button';
-import { Order, OrderItem, OrderFormOptions, OrderItemChoice, OrderPayment, OrderShipment, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
+import { Order, OrderItem, OrderFormOptions, OrderSource, OrderItemChoice, OrderPayment, OrderShipment, OrderQuote, Product, VatRow, PaymentMethod, ShippingMethod, Coupon } from './';
 import { allowsPayment, orderItemChoices, orderItemKey, canReceiveReturn, orderStepKey, sentPieces } from './orders.models';
 import { OrderRefundModalComponent } from './order-refund-modal/order-refund-modal.component';
 import { OrderStepModalComponent } from './order-step-modal/order-step-modal.component';
 import { OrderParcelModalComponent } from './order-parcel-modal/order-parcel-modal.component';
+import { OrderSourceModalComponent } from './order-source-modal/order-source-modal.component';
 import { ComplaintFormModalComponent } from '../complaints/complaint-form-modal/complaint-form-modal.component';
 import type { Complaint } from '../complaints/complaints.models';
 import { OrderPackingModalComponent } from './order-packing-modal/order-packing-modal.component';
@@ -106,7 +109,7 @@ type TableMode = 'all' | 'pending_tasks' | 'trash';
 @Component({
   selector: 'app-orders',
   standalone: true,
-  imports: [AsksUnsavedDirective, AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, OrderReturnModalComponent, OrderStepModalComponent, OrderParcelModalComponent, OrderBulkStepModalComponent, OrderPackingModalComponent, ComplaintFormModalComponent, OrderRefundModalComponent, GoodsPickerComponent],
+  imports: [AsksUnsavedDirective, AdminDatePipe, RouterLink, CommonModule, FormsModule, SHARED_UI_BUILDERS, GraphBuilderComponent, PageHeaderComponent, EmailTemplateEditorComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent, AdminIconComponent, IconComponent, OrderReturnModalComponent, OrderStepModalComponent, OrderParcelModalComponent, OrderSourceModalComponent, OrderBulkStepModalComponent, OrderPackingModalComponent, ComplaintFormModalComponent, OrderRefundModalComponent, GoodsPickerComponent],
   templateUrl: './orders.component.html',
   styleUrls: ['../../../../admin/shared-styles/page.css', '../shared-styles/list-page.css', '../../../../admin/shared-styles/modal.css', '../../../../admin/shared-styles/badge.css', './orders.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -146,6 +149,13 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
   readonly onlinePaymentTones = Config.ONLINE_PAYMENT_TONES;
   shippingMethods: ShippingMethod[] = [];
   coupons: Coupon[] = [];
+  /** Parts of the e-shop that are used. */
+  readonly features = inject(ShopFeaturesService);
+  /** The seller is a VAT payer now (an order remembers how it was sold). */
+  private vatPayer = true;
+  /** Stores of the shop with the pickup. */
+  private pickupStores: NonNullable<OrderFormOptions['pickup_stores']> = [];
+  private readonly warehouses = inject(ShopWarehousesService);
   statusOptions: { value: string; label: string }[] = [];
   paymentStatusOptions: { value: string; label: string }[] = [];
 
@@ -231,14 +241,14 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
     inject(ShopCurrenciesService).shown$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
     inject(ShopLanguagesService).others$.pipe(takeUntilDestroyed()).subscribe(languages => { this.languages = languages; this.cd.markForCheck(); });
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    combineLatest([this.i18n.translations$, this.warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
       this.buttons = Config.createOrderButtons(this.i18n);
       this.orderColumns = Config.createOrderColumns(this.i18n);
       this.bulkMenu = [{ action: 'pack', label: this.t('pack_menu') }, { action: 'advance', label: this.t('bulk_menu') }];
       this.packMenu = this.bulkMenu.slice(0, 1);
       this.trashOrderColumns = Config.createTrashOrderColumns(this.i18n);
-      this.filterColumns = Config.createFilterColumns(this.i18n);
+      this.filterColumns = this.warehouses.withFilter(Config.createFilterColumns(this.i18n));
       this.offerMethodsInFilter();
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
         btn.permission && !this.permissionService.hasPermission(btn.permission) ? { ...btn, showIf: false } : btn);
@@ -324,11 +334,43 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
           this.paymentMethods = options.payment_methods ?? [];
           this.shippingMethods = options.shipping_methods ?? [];
           this.coupons = options.coupons ?? [];
+          this.vatPayer = options.vat_payer ?? true;
+          this.pickupStores = options.pickup_stores ?? [];
           this.offerMethodsInFilter();
           this.cd.markForCheck();
         },
         error: err => console.error('Error loading the choices of the order form:', err)
       });
+  }
+
+  /** @description The e-shop has more warehouses. */
+  get morePlaces(): boolean {
+    return this.warehouses.places.length > 0;
+  }
+
+  /** @description Stores the edited order can be picked up in; [] = the shipping method delivers, or there is nothing to choose. */
+  get offeredStores(): NonNullable<OrderFormOptions['pickup_stores']> {
+    const method = this.shippingMethods.find(item => item.id === Number(this.editingOrder?.shipping_method_id));
+    return method?.shipping_type === 'store' ? this.pickupStores : [];
+  }
+
+  /** @description Goods that wait in a warehouse ("2 × Mug, 1 × Pen"). */
+  sourceGoods(order: Order, source: OrderSource): string {
+    return source.items.map(({ id, pieces }) => {
+      const item = order.items?.find(line => line.id === id);
+      return `${pieces} × ${[item?.product_name, item?.variant_name].filter(Boolean).join(' – ')}`;
+    }).join(', ');
+  }
+
+  /** @description What the places mean: more parcels, or goods to be brought to the store of the pickup. */
+  sourcesHint(order: Order): string {
+    if (order.pickup_warehouse_id) return order.sources?.some(source => source.id !== order.pickup_warehouse_id) ? this.t('sources_hint_pickup') : '';
+    return (order.sources?.length ?? 0) > 1 ? this.t('sources_hint_parcels') : '';
+  }
+
+  /** @description The order has VAT: a saved one as it was sold, a new one by the seller. */
+  hasVat(order: Order | null | undefined): boolean {
+    return order?.id ? !order.without_vat : this.vatPayer;
   }
 
   /** @description Payment methods of the form: the active ones possible with the chosen shipping, and the one the order has. */
@@ -431,6 +473,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       { key: 'label_payment_fee', sample: '2.00 €' },
       { key: 'label_rounding', sample: '−0.50 Kč' },
       { key: 'label_total', sample: '222.80 €' },
+      { key: 'label_total_no_vat', sample: '222.80 €' },
       { key: 'label_vat', sample: '38.67 €' },
       { key: 'label_delivery', sample: this.t('email_tpl_preview_address') },
       { key: 'label_billing', sample: this.t('email_tpl_preview_billing') },
@@ -933,6 +976,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       shipping_country: this.editingOrder.shipping_country,
       ...Object.fromEntries(BILLING_FIELDS.map(field => [field, this.billingDiffers ? this.editingOrder![field]?.trim() || null : null])),
       pickup_point: this.editingOrder.pickup_point?.trim() || null,
+      ...(this.pickupStores.length ? { pickup_warehouse_id: this.offeredStores.length ? this.editingOrder.pickup_warehouse_id ?? null : null } : {}),
       notes: this.editingOrder.notes,
       lang: this.editingOrder.lang || null,
       tracking_number: this.editingOrder.tracking_number?.trim() || null,
@@ -1259,6 +1303,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   /** Parcel whose window is open. */
   editedParcel: OrderShipment | null = null;
+  /** Goods to be sent from another warehouse. */
+  changedSource: OrderSource | null = null;
 
   /** @description Goods of a parcel ("2 × Mug – Red, 1 × Book"). */
   parcelGoods(order: Order, parcel: OrderShipment): string {
@@ -1377,6 +1423,7 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
 
   /** @description Closes the window of a step; after a done one the detail shows the changed order. */
   stepDone(order: Order | null): void {
+    this.changedSource = null;
     this.step = null;
     this.refunding = null;
     this.editedParcel = null;

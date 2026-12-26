@@ -14,6 +14,14 @@
     <div><dt>{{ t('col_reserved') }}</dt><dd>{{ item.reserved }}</dd></div>
     <div><dt>{{ t('col_physical') }}</dt><dd>{{ item.physical }}</dd></div>
   </dl>
+  @if (places.length) {
+    <table class="stock-places">
+      <thead><tr><th scope="col">{{ t('col_place') }}</th><th scope="col">{{ t('col_available') }}</th><th scope="col">{{ t('col_reserved') }}</th></tr></thead>
+      <tbody>
+        @for (place of places; track place.id) { <tr><th scope="row">{{ place.name }}</th><td>{{ place.available }}</td><td>{{ place.reserved }}</td></tr> }
+      </tbody>
+    </table>
+  }
 
   @if (canUpdate) {
     <form id="stock-item-form" (ngSubmit)="save()">
@@ -33,15 +41,16 @@
             <input id="stock-pieces" type="number" step="1" name="pieces" [min]="reason === 'correction' ? null : 1" [(ngModel)]="pieces" aria-describedby="stock-result">
           </div>
         </div>
+        <app-warehouse-select fieldId="stock-warehouse" [label]="t('label_where')" [(value)]="warehouseId" />
         <div class="form-group">
           <label for="stock-note">{{ t('label_note_required') }}</label>
           <input id="stock-note" type="text" name="note" maxlength="500" [placeholder]="t('placeholder_note')" [(ngModel)]="note">
         </div>
         <p id="stock-result" class="stock-hint" [class.stock-hint--error]="tooMany" aria-live="polite">
           @if (tooMany) {
-            {{ t('hint_too_many').replace('{available}', '' + item.available) }}
+            {{ t('hint_too_many').replace('{available}', '' + there.available) }}
           } @else if (change) {
-            {{ t('hint_result').replace('{physical}', '' + (item.physical + change)).replace('{available}', '' + (item.available + change)) }}
+            {{ t('hint_result').replace('{physical}', '' + (there.physical + change)).replace('{available}', '' + (there.available + change)) }}
           } @else {
             {{ t(reason === 'correction' ? 'hint_correction' : 'hint_write_off') }}
           }

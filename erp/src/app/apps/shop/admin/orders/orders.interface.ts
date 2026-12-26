@@ -40,6 +40,8 @@ export interface Order {
   rounding_amount?: number;
   /** VAT by rate, shipping and fee included. */
   vat?: VatRow[];
+  /** Sold by a seller who was no VAT payer: there is no VAT in the prices. */
+  without_vat?: boolean;
   /** Country whose VAT rates the order has. */
   vat_country?: string;
   tax_amount: number;
@@ -67,6 +69,10 @@ export interface Order {
   billing_country?: string | null;
   /** Pickup point of the carrier the buyer chose. */
   pickup_point?: string | null;
+  /** Store of the shop the goods are picked up in. */
+  pickup_warehouse_id?: number | null;
+  /** What waits in which warehouse (detail), [] = one warehouse only, or nothing waits. */
+  sources?: OrderSource[];
   /** Internal note. */
   notes?: string | null;
   /** Message of the buyer from the checkout. */
@@ -127,6 +133,8 @@ export interface OrderShipment {
   id: number;
   tracking_number: string | null;
   tracking_url: string | null;
+  /** Warehouse it left from. */
+  warehouse?: { id: number; name: string };
   sent_at: string;
   items: { order_item_id: number; quantity: number }[];
 }
@@ -295,10 +303,21 @@ export interface ShippingMethod {
 }
 
 /** What the form of an order offers (GET shop/orders/form-options). */
+/** Goods of an order waiting in one warehouse. */
+export interface OrderSource {
+  id: number;
+  name: string;
+  items: { id: number; pieces: number }[];
+}
+
 export interface OrderFormOptions {
   payment_methods: PaymentMethod[];
   shipping_methods: ShippingMethod[];
   coupons: Coupon[];
+  /** Stores of the shop with the pickup. */
+  pickup_stores?: { id: number; name: string; address: string | null }[];
+  /** False = new orders are without VAT (E-shop → Kind of the e-shop). */
+  vat_payer?: boolean;
 }
 
 export interface Coupon {

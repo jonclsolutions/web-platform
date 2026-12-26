@@ -108,8 +108,8 @@ export interface AuthStub {
   userEmail$: BehaviorSubject<string | null>;
   userName$: BehaviorSubject<string | null>;
   avatarUrl$: BehaviorSubject<string | null>;
-  session: { userId: string | null; email: string | null; role: string | null; permissions: string[]; apps: string[] | null };
-  getUserId: jasmine.Spy; getUserEmail: jasmine.Spy; getUserRole: jasmine.Spy; getUserPermissions: jasmine.Spy; isAppEnabled: jasmine.Spy;
+  session: { userId: string | null; email: string | null; role: string | null; permissions: string[]; apps: string[] | null; offPages?: Record<string, string[]> };
+  getUserId: jasmine.Spy; getUserEmail: jasmine.Spy; getUserRole: jasmine.Spy; getUserPermissions: jasmine.Spy; isPageOn: jasmine.Spy; isAppEnabled: jasmine.Spy;
   getAccessToken: jasmine.Spy; logout: jasmine.Spy; login: jasmine.Spy; verifyTwoFactor: jasmine.Spy;
   resendTwoFactor: jasmine.Spy; requestPasswordReset: jasmine.Spy; resetPassword: jasmine.Spy;
   checkAuth: jasmine.Spy; clearAuthData: jasmine.Spy; setAvatarUrl: jasmine.Spy;
@@ -123,7 +123,7 @@ export interface AuthStub {
  * @returns Stub; every async method returns `of({})` unless a test overrides it.
  */
 export function createAuthStub(loggedIn = true): AuthStub {
-  const session = { userId: '1', email: 'admin@example.test', role: 'admin', permissions: [] as string[], apps: null as string[] | null };
+  const session: AuthStub['session'] = { userId: '1', email: 'admin@example.test', role: 'admin', permissions: [], apps: null, offPages: {} };
   const avatarUrl$ = new BehaviorSubject<string | null>(null);
   return {
     isLoggedIn$: new BehaviorSubject<boolean>(loggedIn),
@@ -135,6 +135,8 @@ export function createAuthStub(loggedIn = true): AuthStub {
     getUserEmail: jasmine.createSpy('getUserEmail').and.callFake(() => session.email),
     getUserRole: jasmine.createSpy('getUserRole').and.callFake(() => session.role),
     getUserPermissions: jasmine.createSpy('getUserPermissions').and.callFake(() => session.permissions),
+    // `session.offPages` = pages the settings of an application switched off
+    isPageOn: jasmine.createSpy('isPageOn').and.callFake((module: string, path: string) => !session.offPages?.[module]?.includes(path)),
     // the applications switched on in the installation (null = every application of the build)
     isAppEnabled: jasmine.createSpy('isAppEnabled').and.callFake((id: string) => !session.apps || session.apps.includes(id)),
     getAccessToken: jasmine.createSpy('getAccessToken').and.returnValue('token'),

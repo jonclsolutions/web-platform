@@ -1,0 +1,114 @@
+/*
+    @file: shop-kind.component.css
+    @path: /src/app/apps/shop/admin/shop-kind/shop-kind.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Cards of the page Kind of the e-shop.
+    @dependencies: admin/shared-styles/theme.css (tokens)
+*/
+
+.kind {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  max-width: 760px;
+  font-family: var(--ff);
+  color: var(--text);
+}
+
+.kind-card {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.kind-card legend {
+  float: left;
+  width: 100%;
+  padding: 0 0 10px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.kind-hint {
+  clear: both;
+  margin: 0;
+  padding-bottom: 14px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.kind-note {
+  padding: 14px 0 0;
+}
+
+.kind-hint a {
+  color: var(--text);
+}
+
+.kind-presets {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+.kind-preset,
+.kind-feature {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.kind-preset {
+  padding: 14px;
+  border: 1px solid var(--border-mid);
+  border-radius: 12px;
+}
+
+.kind-preset--on {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.kind-feature {
+  clear: both;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.kind-preset input,
+.kind-feature input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--accent);
+}
+
+.kind-text,
+.kind-uses {
+  display: block;
+  padding-top: 3px;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.kind-uses {
+  color: var(--text);
+}
+
+.kind-error {
+  color: var(--color-rose-600);
+}

@@ -22,6 +22,8 @@ export interface PackedItem {
   quantity: number;
   /** Pieces that have not left yet. */
   waiting: number;
+  /** Where they lie, [] = the e-shop has one warehouse. */
+  places?: { name: string; pieces: number }[];
 }
 
 /** An order as OrderPacking of the API returns it. */
@@ -65,26 +67,30 @@ export function waitingPieces(order: PackedOrder): number {
  */
 export function pickingList(orders: PackedOrder[], i18n: AdminLocalizationService): PrintedTable {
   const t = (key: string) => i18n.getValue(`shop-orders.${key}`);
-  const goods = new Map<string, { item: PackedItem; pieces: number; orders: Map<string, number> }>();
+  const goods = new Map<string, { item: PackedItem; place: string; pieces: number; orders: Map<string, number> }>();
   for (const order of orders) {
     for (const item of order.items.filter(line => line.waiting > 0)) {
-      const key = [item.name, item.sku, item.ean].join('|');
-      const row = goods.get(key) ?? { item, pieces: 0, orders: new Map<string, number>() };
-      row.pieces += item.waiting;
-      row.orders.set(order.order_number, (row.orders.get(order.order_number) ?? 0) + item.waiting);
-      goods.set(key, row);
+      // With more warehouses every place has rows of its own - somebody walks through one of them.
+      for (const part of item.places?.length ? item.places : [{ name: '', pieces: item.waiting }]) {
+        const key = [part.name, item.name, item.sku, item.ean].join('|');
+        const row = goods.get(key) ?? { item, place: part.name, pieces: 0, orders: new Map<string, number>() };
+        row.pieces += part.pieces;
+        row.orders.set(order.order_number, (row.orders.get(order.order_number) ?? 0) + part.pieces);
+        goods.set(key, row);
+      }
     }
   }
-  const rows = [...goods.values()].sort((a, b) => a.item.name.localeCompare(b.item.name, 'cs'));
+  const rows = [...goods.values()].sort((a, b) => a.place.localeCompare(b.place, 'cs') || a.item.name.localeCompare(b.item.name, 'cs'));
+  const places = rows.some(row => row.place);
   return {
     title: t('pack_list_title'),
     intro: [
       new Date().toLocaleString(i18n.getDateLocale(), { dateStyle: 'medium', timeStyle: 'short' }),
       t('pack_list_summary').replace('{orders}', String(orders.length)).replace('{pieces}', String(rows.reduce((sum, row) => sum + row.pieces, 0))),
     ],
-    headers: [t('pack_col_goods'), 'SKU', 'EAN', t('pack_col_pieces'), t('pack_col_orders'), t('pack_col_done')],
+    headers: [...(places ? [t('pack_col_place')] : []), t('pack_col_goods'), 'SKU', 'EAN', t('pack_col_pieces'), t('pack_col_orders'), t('pack_col_done')],
     rows: rows.map(row => [
-      row.item.name, row.item.sku ?? '', row.item.ean ?? '', row.pieces,
+      ...(places ? [row.place] : []), row.item.name, row.item.sku ?? '', row.item.ean ?? '', row.pieces,
       [...row.orders].map(([number, pieces]) => (row.orders.size > 1 || pieces !== row.pieces ? `${number} (${pieces}×)` : number)).join(', '), '',
     ]),
   };

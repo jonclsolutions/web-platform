@@ -14,12 +14,12 @@
  * - ResourceCacheService: TTL cache of the lookup data (categories, suppliers, manufacturers), 5 min.
  * - Config.create* factory functions: i18n-aware definitions.
  * - AdminModalComponent: the frame of the product popups (detail, form, variants, variant images, images).
- * @note Product and variant images: JPG / PNG / WebP up to 5 MB (PRODUCT_IMAGE_TYPES /
- *   PRODUCT_IMAGE_MAX_BYTES - the same as StoreShopProductRequest / UpdateShopProductRequest), checked
- *   when the file is chosen, so a wrong file is refused before anything is sent.
+ * @note Product and variant images: JPG / PNG / WebP up to 5 MB, checked when the file is chosen; a larger one is
+ *   shrunk in the browser when the user agrees (ShopImageFilesService).
  */
 
 import { Component, ChangeDetectionStrategy, OnInit, OnDestroy, inject } from '@angular/core';
+import { combineLatest } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
@@ -45,6 +45,9 @@ import { AdminDatePipe } from '../../../../admin/shared-date/admin-date.pipe';
 import { RecordAuthorshipComponent } from '../../../../admin/components/record-history/record-authorship.component';
 import { HistoryFieldsMemo } from '../../../../admin/components/record-history/record-history';
 import { ShopCurrenciesService } from '../shared/shop-currencies.service';
+import { SHOP_IMAGE_TYPES, ShopImageFilesService } from '../shared/shop-image-files.service';
+import { ShopFeaturesService } from '../shared/shop-features.service';
+import { ShopWarehousesService, Warehouse } from '../shared/shop-warehouses.service';
 import { AdminIconComponent } from '../../../../admin/components/admin-icon/admin-icon.component';
 import { IconComponent } from '../../../../shared/components/icon/icon.component';
 import { ShopLanguagesService } from '../shared/shop-languages.service';
@@ -54,12 +57,6 @@ import { AttributeClosing, AttributeModalComponent } from '../attributes/attribu
 import { ATTRIBUTES_CACHE_KEY, MAX_ATTRIBUTES, ShopAttribute, ValueChoice } from '../attributes/attributes.models';
 import { VariantAttributesComponent } from './variant-attributes/variant-attributes.component';
 import { isValidEan } from '../shared/scan';
-
-/** Image types the API takes for product and variant images (`mimes:jpeg,png,jpg,webp`). */
-export const PRODUCT_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-
-/** Largest product / variant image the API takes (`max:5120` kB). */
-export const PRODUCT_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
 
 /** Pieces at which a new product is reported as low stock - 0 would report it only when sold out. */
 const DEFAULT_WARNING_LEVEL = 10;
@@ -80,7 +77,9 @@ type ProductTab = 'basic' | 'variants' | 'images' | 'translations';
 })
 export class ProductsComponent extends BaseDataComponent<Product> implements OnInit, OnDestroy {
   /** `accept` of the image inputs - only the types the API takes. */
-  readonly imageAccept = PRODUCT_IMAGE_TYPES.join(',');
+  readonly imageAccept = SHOP_IMAGE_TYPES.join(',');
+  /** Check and shrinking of the chosen image files; saving waits while it is busy. */
+  readonly imageFiles = inject(ShopImageFilesService);
 
   /** Labels / choices of the fields for the history of a product (issue #82). */
   readonly historyFields = new HistoryFieldsMemo();
@@ -93,8 +92,20 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
   protected override readonly linkPresets = ['low_stock', 'without_safety_data', 'variant_price_missing', 'untranslated', 'stranded_stock'];
 
+  /** Parts of the e-shop that are used (E-shop → Kind of the e-shop). */
+  readonly features = inject(ShopFeaturesService);
+  /** The prices are with VAT. */
+  vatPayer = true;
+  private readonly warehouses = inject(ShopWarehousesService);
+
+  /** @description Warehouses the goods may lie in, [] = one only. */
+  get places(): Warehouse[] {
+    return this.warehouses.places;
+  }
+
+  /** @description Text of the page; of a seller who is no VAT payer the one without "with VAT" when there is one (`<key>_no_vat`). */
   public override t(key: string): string {
-    return this.i18n.getValue(`shop-products.${key}`);
+    return (this.vatPayer ? null : this.i18n.findValue(`shop-products.${key}_no_vat`)) ?? this.i18n.getValue(`shop-products.${key}`);
   }
 
   tableCaption: string = '';
@@ -166,16 +177,23 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
 
     inject(ShopCurrenciesService).others$.pipe(takeUntilDestroyed()).subscribe(currencies => { this.currencies = currencies; this.cd.markForCheck(); });
     inject(ShopLanguagesService).others$.pipe(takeUntilDestroyed()).subscribe(languages => { this.languages = languages; this.translationLang = languages[0]?.code ?? ''; this.cd.markForCheck(); });
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    const vatPayer$ = inject(ShopCurrenciesService).vatPayer$;
+    combineLatest([this.i18n.translations$, vatPayer$, this.warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(([, vatPayer]) => {
+      this.vatPayer = vatPayer;
       this.tableCaption = this.t('table_header');
       this.toolbarButtons = Config.createToolbarButtons(this.i18n).map(btn =>
         btn.permission && !this.permissionService.hasPermission(btn.permission) ? { ...btn, showIf: false } : btn);
-      this.buttons = Config.createProductButtons(this.i18n);
+      this.buttons = Config.createProductButtons(this.i18n).filter(button => button.action !== 'custom_prod_var' || this.features.on('attributes'));
       this.productColumns = Config.createProductColumns(this.i18n);
       this.trashProductColumns = Config.createTrashProductColumns(this.i18n);
-      this.filterColumns = Config.createFilterColumns(this.i18n);
-      this.formFields = Config.createProductFormFields(this.i18n);
-      this.detailsColumns = Config.createProductDetailsColumns(this.i18n);
+      this.filterColumns = Config.createFilterColumns(this.i18n)
+        .filter(filter => (filter.key !== 'supplier_id' || this.features.on('suppliers')) && (filter.key !== 'manufacturer_id' || this.features.on('manufacturers')));
+      this.formFields = Config.createProductFormFields(this.i18n).filter(field => field.column_name !== 'supplier_id' || this.features.on('suppliers'));
+      this.detailsColumns = Config.createProductDetailsColumns(this.i18n).filter(column => column.key !== 'supplier_name' || this.features.on('suppliers'));
+      // "Price EUR (with VAT)" of a seller who charges none
+      const price = { field: this.formFields.find(field => field.column_name === 'price_eur'), detail: this.detailsColumns.find(column => column.key === 'price_eur') };
+      if (price.field) price.field.label = this.t('field_price_label');
+      if (price.detail) price.detail.displayName = this.t('details_price');
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       // category_id / supplier_id options are dynamic data (not i18n text) -
       // they must be filled in again after every rebuild of formFields / filterColumns.
@@ -188,9 +206,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     super.ngOnInit();
     this.initWithAuthCheck(this.router);
     this.loadCategories();
-    this.loadSuppliers();
-    this.loadManufacturers();
-    this.loadAttributes();
+    if (this.features.on('suppliers')) this.loadSuppliers();
+    if (this.features.on('manufacturers')) this.loadManufacturers();
+    if (this.features.on('attributes')) this.loadAttributes();
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
   }
@@ -457,7 +475,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
   get formTabs(): RowButton[] {
     return [
       { value: 'basic', label: this.t('tab_basic') },
-      { value: 'variants', label: this.t('section_variants'), count: this.getVisibleVariants(this.editingProduct).length || null },
+      { value: 'variants', label: this.t('section_variants'), count: this.getVisibleVariants(this.editingProduct).length || null, hidden: !this.features.on('attributes') },
       { value: 'images', label: this.t('btn_images'), count: this.getVisibleImages(this.editingProduct).length || null },
       { value: 'translations', label: this.i18n.getValue('shop-translations.tab'), hidden: !this.languages.length },
     ];
@@ -655,7 +673,7 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.editingVariantIdx = index;
     const variant = this.editingProduct?.variants?.[index];
     this.editingVariantImages = variant
-      ? JSON.parse(JSON.stringify(variant.images || []))
+      ? (variant.images ?? []).map((image: ProductImage) => ({ ...image })) // a chosen file stays a file
       : [];
     this.cd.markForCheck();
   }
@@ -675,54 +693,35 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.cd.markForCheck();
   }
 
+  /** @description Puts the file chosen for a product image into its row. */
+  onFileSelected(event: any, index: number): Promise<void> {
+    return this.takeImage(event, this.editingProduct?.images?.[index]);
+  }
+
+  /** @description Puts the file chosen for a variant image into its row. */
+  onVariantImageFileSelected(event: any, index: number): Promise<void> {
+    return this.takeImage(event, this.editingVariantImages[index]);
+  }
+
   /**
-   * @description The chosen image file when the API takes it (PRODUCT_IMAGE_TYPES, at most
-   *   PRODUCT_IMAGE_MAX_BYTES); otherwise a warning, the input is cleared and null is returned.
+   * @description The chosen file (a large one shrunk, when the user agrees) with its preview.
    * @param event Change event of the file input.
-   * @returns The file, or null (nothing chosen / refused).
+   * @param image Row of the image; it is held, so a change of the list meanwhile does no harm.
    */
-  private acceptedImage(event: any): File | null {
-    const file: File | undefined = event.target.files?.[0];
-    if (!file) return null;
-    const refused = !PRODUCT_IMAGE_TYPES.includes(file.type)
-      ? ['file_type_title', 'file_type_message']
-      : file.size > PRODUCT_IMAGE_MAX_BYTES ? ['file_too_large_title', 'file_too_large_message'] : null;
-    if (refused) {
-      this.alertDialogService.open(this.t(refused[0]), this.t(refused[1]), 'warning');
-      event.target.value = '';
-      return null;
-    }
-    return file;
-  }
-
-  onFileSelected(event: any, index: number): void {
-    const file = this.acceptedImage(event);
-    if (!file) return;
-    if (this.editingProduct?.images) {
-      this.editingProduct.images[index].file       = file;
-      this.editingProduct.images[index].image_path = file.name;
-      const reader = new FileReader();
-      reader.onload = (e: any) => {
-        this.editingProduct!.images![index].url = e.target.result;
-        this.cd.markForCheck();
-      };
-      reader.readAsDataURL(file);
-    }
-  }
-
-  onVariantImageFileSelected(event: any, index: number): void {
-    const file = this.acceptedImage(event);
-    if (!file) return;
-    if (this.editingVariantImages[index]) {
-      this.editingVariantImages[index].file       = file;
-      this.editingVariantImages[index].image_path = file.name;
-      const reader = new FileReader();
-      reader.onload = (e: any) => {
-        this.editingVariantImages[index].url = e.target.result;
-        this.cd.markForCheck();
-      };
-      reader.readAsDataURL(file);
-    }
+  private async takeImage(event: any, image: ProductImage | undefined): Promise<void> {
+    const taken = this.imageFiles.take(event.target);
+    this.cd.markForCheck();
+    const file = await taken;
+    this.cd.markForCheck();
+    if (!file || !image) return;
+    image.file       = file;
+    image.image_path = file.name;
+    const reader = new FileReader();
+    reader.onload = () => {
+      image.url = String(reader.result);
+      this.cd.markForCheck();
+    };
+    reader.readAsDataURL(file);
   }
 
   get currentEditingVariant() {

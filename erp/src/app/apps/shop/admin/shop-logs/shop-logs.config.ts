@@ -24,7 +24,7 @@ export const SHOP_AUDIT_LOG: AuditLogPageConfig = {
   ],
   // Every module and event the API writes (ShopLogTest compares them with its code).
   modules: [
-    'ShopProduct', 'ShopCategory', 'ShopManufacturer', 'ShopAttribute', 'ShopStock', 'ShopStocktake', 'ShopPurchaseOrder', 'ShopSupplier',
+    'ShopProduct', 'ShopCategory', 'ShopManufacturer', 'ShopAttribute', 'ShopStock', 'ShopStocktake', 'ShopWarehouse', 'ShopPurchaseOrder', 'ShopSupplier',
     'ShopOrder', 'ShopOrder (Checkout)', 'ShopOrder (Unpaid)', 'ShopPayment', 'ShopPayment (Refund)', 'ShopWithdrawal', 'ShopComplaint',
     'ShopCustomer', 'ShopCoupon', 'ShopShippingMethod', 'ShopPaymentMethod', 'Shop',
   ],

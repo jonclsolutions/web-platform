@@ -394,6 +394,9 @@ final class ShopSchema
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000001_shop_money_settled.php'))->up();
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000002_shop_sent_unpaid.php'))->up();
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_29_000003_shop_category_old_addresses.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000001_shop_kind_and_vat_payer.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000002_shop_warehouses.php'))->up();
+        (require base_path('app/Apps/Shop/Database/Migrations/2026_12_30_000003_shop_pickup_stores_and_staff.php'))->up();
 
         // Withdrawals from the contract: the migration itself (2026_12_24_000002_create_shop_withdrawals).
         (require base_path('app/Apps/Shop/Database/Migrations/2026_12_24_000002_create_shop_withdrawals.php'))->up();

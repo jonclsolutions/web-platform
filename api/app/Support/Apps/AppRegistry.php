@@ -81,6 +81,25 @@ final class AppRegistry
     }
 
     /**
+     * @description Admin pages switched off by the settings of the applications. A failure of one application hides nothing - the session of the
+     *   admin is built from it.
+     * @return array<string, array<int, string>> Application id => paths below `/admin/<id>/` (only applications with some).
+     */
+    public static function switchedOffPages(): array
+    {
+        $pages = [];
+        foreach (self::apps() as $id => $app) {
+            try {
+                $pages[$id] = array_values($app->switchedOffPages());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return array_filter($pages);
+    }
+
+    /**
      * @description Base data seeders of all applications.
      * @return array<int, class-string<ModuleBaseDataSeeder>>
      */

@@ -422,6 +422,28 @@
           </div>
         </div>
 
+        @if (selectedOrderForDetail.sources?.length) {
+          <div class="detail-card detail-card-full">
+            <div class="detail-card-header">
+              <app-admin-icon class="detail-card-icon" name="building" [size]="15" />
+              <span class="detail-card-title">{{ t('sources_card_title') }}</span>
+              <span class="detail-card-count">{{ selectedOrderForDetail.sources!.length }}</span>
+            </div>
+            <ul class="order-parcels">
+              @for (source of selectedOrderForDetail.sources; track source.id) {
+                <li>
+                  <span class="order-parcel-sent">{{ source.name }}</span>
+                  <span class="order-parcel-goods">{{ sourceGoods(selectedOrderForDetail, source) }}</span>
+                  @if (canUpdate) {
+                    <button type="button" class="am-btn am-btn--secondary" [attr.aria-label]="t('source_change') + ': ' + source.name" (click)="changedSource = source">{{ t('source_change') }}</button>
+                  }
+                </li>
+              }
+            </ul>
+            @if (sourcesHint(selectedOrderForDetail); as hint) { <p class="order-sources-hint">{{ hint }}</p> }
+          </div>
+        }
+
         @if (selectedOrderForDetail.shipments?.length) {
           <div class="detail-card detail-card-full">
             <div class="detail-card-header">
@@ -433,7 +455,7 @@
               @for (parcel of selectedOrderForDetail.shipments; track parcel.id) {
                 <li>
                   <span class="order-parcel-sent">{{ parcel.sent_at | adminDate:'datetime' }}</span>
-                  <span class="order-parcel-goods">{{ parcelGoods(selectedOrderForDetail, parcel) }}</span>
+                  <span class="order-parcel-goods">{{ parcelGoods(selectedOrderForDetail, parcel) }}@if (morePlaces && parcel.warehouse) { <span class="order-parcel-place">{{ parcel.warehouse.name }}</span> }</span>
                   <span class="dir-value-mono">
                     @if (parcel.tracking_url) {
                       <a class="dir-value-link" [href]="parcel.tracking_url" target="_blank" rel="noopener noreferrer">{{ parcel.tracking_number }}</a>
@@ -463,7 +485,7 @@
                 <span class="di-name">{{ t('items_head_product') }}</span>
                 <span class="di-qty">{{ t('items_head_qty') }}</span>
                 <span class="di-unit">{{ t('items_head_unit_price') }}</span>
-                <span class="di-vat">{{ t('items_head_vat') }}</span>
+                @if (hasVat(selectedOrderForDetail)) { <span class="di-vat">{{ t('items_head_vat') }}</span> }
                 <span class="di-total">{{ t('items_head_total') }}</span>
               </div>
               @for (item of getVisibleItems(selectedOrderForDetail); track item) {
@@ -485,7 +507,7 @@
                   </span>
                   <span class="di-qty">{{ item.quantity }}</span>
                   <span class="di-unit">{{ formatCurrency(item.unit_price) }}</span>
-                  <span class="di-vat">{{ item.vat_rate }} %</span>
+                  @if (hasVat(selectedOrderForDetail)) { <span class="di-vat">{{ item.vat_rate }} %</span> }
                   <span class="di-total">{{ formatCurrency(item.total_price) }}</span>
                 </div>
               }
@@ -680,6 +702,7 @@
         </div>
 
         <div class="form-row-2">
+          @if (features.on('coupons') || editingOrder.coupon_id) {
           <div class="form-group">
             <label for="order-coupon-id">{{ t('label_coupon') }}</label>
             <select id="order-coupon-id" [(ngModel)]="editingOrder.coupon_id"
@@ -701,6 +724,7 @@
               <div class="coupon-error-msg">{{ couponValidation.error }}</div>
             }
           </div>
+          }
           <div class="form-group">
             <label for="order-currency">{{ t('label_currency') }}</label>
             @if (editingOrder.id) {
@@ -815,7 +839,15 @@
             <input id="order-tracking" type="text" [(ngModel)]="editingOrder.tracking_number" name="tracking_number" maxlength="100">
           </div>
         }
-        @if (hasPickupPoint()) {
+        @if (offeredStores.length) {
+          <div class="form-group">
+            <label for="order-pickup-store">{{ t('label_pickup_store') }}</label>
+            <select id="order-pickup-store" name="pickup_warehouse_id" [(ngModel)]="editingOrder.pickup_warehouse_id">
+              <option [ngValue]="null">{{ t('select_no_store') }}</option>
+              @for (store of offeredStores; track store.id) { <option [ngValue]="store.id">{{ store.name }}</option> }
+            </select>
+          </div>
+        } @else if (hasPickupPoint()) {
           <div class="form-group">
             <label for="order-pickup-point">{{ t('label_pickup_point') }}</label>
             <input id="order-pickup-point" type="text" [(ngModel)]="editingOrder.pickup_point" name="pickup_point" maxlength="255">
@@ -846,7 +878,7 @@
                     (change)="onItemQuantityChange(item)" min="1" [disabled]="!!item._delete">
                 </div>
                 <div class="form-group">
-                  <label [for]="'order-item-unit-price-' + i">{{ t('label_unit_price_required') }}</label>
+                  <label [for]="'order-item-unit-price-' + i">{{ t(hasVat(editingOrder) ? 'label_unit_price_required' : 'label_unit_price_no_vat') }}</label>
                   <input [id]="'order-item-unit-price-' + i" type="number" [(ngModel)]="item.unit_price" [name]="'price_' + i"
                     (change)="onItemPriceChange(item)" min="0" step="0.01" [disabled]="!!item._delete">
                 </div>
@@ -884,7 +916,7 @@
         <div class="summary-grid">
           <!-- From the API: the VAT includes the shipping and the fee. -->
           <div class="summary-row">
-            <label>{{ t('summary_with_vat') }}</label>
+            <label>{{ t(hasVat(editingOrder) ? 'summary_with_vat' : 'summary_no_vat') }}</label>
             <span>{{ formatCurrency(editingOrder.total_amount) }}</span>
           </div>
           @if (editingOrder.discount_amount > 0) {
@@ -909,10 +941,12 @@
               <span>{{ formatCurrency(editingOrder.rounding_amount) }}</span>
             </div>
           }
-          <div class="summary-row">
-            <label>{{ t('summary_without_vat') }}</label>
-            <span>{{ formatCurrency(baseAmount()) }}</span>
-          </div>
+          @if (hasVat(editingOrder)) {
+            <div class="summary-row">
+              <label>{{ t('summary_without_vat') }}</label>
+              <span>{{ formatCurrency(baseAmount()) }}</span>
+            </div>
+          }
           @for (group of vat; track group.rate) {
             <div class="summary-row">
               <label>{{ t('summary_vat_rate_prefix') }} {{ group.rate }}%:</label>
@@ -976,6 +1010,10 @@
 @if (complaintOrder) {
   <app-complaint-form-modal [orderNumber]="complaintOrder.order_number ?? ''" (closed)="complaintDone($event)" />
 }
+@if (changedSource && selectedOrderForDetail) {
+  <app-order-source-modal [order]="selectedOrderForDetail" [source]="changedSource" (closed)="stepDone($event)" />
+}
+
 @if (editedParcel && selectedOrderForDetail) {
   <app-order-parcel-modal [order]="selectedOrderForDetail" [parcel]="editedParcel" (closed)="stepDone($event)"></app-order-parcel-modal>
 }

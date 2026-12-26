@@ -39,6 +39,8 @@ export interface PurchaseOrder {
   supplier?: { email: string | null; phone: string | null; contact_person: string | null } | null;
   /** Our company for the printed order. */
   buyer?: { company_name: string | null; address: string | null; ico: string | null; dic: string | null; contact_email: string | null; contact_phone: string | null } | null;
+  /** Where the goods come. */
+  warehouse?: { id: number; name: string; address?: string | null };
   status: string;
   status_label?: string;
   progress?: string;
@@ -112,6 +114,8 @@ export function printedOrder(order: PurchaseOrder, i18n: AdminLocalizationServic
     intro: [
       line(t('print_buyer'), buyer?.company_name, buyer?.address, buyer?.ico && `${t('print_ico')} ${buyer.ico}`, buyer?.dic && `${t('print_dic')} ${buyer.dic}`, buyer?.contact_email, buyer?.contact_phone),
       line(t('col_supplier'), order.supplier_name),
+      // Another address than the one of the company.
+      order.warehouse?.address ? line(t('print_deliver_to'), order.warehouse.name, order.warehouse.address) : '',
       line(t('col_ordered_at'), order.ordered_at && new Date(order.ordered_at).toLocaleDateString(i18n.getDateLocale())),
       line(t('col_expected_on'), dayText(i18n, order.expected_on)),
       line(t('label_note'), order.note),

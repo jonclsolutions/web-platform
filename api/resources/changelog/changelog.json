@@ -1,6 +1,42 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Choosing an image over 5 MB for a product, a variant or a category asks whether to shrink it instead of refusing it. Also fixed: a new image of a variant was lost when its images were opened again before saving."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The order detail says which warehouse the goods are taken from; staff can choose another one, send parcels warehouse by warehouse and print the picking list by place. Accounts can be limited to some warehouses."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "Customers choose the store for the pickup and see at the product and in the checkout which stores have the goods."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "More warehouses and stores: pieces by the place, transfers, receipts, stock-takings and purchase orders for each of them. An order takes the goods from the warehouse that has everything, otherwise from more of them."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "admin",
+            "text": "The e-shop can be set for one person who sells what he makes, or for a shop that buys goods. Variants, suppliers, stock records, manufacturers and coupons can be switched off; the menu, forms and manual follow."
+        },
+        {
+            "type": "added",
+            "area": "shop",
+            "part": "public",
+            "text": "A seller who is not a VAT payer: prices, cart, orders and e-mails show no VAT. Earlier orders stay as they were sold."
+        },
+        {
             "type": "added",
             "area": "shop",
             "part": "admin",

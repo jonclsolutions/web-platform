@@ -18,6 +18,7 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule } from '@angular/router';
 import { HasPermissionDirective } from '../../../../core/directives/has-permission.directive';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 
@@ -38,6 +39,7 @@ interface QuickLinkCard {
   styleUrls: ['../../../../admin/shared-styles/welcome-links.css'],
 })
 export class ShopWelcomePageComponent {
+  private readonly auth = inject(AuthService);
   public readonly i18n = inject(AdminLocalizationService);
 
   public get strings(): any { return this.i18n.getMergedSection('shop-welcome-page'); }
@@ -47,7 +49,8 @@ export class ShopWelcomePageComponent {
    * (see admin-layout.component.html, sections "Catalog" / "Transactions" / "Customers" /
    * "Logistics" / "Web content" / "System"). The permission keys match the menu 1:1.
    */
-  readonly quickLinks: QuickLinkCard[] = [
+  readonly quickLinks: QuickLinkCard[] = ([
+    { icon: 'kind', titleKey: 'card_kind_title', descKey: 'card_kind_desc', route: '/admin/shop/kind', permission: 'shop-sales-settings-view' },
     { icon: 'products', titleKey: 'card_products_title', descKey: 'card_products_desc', route: '/admin/shop/products', permission: 'shop-products-view' },
     { icon: 'categories', titleKey: 'card_categories_title', descKey: 'card_categories_desc', route: '/admin/shop/categories', permission: 'shop-categories-view' },
     { icon: 'orders', titleKey: 'card_orders_title', descKey: 'card_orders_desc', route: '/admin/shop/orders', permission: 'shop-orders-view' },
@@ -57,6 +60,7 @@ export class ShopWelcomePageComponent {
     { icon: 'movements', titleKey: 'card_stock_movements_title', descKey: 'card_stock_movements_desc', route: '/admin/shop/stock-movements', permission: 'shop-stock-view' },
     { icon: 'purchases', titleKey: 'card_purchases_title', descKey: 'card_purchases_desc', route: '/admin/shop/purchase-orders', permission: 'shop-purchases-view' },
     { icon: 'stocktakes', titleKey: 'card_stocktakes_title', descKey: 'card_stocktakes_desc', route: '/admin/shop/stocktakes', permission: 'shop-stock-view' },
+    { icon: 'warehouses', titleKey: 'card_warehouses_title', descKey: 'card_warehouses_desc', route: '/admin/shop/warehouses', permission: 'shop-stock-view' },
     { icon: 'customers', titleKey: 'card_customers_title', descKey: 'card_customers_desc', route: '/admin/shop/customers', permission: 'shop-customers-view' },
     { icon: 'shipping', titleKey: 'card_shipping_title', descKey: 'card_shipping_desc', route: '/admin/shop/shipping-methods', permission: 'shop-shipping-methods-view' },
     { icon: 'payment', titleKey: 'card_payment_title', descKey: 'card_payment_desc', route: '/admin/shop/payment-methods', permission: 'shop-payment-methods-view' },
@@ -67,7 +71,8 @@ export class ShopWelcomePageComponent {
     { icon: 'coupons', titleKey: 'card_coupons_title', descKey: 'card_coupons_desc', route: '/admin/shop/coupons', permission: 'shop-coupons-view' },
     { icon: 'edit-eshop', titleKey: 'card_edit_eshop_title', descKey: 'card_edit_eshop_desc', route: '/admin/shop/edit-eshop', permission: 'shop-edit-eshop-view' },
     { icon: 'logs', titleKey: 'card_logs_title', descKey: 'card_logs_desc', route: '/admin/shop/logs', permission: 'shop-view-logs' },
-  ];
+    // Without the parts this e-shop does not use.
+  ] satisfies QuickLinkCard[]).filter(card => this.auth.isPageOn('shop', card.route.split('/').pop()!));
 
   t(key: string): string {
     return this.i18n.getValue(`shop-welcome-page.${key}`);

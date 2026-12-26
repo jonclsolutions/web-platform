@@ -37,6 +37,7 @@ return [
     ['permission_key' => 'shop-orders-delete', 'description' => 'Delete / restore an e-shop order from the trash', 'module' => 'shop'],
     ['permission_key' => 'shop-stock-view', 'description' => 'View the stock, its movements and stock-takings', 'module' => 'shop'],
     ['permission_key' => 'shop-stock-update', 'description' => 'Receive goods, correct the stock and do the stock-taking', 'module' => 'shop'],
+    ['permission_key' => 'shop-warehouses-update', 'description' => 'Create, change and close the warehouses and stores of the e-shop', 'module' => 'shop'],
     ['permission_key' => 'shop-purchases-view', 'description' => 'View the orders of goods at the suppliers', 'module' => 'shop'],
     ['permission_key' => 'shop-purchases-update', 'description' => 'Create, change, close and delete the orders of goods at the suppliers', 'module' => 'shop'],
     ['permission_key' => 'shop-suppliers-view', 'description' => 'View e-shop suppliers', 'module' => 'shop'],

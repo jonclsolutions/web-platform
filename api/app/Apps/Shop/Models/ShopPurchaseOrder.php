@@ -25,6 +25,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $supplier_id
  * @property string $supplier_name Name at the time of the order.
  * @property string $status One of STATUSES.
+ * @property int|null $warehouse_id Where the goods come, NULL = the main warehouse.
  * @property string|null $note
  * @property \Illuminate\Support\Carbon|null $expected_on Day the goods should come.
  * @property \Illuminate\Support\Carbon|null $ordered_at When it was sent to the supplier.
@@ -53,7 +54,7 @@ class ShopPurchaseOrder extends Model
     protected $table = 'shop_purchase_orders';
 
     /** @var array<int, string> */
-    protected $fillable = ['number', 'supplier_id', 'supplier_name', 'status', 'note', 'expected_on', 'ordered_at', 'closed_at'];
+    protected $fillable = ['warehouse_id', 'number', 'supplier_id', 'supplier_name', 'status', 'note', 'expected_on', 'ordered_at', 'closed_at'];
 
     /** @var array<string, string> */
     protected $attributes = ['status' => self::DRAFT];
@@ -65,6 +66,12 @@ class ShopPurchaseOrder extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ShopPurchaseOrderItem::class, 'purchase_order_id');
+    }
+
+    /** @description Where the goods come (also a closed place); none = the main warehouse. */
+    public function warehouse(): BelongsTo
+    {
+        return $this->belongsTo(ShopWarehouse::class, 'warehouse_id')->withTrashed();
     }
 
     /** @description The supplier (also from the trash). */

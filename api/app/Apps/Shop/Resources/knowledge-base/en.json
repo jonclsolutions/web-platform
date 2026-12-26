@@ -46,6 +46,11 @@
                   "active": true
                 },
                 {
+                  "label": "Kind of the e-shop",
+                  "text": "[Kind of the e-shop](kb:shop-kind): do you sell what you make, or do you buy goods? Are you a VAT payer? Switch off what you do not need, it disappears from the menu and the manual.",
+                  "active": false
+                },
+                {
                   "label": "Data of the company",
                   "text": "[Company profile](kb:settings): name, address, company ID, VAT ID, contact and logo. The footer, the e-mails, the QR payment and the legal documents take them from there.",
                   "active": false
@@ -233,6 +238,10 @@
                   "text": "The price the customer pays. In the e-shop you always enter this one, the price without VAT is calculated."
                 },
                 {
+                  "title": "VAT payer",
+                  "text": "Who is registered for VAT and pays it to the state. Others sell without VAT. You choose it in the [Kind of the e-shop](kb:shop-kind#vat)."
+                },
+                {
                   "title": "Unit price",
                   "text": "The price converted to a unit, for example per 100 ml, so that packages of different sizes can be compared."
                 },
@@ -287,6 +296,161 @@
                 {
                   "title": "Trash",
                   "text": "Deleted records that can be restored. They are gone only after they are deleted permanently."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-kind": {
+      "navLabel": "Kind of the e-shop",
+      "header": "Kind of the e-shop - one person, a shop, VAT payer",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The same e-shop serves one person who sells what he makes and a shop with suppliers and a stock. On this page you switch on only what you need. The rest disappears from the menu, the forms and this manual, so that it does not confuse you."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Nothing is deleted by it. When you switch a part on again later, you find everything that was there."
+            }
+          ]
+        },
+        {
+          "heading": "01. Who sells",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The fastest way is to choose one of the ready options and save."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "One person with own products",
+                  "text": "Products, variants, orders, shipping, payments and texts stay. Your company is the manufacturer of all goods, you enter the number of pieces at the product."
+                },
+                {
+                  "title": "A shop that buys goods",
+                  "text": "Manufacturers, suppliers and orders at them, stock records with stock-taking and discount coupons are on too."
+                },
+                {
+                  "title": "A company with more warehouses or stores",
+                  "text": "Everything of the shop, plus more warehouses, brick-and-mortar stores and moving goods between them."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Your own combination.",
+              "content": "Every part can be switched on by itself. If you make the goods and want discount codes, choose the one person and tick Discount coupons."
+            }
+          ]
+        },
+        {
+          "key": "parts",
+          "heading": "02. What happens when you switch a part off",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Variants",
+                  "text": "The tab Variants of the product and the page Attributes of variants disappear. All goods are in one version only."
+                },
+                {
+                  "title": "Suppliers and purchases",
+                  "text": "Suppliers and Purchase orders disappear, and so do the supplier and its code at the product."
+                },
+                {
+                  "title": "Stock records",
+                  "text": "Stock, Stock movements and Stock-taking disappear. You enter the pieces at the product and the sale still deducts them by itself."
+                },
+                {
+                  "title": "Other manufacturers",
+                  "text": "No manufacturer is chosen at the product. The customer sees the name, address and e-mail of the [Company profile](kb:settings). When you change them there, they change at the goods too."
+                },
+                {
+                  "title": "Discount coupons",
+                  "text": "There is no field for a discount code at the checkout and codes sent out earlier do not work."
+                },
+                {
+                  "title": "More warehouses and stores",
+                  "text": "Warehouses and stores disappear and the forms do not ask where the goods are. It needs the stock records, so it goes off together with them. It is on only after you choose it."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "A part something uses cannot be switched off. The switch says why: for example the number of products with variants, of open orders at suppliers or of stock-takings in progress. Settle them and try again."
+            }
+          ]
+        },
+        {
+          "key": "vat",
+          "heading": "03. VAT payer or not",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "I am a VAT payer",
+                  "text": "You enter prices with VAT and goods have a rate. The customer also sees the price without VAT and the tax listed at the checkout, in the order and in the e-mail."
+                },
+                {
+                  "title": "I am not a VAT payer",
+                  "text": "Prices are final. The rate, the price without VAT and the list of the tax are shown nowhere and the total does not say “with VAT”."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The change applies to new orders. Earlier ones stay as they were sold, also when you edit them later.",
+                "The rates of the goods are not deleted. When you become a payer, check them and check the prices too, because the VAT will be inside them.",
+                "Who is no payer cannot charge the VAT of another country (the OSS scheme), so the choice in the [Sale settings](kb:shop-sales-settings) is hidden."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Watch the turnover of your whole business, not only of the e-shop. In Czechia, above CZK 2,000,000 in a calendar year you become a payer from 1 January of the next year, above CZK 2,536,500 on the very next day (as of December 2026). The e-shop does not watch it for you, talk to your accountant."
+            }
+          ]
+        },
+        {
+          "heading": "04. What has to be filled in",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The customer sees the name, the seat, the company ID and the contact in the footer, in the e-mails and in the legal documents. A sole trader fills them in the [Company profile](kb:settings) as well, including the entry in the trade register."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Without a name, an address and an e-mail Other manufacturers cannot be switched off. The customer would not see who made the goods, which the EU General Product Safety Regulation requires."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-sales-settings-view"
+                },
+                {
+                  "title": "Change",
+                  "text": "shop-sales-settings-update"
                 }
               ]
             }
@@ -701,6 +865,11 @@
               "type": "alert",
               "variant": "info",
               "content": "Customers buy without registering. They have no account or password and return to their order by the link of the e-mail."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "With more stores the customer sees at the goods and at the checkout where you have them, and chooses where to come for the order: [Pickup in a store](kb:shop-warehouses#pickup)."
             }
           ]
         },
@@ -1439,7 +1608,7 @@
                 },
                 {
                   "label": "Variant images",
-                  "text": "Images of its own shown after choosing the variant. The same rules apply as to the images of the product (JPG, PNG or WebP up to 5 MB).",
+                  "text": "Images of its own shown after choosing the variant. The same rules apply as to the images of the product (JPG, PNG or WebP up to 5 MB, it offers to shrink a larger one).",
                   "active": false
                 }
               ]
@@ -1463,7 +1632,7 @@
               "ordered": true,
               "items": [
                 "Images have a tab of their own in the product form, 10 at most. Images of the variants do not count.",
-                "Add product image adds a row: choose the File (JPG, PNG or WebP up to 5 MB). The system stores it as WebP up to 1600 px and removes the data about the place and the phone, so nobody learns where the photo was taken. Then fill in the Alt text (a description of the image for blind users and search engines) and the Sort order.",
+                "Add product image adds a row: choose the File (JPG, PNG or WebP up to 5 MB). For a larger file, up to 50 MB, a question appears whether to shrink it: Shrink and use puts in a smaller copy, Do not use leaves everything as it was. The file in your computer does not change. The system stores it as WebP up to 1600 px and removes the data about the place and the phone, so nobody learns where the photo was taken. Then fill in the Alt text (a description of the image for blind users and search engines) and the Sort order.",
                 "Mark the primary image - it is the main preview of the product in the catalogue.",
                 "Save saves the changes - the alt text, the order and the primary image also without uploading the file again. Delete an image with the bin icon."
               ]
@@ -1583,7 +1752,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Inactive categories and subcategories of an inactive category are not shown in the e-shop. Goods without another active category disappear with them and cannot be bought - the system tells how many before you switch it off. A name can be only once on a level. The customer sees the description above the goods of the chosen category. The image is on the tile of the category above the goods; the tiles appear once at least one category of the level has an image. The system makes it smaller and removes the data about the place and the phone from it. The address is in the link to the category; when empty, the system creates it from the name."
+              "content": "Inactive categories and subcategories of an inactive category are not shown in the e-shop. Goods without another active category disappear with them and cannot be bought - the system tells how many before you switch it off. A name can be only once on a level. The customer sees the description above the goods of the chosen category. The image is on the tile of the category above the goods; the tiles appear once at least one category of the level has an image. The system makes it smaller and removes the data about the place and the phone from it. For a file over 5 MB it asks first whether to shrink it. The address is in the link to the category; when empty, the system creates it from the name."
             },
             {
               "type": "text",
@@ -1787,6 +1956,10 @@
                 {
                   "title": "Online payment",
                   "text": "Only for a card payment: Waiting for payment, Being verified by the bank, Paid, Not finished or Failed, the link Open in Stripe, the returned money and, with test keys, a note that there is no real money. The payment has to be settled means that the order had already been canceled or paid, the amount differs, or the customer disputes the payment at the bank; the text below says what to do."
+                },
+                {
+                  "title": "Where the goods are taken from",
+                  "text": "Only in an e-shop with more warehouses: what waits in which of them. The button Change the warehouse takes the goods from elsewhere."
                 },
                 {
                   "title": "Parcels",
@@ -1997,6 +2170,15 @@
               "type": "alert",
               "variant": "info",
               "content": "For an order sent in parts the 14 days for a withdrawal run from the receipt of the last piece (Section 1829(2) of the Czech Civil Code). Set Delivered only when the customer has received the last parcel."
+            },
+            {
+              "type": "text",
+              "content": "When goods wait in more warehouses, the window Sent asks where they leave from. If you choose one warehouse, only its goods leave and the rest keeps waiting. The choice From all warehouses at once writes a parcel for each of them. The picking list of such an e-shop is divided by the warehouses."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "When you receive a return, you can choose where the goods came. Without a choice they return where they were sent from. More in [Warehouses and stores](kb:shop-warehouses)."
             }
           ]
         },
@@ -2528,6 +2710,208 @@
         }
       ]
     },
+    "shop-warehouses": {
+      "navLabel": "Warehouses and stores",
+      "header": "Warehouses and stores",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "If you have goods in more places, for example in a warehouse and in a store, add them here. You then see where every piece is, and the e-shop finds out by itself where to send an order from."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The main warehouse always exists and all goods are in it at first. The customer sees the sum of all places in the e-shop."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Adding a warehouse or a store",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Click Add and enter the name.",
+                "Choose the kind. A store is a place customers come to; it also has opening hours, a phone and the pickup.",
+                "Enter the address. It is required for the pickup, the customer has to know where to come.",
+                "The order says where the goods are taken from first. A lower number goes first."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "move",
+          "heading": "02. Moving goods",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "An added warehouse is empty. Goods get there in two ways:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "By moving them",
+                  "text": "On the page [Stock](kb:shop-stock) choose Move goods, select from where and to where, and scan the goods or search for them. The number of pieces for sale does not change."
+                },
+                {
+                  "title": "By a receipt",
+                  "text": "If the goods came from the supplier right there, choose Receive goods and the place they came to."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Only goods for sale can be moved. Pieces that already belong to orders wait where they are to be sent from."
+            }
+          ]
+        },
+        {
+          "heading": "03. Where an order is taken from",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "The e-shop looks for the first place (by the order) that has the whole order.",
+                "If there is none, it takes the goods from the place that has the most of them and the rest from others. Every place then sends a parcel of its own.",
+                "If you want it otherwise, click Change the warehouse in the detail of the order and choose from where and how many pieces to take.",
+                "Pieces of a cancelled order return where they were."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Where I see it.",
+              "content": "The detail of an order says in which warehouse the goods wait. On the page Stock you choose one place in the filter."
+            }
+          ]
+        },
+        {
+          "key": "pickup",
+          "heading": "04. Pickup in a store",
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "A store with the pickup on is offered to the customer."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Switch on a shipping method of the type Pickup in the store in [Shipping methods](kb:shop-shipping-methods).",
+                "Set Pickup of the store to Yes and fill in the address and the opening hours. The customer sees them at the checkout, in the e-mail and on the page of the order.",
+                "With more such stores the customer chooses one at the checkout. With a single one we ask nothing."
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "What the customer sees",
+                  "text": "At the goods and at the checkout every store says whether the goods are there or whether you bring them there. We do not show the number of pieces."
+                },
+                {
+                  "title": "Where the goods are taken from",
+                  "text": "First from the chosen store. What is not there is taken from other warehouses and you bring it to the store."
+                },
+                {
+                  "title": "When the goods are there",
+                  "text": "Choose the step Ready to be picked up at the order. You confirm by it that everything is in the store, and the customer gets an e-mail if you leave it ticked."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "You take the payment at the pickup in your own cash register. The e-shop neither records the sale in the store nor prints a receipt."
+            }
+          ]
+        },
+        {
+          "key": "staff",
+          "heading": "05. Staff only at their warehouse",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "For every warehouse and store you can choose accounts in the field Who works here. Such a person then sees only what concerns their places:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "goods, movements and stock-takings of their warehouses,",
+                "orders whose goods wait there, that left from there, or that the customer picks up there,",
+                "purchase orders that are to come there."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "They send only the goods of their warehouse. They can move goods to another one too. Whoever is not chosen anywhere sees everything, and so does the system administrator (sysadmin)."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The limit applies to the stock, orders, stock-takings and purchase orders. Hide customers, complaints or revenue by taking the permissions away in [Roles and permissions](kb:edit-roles)."
+            }
+          ]
+        },
+        {
+          "heading": "06. Stock-taking and purchases",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "A [stock-taking](kb:shop-stocktakes) is done for every place by itself. In the other warehouses you count only goods that should be there; tick the box to add the rest.",
+                "For a [purchase order](kb:shop-purchase-orders) you choose where the goods should come. The address of the place is on the printed order too, and the received pieces are added there.",
+                "Every row of the [Stock movements](kb:shop-stock-movements) has its place."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. Closing a warehouse",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Only an empty warehouse can be closed: no order waits there, no goods from a supplier are coming and no stock-taking is in progress. Move the goods first. A closed warehouse is in the trash; if it is written in movements or documents, it stays there for good."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "The main warehouse cannot be closed, you can only rename it."
+            }
+          ]
+        },
+        {
+          "heading": "08. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "View",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Adding, changing and closing",
+                  "text": "shop-warehouses-update"
+                },
+                {
+                  "title": "Moving and receiving goods",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-stock": {
       "navLabel": "Stock",
       "header": "Stock",
@@ -2537,6 +2921,11 @@
             {
               "type": "lead",
               "content": "Here you see how many pieces of what you have: every product without variants and every variant is one row. You receive goods from a supplier here, correct the counts and write off damaged or missing pieces."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "With more warehouses choose one of them in the filter. The window of the goods lists how many are where, and a correction or a write-off is written where you say. Pieces move between warehouses by the action [Move goods](kb:shop-warehouses#move)."
             }
           ]
         },
@@ -2701,6 +3090,10 @@
                 {
                   "title": "Deleted and Restored variant",
                   "text": "Deleting a variant takes its pieces off the stock, restoring it brings them back."
+                },
+                {
+                  "title": "Moved",
+                  "text": "Pieces taken from one warehouse to another. There are two rows, minus and plus; the number for sale does not change."
                 }
               ]
             }
@@ -3091,7 +3484,7 @@
                 },
                 {
                   "title": "Shipping type",
-                  "text": "Delivery to address, Pickup point or In-store pickup. For in-store pickup the checkout does not ask for the address of the customer."
+                  "text": "Delivery to address, Pickup point or In-store pickup. For in-store pickup the checkout does not ask for the address of the customer. With more stores the customer chooses one, you set them in [Warehouses and stores](kb:shop-warehouses#pickup)."
                 },
                 {
                   "title": "Delivery countries",
@@ -3423,6 +3816,11 @@
               "type": "alert",
               "variant": "warning",
               "content": "The e-shop does not handle a sale to a company with a VAT number of another EU country (without VAT, the buyer pays the tax) - it charges VAT as to a consumer. Solve such an order with your accountant. Rates in the countries change, check them once a year."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Who is no VAT payer does not see the OSS choice and sells without VAT to all countries. The limit of EUR 10,000 concerns them too: above it, sales to consumers are taxed in their country. Talk to your accountant before you get close to it."
             }
           ]
         },
@@ -3459,7 +3857,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "When you make the goods yourself, add your own company as the manufacturer."
+              "content": "If you make everything yourself, switch Other manufacturers off in the [Kind of the e-shop](kb:shop-kind#parts). The goods then show your company from the [Company profile](kb:settings) and you do not need this page. The manufacturer with your company is not edited here, it changes there."
             }
           ]
         },

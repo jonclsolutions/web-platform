@@ -22,6 +22,7 @@ import { printTable } from '../../../../../shared/utils/print-table';
 import { stockItemName, validPieces } from '../../stock/stock.models';
 import { PURCHASE_OPEN, PURCHASE_TONES, PurchaseItem, PurchaseOrder, dayText, euro, printedOrder } from '../purchase-orders.models';
 import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-unsaved.directive';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
 
 /** Goods being received. */
 export interface ReceivedLine {
@@ -63,6 +64,8 @@ export class PurchaseOrderModalComponent implements OnInit {
 
   readonly tones = PURCHASE_TONES;
   readonly nameOf = stockItemName;
+  /** Places of the e-shop, [] = one warehouse only. */
+  readonly places = inject(ShopWarehousesService).places;
   readonly i18n = inject(AdminLocalizationService);
   private readonly dataHandler = inject(DataHandler);
   private readonly alert = inject(AlertDialogService);

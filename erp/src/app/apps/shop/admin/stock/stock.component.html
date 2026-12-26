@@ -74,6 +74,6 @@
   <app-stock-item-modal [item]="openedItem" [canUpdate]="canUpdate" (closed)="closeWindows($event)" />
 }
 
-@if (showReceipt) {
-  <app-stock-receipt-modal (closed)="closeWindows($event)" />
+@if (receiptMode) {
+  <app-stock-receipt-modal [mode]="receiptMode" (closed)="closeWindows($event)" />
 }

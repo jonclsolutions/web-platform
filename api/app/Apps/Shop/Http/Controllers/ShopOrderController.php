@@ -10,6 +10,11 @@
 
 namespace App\Apps\Shop\Http\Controllers;
 
+use App\Apps\Shop\Models\ShopWarehouse;
+use App\Apps\Shop\Services\OrderSources;
+use App\Apps\Shop\Services\PickupStores;
+use App\Apps\Shop\Support\WarehouseAccess;
+use App\Apps\Shop\Support\WarehouseChoice;
 use App\Http\Controllers\Controller;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopOrderItem;
@@ -22,7 +27,9 @@ use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopCustomer;
 use App\Apps\Shop\Models\ShopShippingMethod;
+use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Shop\Support\Refusal;
+use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\InsufficientStockException;
 use App\Apps\Shop\Services\OrderProgress;
 use App\Apps\Shop\Services\OrderParcels;
@@ -142,6 +149,12 @@ class ShopOrderController extends Controller
         if ($request->filled('date_from')) { AppTime::whereDay($query, 'created_at', $request->input('date_from'), '>=', 'date_from'); } // days of the person (issue #86)
         if ($request->filled('date_to')) { AppTime::whereDay($query, 'created_at', $request->input('date_to'), '<=', 'date_to'); }
 
+        // Orders with something to do in the chosen warehouse, or in the ones of the account.
+        $chosen = $request->filled('warehouse_id') ? WarehouseChoice::of($request) : false;
+        if (($places = $chosen === false ? WarehouseAccess::references($request) : [$chosen]) !== null) {
+            $query->inWarehouses($places);
+        }
+
         // Conditions of the filter builder (field · operator · value, ListFilter).
         ListFilter::apply($query, $request, $this->filterFields());
 
@@ -259,6 +272,7 @@ class ShopOrderController extends Controller
                 'currency'             => $currency,
                 'lang'                 => $validated['lang'] ?? ShopOrder::languageOf($validated['email']),
                 'vat_country'          => $vat->country,
+                'without_vat'          => !$vat->payer,
                 'discount_value'       => $coupon?->valueIn($currency),
                 'discount_scope'       => $coupon ? CouponScope::ofCoupon($coupon)->toStored() : null,
                 'payment_method_id'    => $validated['payment_method_id'],
@@ -269,6 +283,7 @@ class ShopOrderController extends Controller
                 'shipping_country'     => $validated['shipping_country'] ?? null,
                 ...Arr::only($validated, BillingAddress::FIELDS),
                 'pickup_point'         => $validated['pickup_point'] ?? null,
+                ...PickupStores::fields(ShopShippingMethod::find($validated['shipping_method_id']), $validated['pickup_warehouse_id'] ?? null),
                 'notes'                => $validated['notes'] ?? null,
                 'tracking_number'      => $validated['tracking_number'] ?? null,
                 'paid_at'              => ($validated['payment_status'] ?? 'pending') === 'paid' ? now() : null,
@@ -284,6 +299,7 @@ class ShopOrderController extends Controller
                 }
             }
 
+            $lines = [];
             foreach ($validated['items'] as $itemData) {
                 $quantity = (int)$itemData['quantity'];
                 $product = ShopProduct::findOrFail($itemData['product_id']);
@@ -291,7 +307,7 @@ class ShopOrderController extends Controller
 
                 $variant = empty($itemData['product_variant_id']) ? null : ShopProductVariant::findOrFail($itemData['product_variant_id']);
 
-                $item = ShopOrderItem::create([
+                $lines[] = ShopOrderItem::create([
                     'order_id'           => $order->id,
                     'product_id'         => $product->id,
                     'product_variant_id' => $itemData['product_variant_id'] ?? null,
@@ -301,9 +317,9 @@ class ShopOrderController extends Controller
                     'total_price'        => $quantity * (float) $itemData['unit_price'],
                     'vat_rate'           => $vatRate,
                 ]);
-                // An order entered as already cancelled / returned takes nothing out of the stock.
-                OrderStock::addLine($order, $item, $order->status);
             }
+            // An order entered as already cancelled / returned takes nothing out of the stock.
+            OrderStock::addLines($order, $lines, $order->status);
 
             $this->recalculateOrderTotals($order, null);
             if ($order->payment_status === 'paid') {
@@ -352,7 +368,7 @@ class ShopOrderController extends Controller
     /**
      * @description What the form of an order offers: goods with their prices, payment and shipping methods, coupons. Only what the form needs, so a person
      *   who takes care of the orders does not have to see the pages of the goods, the methods and the coupons.
-     * @return JsonResponse 200 {products, payment_methods, shipping_methods, coupons}
+     * @return JsonResponse 200 {payment_methods, shipping_methods, coupons, vat_payer, pickup_stores}
      */
     public function formOptions(): JsonResponse
     {
@@ -360,7 +376,9 @@ class ShopOrderController extends Controller
             'payment_methods' => ShopPaymentMethod::orderBy('sort_order')->orderBy('id')->get()->map->only(['id', 'code', 'name', 'is_active'])->all(),
             'shipping_methods' => ShopShippingMethod::orderBy('sort_order')->orderBy('id')->get()
                 ->map->only(['id', 'code', 'name', 'shipping_type', 'base_price', 'countries', 'requires_pickup_point', 'currency_prices', 'allows_cod', 'is_active'])->all(),
-            'coupons' => ShopCouponResource::collection(ShopCoupon::orderByDesc('id')->get()),
+            'coupons' => ShopFeatures::on(ShopFeatures::COUPONS) ? ShopCouponResource::collection(ShopCoupon::orderByDesc('id')->get()) : [],
+            'vat_payer' => ShopSiteSetting::first()->is_vat_payer ?? true,
+            'pickup_stores' => ShopWarehouse::pickupStores()->map(PickupStores::card(...))->all(),
         ]);
     }
 
@@ -440,6 +458,12 @@ class ShopOrderController extends Controller
             }
             // Contact fields change this order's snapshot only, not the customer master data.
             $updateData = collect($validated)->except(['items', 'delete_items', 'first_name', 'last_name', 'email', 'phone', 'company', 'ico', 'dic'])->toArray();
+            if (isset($validated['shipping_method_id']) || array_key_exists('pickup_warehouse_id', $validated)) {
+                $store = PickupStores::fields(ShopShippingMethod::withTrashed()->find($validated['shipping_method_id'] ?? $order->shipping_method_id),
+                    array_key_exists('pickup_warehouse_id', $validated) ? $validated['pickup_warehouse_id'] : $order->pickup_warehouse_id);
+                // The same store keeps the name and the address the buyer was told.
+                $updateData = ($store['pickup_warehouse_id'] !== null && $store['pickup_warehouse_id'] === $order->pickup_warehouse_id ? ['pickup_point' => $order->pickup_point] : $store) + $updateData;
+            }
             $order->update(ShopOrder::contactSnapshot($validated) + $updateData);
             if ($order->wasChanged('lang')) {
                 $order->items()->with(['soldProduct', 'soldVariant'])->get()->each->nameForBuyer($order->lang);
@@ -513,13 +537,16 @@ class ShopOrderController extends Controller
     /**
      * @description Does a step of the order (OrderProgress::advance()) and - when asked - tells the buyer. A failed e-mail
      *   never takes the step back, it is logged.
-     * @param AdvanceOrderRequest $request {step, tracking_number?, reason?, paid?, notify?}.
+     * @param AdvanceOrderRequest $request {step, tracking_number?, items?, warehouse_id?, reason?, paid?, notify?}.
      * @param int|string $id Order id.
      * @return JsonResponse 200 the order (meta.notified) | 404 | 422 the step is not possible.
      */
     public function advance(AdvanceOrderRequest $request, $id): JsonResponse
     {
         $data = $request->validated();
+        if ($data['step'] === OrderProgress::SHIP && !isset($data['warehouse_id'])) {
+            $data += $this->ownPlace($request, ShopOrder::with('items')->findOrFail($id));
+        }
         [$order, $notified] = $this->doStep($request, (int) $id, $data['step'], $data);
 
         return $this->respond(new ShopOrderResource($order->load(self::DETAIL)), 200, ['notified' => $notified]);
@@ -534,7 +561,7 @@ class ShopOrderController extends Controller
     {
         return $this->respond([
             'company' => SiteSetting::first()?->only(['company_name', 'address', 'contact_email', 'contact_phone']),
-            'orders'  => OrderPacking::of($request->validated()['ids']),
+            'orders'  => OrderPacking::of($request->validated()['ids'], WarehouseAccess::references($request)),
         ]);
     }
 
@@ -556,7 +583,7 @@ class ShopOrderController extends Controller
             }
             try {
                 $paid = !empty($data['paid']) && OrderProgress::isPaidAtHandover($order);
-                [$sent, $told] = $this->doStep($request, $order->id, $data['step'], ['paid' => $paid]);
+                [$sent, $told] = $this->doStep($request, $order->id, $data['step'], ['paid' => $paid] + ($data['step'] === OrderProgress::SHIP ? $this->ownPlace($request, $order) : []));
                 if ($data['step'] === OrderProgress::SHIP && $sent->amountToPay() > 0 && !OrderProgress::isPaidAtHandover($sent)) {
                     $unpaid[] = ['id' => $sent->id, 'order_number' => $sent->order_number];
                 }
@@ -568,6 +595,20 @@ class ShopOrderController extends Controller
         }
 
         return $this->respond(['done' => $done, 'notified' => $notified, 'refused' => $refused, 'unpaid' => $unpaid]);
+    }
+
+    /**
+     * @description Nobody sends goods of a warehouse he does not take care of: the first place of a limited account where the order waits.
+     * @param Request $request The request.
+     * @param ShopOrder $order The order.
+     * @return array{warehouse_id?: int} [] = the account is not limited, or nothing waits elsewhere.
+     */
+    private function ownPlace(Request $request, ShopOrder $order): array
+    {
+        $mine = WarehouseAccess::ids($request);
+        $waiting = $mine === null ? [] : array_column(OrderSources::overview($order), 'id');
+
+        return array_diff($waiting, $mine ?? []) ? ['warehouse_id' => array_values(array_intersect($waiting, $mine))[0] ?? $mine[0]] : [];
     }
 
     /**
@@ -596,6 +637,36 @@ class ShopOrderController extends Controller
 
             return [$order, false];
         }
+    }
+
+    /**
+     * @description Sends goods of an order from another warehouse than the proposed one (OrderSources::change()).
+     * @param Request $request {from, to, items?: [{id, pieces}]} - without items everything that waits in the first one.
+     * @param int $id Order id.
+     * @return JsonResponse 200 the order | 404 | 422 the goods do not wait there, SHOP_OUT_OF_STOCK in the other one.
+     */
+    public function changeSource(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'from'           => ['required', ...WarehouseChoice::rules($request)],
+            'to'             => ['required', 'different:from', ...WarehouseChoice::anyRules()],
+            'items'          => 'sometimes|array|min:1|max:500',
+            'items.*.id'     => 'required|integer|distinct',
+            'items.*.pieces' => 'required|integer|between:0,1000000',
+        ]);
+        try {
+            [$order, $pieces] = DB::transaction(function () use ($data, $id) {
+                $order = ShopOrder::whereKey($id)->lockForUpdate()->firstOrFail()->load('items');
+
+                return [$order, OrderSources::change($order, ShopWarehouse::referenceOf((int) $data['from']), ShopWarehouse::referenceOf((int) $data['to']),
+                    isset($data['items']) ? collect($data['items'])->pluck('pieces', 'id')->map(fn ($pieces) => (int) $pieces)->all() : null)];
+            });
+        } catch (InsufficientStockException $e) {
+            return $e->toResponse();
+        }
+        $this->logAction($request, ShopLog::class, 'update', 'ShopOrder', "Order {$order->order_number}: {$pieces} pcs will be sent from another warehouse.", $order->id, 'ShopOrder');
+
+        return $this->respond(new ShopOrderResource($order->load(self::DETAIL)));
     }
 
     /**
@@ -675,7 +746,7 @@ class ShopOrderController extends Controller
     /**
      * @description Receives goods a customer returned (OrderStock::receiveReturn()): good pieces to the stock, damaged
      *   ones written off.
-     * @param ReceiveOrderReturnRequest $request {items: [{id, restock, discard}], note?, set_returned?}.
+     * @param ReceiveOrderReturnRequest $request {items: [{id, restock, discard}], warehouse_id?, note?, set_returned?}.
      * @param int|string $id Order id.
      * @return JsonResponse 200 the order | 404 | 422 not sent yet, too many pieces.
      */
@@ -684,7 +755,7 @@ class ShopOrderController extends Controller
         $data = $request->validated();
         [$order, $sum] = DB::transaction(function () use ($data, $id) {
             $order = ShopOrder::whereKey($id)->lockForUpdate()->firstOrFail()->load('items');
-            $sum = OrderStock::receiveReturn($order, $data['items'], $data['note'] ?? null);
+            $sum = OrderStock::receiveReturn($order, $data['items'], $data['note'] ?? null, empty($data['warehouse_id']) ? false : ShopWarehouse::referenceOf((int) $data['warehouse_id']));
             // An order that is still being sent stays open.
             if (!empty($data['set_returned']) && !OrderStock::isOnSite($order->status)) {
                 $order->update(['status' => 'returned']);
@@ -818,6 +889,7 @@ class ShopOrderController extends Controller
      */
     private function updateOrderItems(ShopOrder $order, array $items, string $status): void
     {
+        $new = [];
         foreach ($items as $itemData) {
             $quantity = (int) $itemData['quantity'];
 
@@ -837,7 +909,7 @@ class ShopOrderController extends Controller
                 $variantId = !empty($itemData['product_variant_id']) ? (int) $itemData['product_variant_id'] : null;
                 $variant = $variantId ? ShopProductVariant::find($variantId) : null;
 
-                $item = ShopOrderItem::create([
+                $new[] = ShopOrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $itemData['product_id'],
                     'product_variant_id' => $variantId,
@@ -845,11 +917,11 @@ class ShopOrderController extends Controller
                     'quantity' => $quantity,
                     'unit_price' => $itemData['unit_price'],
                     'total_price' => $quantity * $itemData['unit_price'],
-                    'vat_rate' => CountryVat::ofOrder($order->vat_country)->rate(ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null)),
+                    'vat_rate' => CountryVat::ofOrder($order)->rate(ShopOrderItem::catalogueVatRate($product->id, $variantId, $itemData['vat_rate'] ?? null)),
                 ]);
-                OrderStock::addLine($order, $item, $status);
             }
         }
+        OrderStock::addLines($order, $new, $status);
     }
 
     /**
@@ -882,7 +954,7 @@ class ShopOrderController extends Controller
         if ($order->shipping_country === $before['country'] && (int) $order->shipping_method_id === (int) $before['shipping_method_id']) {
             return false;
         }
-        $vat = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::withTrashed()->find($order->shipping_method_id));
+        $vat = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::withTrashed()->find($order->shipping_method_id), !$order->without_vat);
         if ($vat->country === $before['vat_country']) {
             return false;
         }
@@ -1005,9 +1077,10 @@ class ShopOrderController extends Controller
             'shipping_country'   => $validated['shipping_country'] ?? $order->shipping_country,
         ]);
         if (!$order->exists) {
-            $order->vat_country = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::find($order->shipping_method_id))->country;
+            $sale = CountryVat::forDelivery($order->shipping_country, ShopShippingMethod::find($order->shipping_method_id));
+            $order->fill(['vat_country' => $sale->country, 'without_vat' => !$sale->payer]);
         }
-        $vat = CountryVat::ofOrder($order->vat_country);
+        $vat = CountryVat::ofOrder($order);
         $order->setRelation('items', (new ShopOrderItem())->newCollection(array_map(function (array $input) use ($stored, $vat) {
             $line = $stored->get($input['id'] ?? 0)?->replicate() ?? new ShopOrderItem();
             $productId = (int) ($line->product_id ?? $input['product_id'] ?? 0);

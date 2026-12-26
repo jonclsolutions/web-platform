@@ -32,6 +32,7 @@
       </fieldset>
       <fieldset>
         <legend>{{ t('return_legend_order') }}</legend>
+        <app-warehouse-select fieldId="return-warehouse" [label]="t('return_warehouse')" [emptyLabel]="t('return_warehouse_home')" [(value)]="warehouseId" />
         <div class="form-group">
           <label for="return-note">{{ t('return_note') }}</label>
           <input id="return-note" type="text" name="note" maxlength="500" [placeholder]="t('return_note_placeholder')" [(ngModel)]="note">

@@ -427,6 +427,35 @@ describe('CheckoutComponent', () => {
   }));
 
   /**
+   * @description Goods picked up in the shop: the buyer chooses the store and sees whether the goods are there; the only store is chosen by itself.
+   * @input Two stores, nothing chosen; Brno chosen; one store; a carrier.
+   * @output The error and no order; pickup_warehouse_id 5; chosen 6; no stores, nothing sent.
+   */
+  it('asks for the store of the pickup', fakeAsync(() => {
+    create(true, [{ id: 3, name: 'Shop', base_price: 0, shipping_type: 'store' }, { id: 4, name: 'PPL', base_price: 5, shipping_type: 'address' }]);
+    const store = (id: number, stock: string) => ({ id, name: `Store ${id}`, address: 'Street', opening_hours: '9-17', phone: null, stock });
+    change = quote => ({ ...quote, pickup_stores: [store(5, 'all'), store(6, 'none')] as any });
+    fill();
+    page.refreshQuote();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelectorAll('.stores input[type=radio]').length).toBe(2);
+    shop.createOrder.and.returnValue(throwError(() => ({ status: 500 })));
+    solve();
+    page.simulatePayment();
+    expect('pickupStore' in page.errors).toBeTrue();
+    expect(shop.createOrder).not.toHaveBeenCalled();
+    page.selectStore(5);
+    page.simulatePayment();
+    expect(shop.createOrder.calls.mostRecent().args[0].pickup_warehouse_id).toBe(5);
+    change = quote => ({ ...quote, pickup_stores: [store(6, 'part')] as any });
+    page.refreshQuote();
+    expect(page.formData.pickupStoreId).toBe(6);
+    page.formData.shippingMethodId = 4;
+    expect(page.stores()).toEqual([]);
+    discardPeriodicTasks();
+  }));
+
+  /**
    * @description Every validation rule gives its translated message; valid values clear it.
    * @input Each field empty / wrong / too long, then valid.
    * @output The matching messages of `checkout.errors`, then ''.

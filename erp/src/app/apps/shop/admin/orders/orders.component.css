@@ -660,3 +660,8 @@
   .modal-detail .order-parcel-sent,
   .modal-detail .order-parcel-goods { grid-column: 1 / -1; }
 }
+
+/* Warehouse of a parcel and what the places of the goods mean. */
+.order-parcel-place { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--color-zinc-100); font-size: 0.75rem; color: var(--color-zinc-700); }
+
+.order-sources-hint { margin: 0; padding: 0 16px 14px; font-size: 0.8rem; line-height: 1.5; color: var(--color-zinc-600); }

@@ -16,6 +16,7 @@ use App\Apps\Shop\Http\Requests\ShopManufacturer\SaveShopManufacturerRequest;
 use App\Apps\Shop\Http\Resources\ShopManufacturerResource;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopManufacturer;
+use App\Apps\Shop\Support\Refusal;
 use App\Http\Controllers\Controller;
 use App\Support\Database\Like;
 use App\Support\Http\ListField;
@@ -95,12 +96,15 @@ class ShopManufacturerController extends Controller
         return $this->respond(new ShopManufacturerResource($manufacturer), 201);
     }
 
-    /** @description Edited manufacturer. */
+    /** @description Edited manufacturer; the shop itself (`is_own`) follows the company profile: 422 SHOP_MANUFACTURER_OWN. */
     public function update(SaveShopManufacturerRequest $request, int $id): JsonResponse
     {
         $manufacturer = ShopManufacturer::findOrFail($id);
         if ($stale = $this->staleEdit($request, $manufacturer)) {
             return $stale;
+        }
+        if ($manufacturer->is_own) {
+            throw Refusal::because('SHOP_MANUFACTURER_OWN', 'name', 'The shop itself is edited in the company profile.');
         }
         $manufacturer->update($request->validated());
         $this->logAction($request, ShopLog::class, 'update', 'ShopManufacturer', "Updated manufacturer: {$manufacturer->name}", $manufacturer->id, 'ShopManufacturer');

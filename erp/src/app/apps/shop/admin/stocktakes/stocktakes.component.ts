@@ -9,8 +9,9 @@
  *   API shop/stocktakes (permissions shop-stock-view / -update)
  */
 
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
@@ -19,6 +20,7 @@ import { StocktakeModalComponent } from './stocktake-modal/stocktake-modal.compo
 import { StocktakeStartModalComponent } from './stocktake-start-modal/stocktake-start-modal.component';
 import { Stocktake } from './stocktakes.models';
 import * as Config from './stocktakes.config';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 
 /**
  * @description Page `/admin/shop/stocktakes`.
@@ -54,10 +56,11 @@ export class StocktakesComponent extends BaseDataComponent<any> implements Core.
     private router: Core.Router
   ) {
     super(dataHandler, cd, genericTableService);
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    const warehouses = inject(ShopWarehousesService);
+    combineLatest([this.i18n.translations$, warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
-      this.columns = Config.createStocktakeColumns(this.i18n);
-      this.filterColumns = Config.createStocktakeFilterColumns(this.i18n);
+      this.columns = warehouses.withColumn(Config.createStocktakeColumns(this.i18n));
+      this.filterColumns = warehouses.withFilter(Config.createStocktakeFilterColumns(this.i18n));
       this.detailsColumns = Config.createStocktakeDetailsColumns(this.i18n);
       this.toolbarButtons = Config.createStocktakeToolbarButtons(this.i18n, this.canUpdate);
       this.cd.markForCheck();

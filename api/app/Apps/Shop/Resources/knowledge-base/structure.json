@@ -8,6 +8,13 @@
       "devNote": "Průvodce prvním nastavením e-shopu a slovníček pojmů. Bez vlastní stránky administrace; oprávnění záložky 'view-eshop'."
     },
     {
+      "id": "shop-kind",
+      "group": "shop",
+      "order": 23,
+      "permission": "shop-sales-settings-view",
+      "devNote": "ShopKindComponent, route 'shop/kind', permission 'shop-sales-settings-view' / '-update'. API shop/settings/kind (App\\Apps\\Shop\\Support\\ShopFeatures: parts, their admin pages, ready kinds). A switched-off page is left out of the menu, the search and this manual (`adminPage`)."
+    },
+    {
       "id": "shop-work",
       "group": "shop",
       "order": 24,
@@ -92,10 +99,23 @@
       }
     },
     {
+      "id": "shop-warehouses",
+      "group": "shop",
+      "order": 30,
+      "permission": "shop-stock-view",
+      "adminPage": "warehouses",
+      "devNote": "WarehousesComponent, route 'shop/warehouses', permission 'shop-stock-view' (changes 'shop-warehouses-update'), part 'warehouses' of ShopFeatures. API shop/warehouses, shop/stock/transfers. Pieces by the place: Support/StockPlaces (warehouse_id NULL = the main one), where an order takes the goods: Services/OrderSources.",
+      "sections": {
+        "edit": "shop-warehouses-update",
+        "move": "shop-stock-update"
+      }
+    },
+    {
       "id": "shop-stock",
       "group": "shop",
       "order": 30,
       "permission": "shop-stock-view",
+      "adminPage": "stock",
       "devNote": "StockComponent, route 'shop/stock', permission 'shop-stock-view' (movements 'shop-stock-update'). StockItemModalComponent, StockReceiptModalComponent; API ShopStockController, StockOverview.",
       "sections": {
         "edit": "shop-stock-update"
@@ -106,6 +126,7 @@
       "group": "shop",
       "order": 30,
       "permission": "shop-stock-view",
+      "adminPage": "stock-movements",
       "devNote": "StockMovementsComponent, route 'shop/stock-movements', permission 'shop-stock-view'. Table shop_stock_movements, written only by Support/Stock."
     },
     {
@@ -113,6 +134,7 @@
       "group": "shop",
       "order": 30,
       "permission": "shop-purchases-view",
+      "adminPage": "purchase-orders",
       "devNote": "PurchaseOrdersComponent, route 'shop/purchase-orders', permission 'shop-purchases-view' (ordering 'shop-purchases-update', receipt 'shop-stock-update'). PurchaseFormModalComponent, PurchaseOrderModalComponent; API ShopPurchaseOrderController, Purchasing.",
       "sections": {
         "edit": "shop-purchases-update"
@@ -123,6 +145,7 @@
       "group": "shop",
       "order": 30,
       "permission": "shop-stock-view",
+      "adminPage": "stocktakes",
       "devNote": "StocktakesComponent, route 'shop/stocktakes', permission 'shop-stock-view' (counting 'shop-stock-update'). StocktakeModalComponent, StocktakeStartModalComponent; API ShopStocktakeController, Stocktaking.",
       "sections": {
         "edit": "shop-stock-update"
@@ -166,6 +189,7 @@
       "group": "shop",
       "order": 34,
       "permission": "shop-products-view",
+      "adminPage": "attributes",
       "devNote": "AttributesComponent + AttributeModalComponent, route 'shop/attributes', permissions 'shop-products-*'. API shop/attributes, public filter shop/public/attributes."
     },
     {
@@ -173,6 +197,7 @@
       "group": "shop",
       "order": 34,
       "permission": "shop-products-view",
+      "adminPage": "manufacturers",
       "devNote": "ManufacturersComponent, route 'shop/manufacturers', permissions 'shop-products-*'. API shop/manufacturers, scope ShopProduct::withoutSafetyData()."
     },
     {
@@ -180,6 +205,7 @@
       "group": "shop",
       "order": 34,
       "permission": "shop-suppliers-view",
+      "adminPage": "suppliers",
       "devNote": "SuppliersComponent, route 'shop/suppliers', permission 'shop-suppliers-view'."
     },
     {
@@ -187,6 +213,7 @@
       "group": "shop",
       "order": 35,
       "permission": "shop-coupons-view",
+      "adminPage": "coupons",
       "devNote": "CouponsComponent, route 'shop/coupons', permission 'shop-coupons-view'."
     },
     {

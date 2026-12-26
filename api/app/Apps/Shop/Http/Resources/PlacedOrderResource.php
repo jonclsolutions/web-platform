@@ -39,6 +39,7 @@ class PlacedOrderResource extends JsonResource
             'contact'           => $this->contact(),
             'terms_accepted_at' => AppTime::api($this->terms_accepted_at),
             'vat'               => $this->vatByRate(),
+            'without_vat'       => (bool) $this->without_vat,
             'items'             => $this->items->map(fn (ShopOrderItem $item) => $item->only(['product_id', 'product_variant_id', 'product_name', 'variant_name', 'quantity'])
                 + ['unit_price' => (float) $item->unit_price, 'total_price' => (float) $item->total_price, 'vat_rate' => (float) $item->vat_rate])->all(),
         ];

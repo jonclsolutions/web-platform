@@ -28,7 +28,7 @@ přehledy a log.
 
 | Administrace (`/admin/shop/…`) | Veřejně |
 |---|---|
-| `dashboard`, `welcome-page`, `products`, `categories`, `attributes` (vlastnosti variant), `stock` (stav skladu, příjem, opravy), `stock-movements`, `purchase-orders` (objednávky u dodavatelů), `stocktakes` (inventury), `orders`, `withdrawals`, `complaints` (reklamace), `customers`, `suppliers`, `shipping-methods`, `payment-methods`, `sales-settings` (měny, DPH podle země), `coupons`, `edit-eshop` (texty), `logs` | `/shop`, `/shop/catalog`, `/shop/products/:slugOrId`, `/shop/cart`, `/shop/checkout`, `/shop/order/:number` (stránka objednávky pro zákazníka, i při údržbě), `/shop/withdrawal` (odstoupení od smlouvy, i při údržbě), `/shop/maintenance` (s jazykem v adrese) |
+| `dashboard`, `kind` (typ e-shopu: zapnuté části, plátce DPH), `welcome-page`, `products`, `categories`, `attributes` (vlastnosti variant), `stock` (stav skladu, příjem, opravy), `stock-movements`, `purchase-orders` (objednávky u dodavatelů), `stocktakes` (inventury), `warehouses` (sklady a prodejny), `orders`, `withdrawals`, `complaints` (reklamace), `customers`, `suppliers`, `shipping-methods`, `payment-methods`, `sales-settings` (měny, DPH podle země), `coupons`, `edit-eshop` (texty), `logs` | `/shop`, `/shop/catalog`, `/shop/products/:slugOrId`, `/shop/cart`, `/shop/checkout`, `/shop/order/:number` (stránka objednávky pro zákazníka, i při údržbě), `/shop/withdrawal` (odstoupení od smlouvy, i při údržbě), `/shop/maintenance` (s jazykem v adrese) |
 
 ## API, data, oprávnění
 
@@ -135,6 +135,8 @@ přehledy a log.
 - **Výloha:** nabízí se jen `ShopProduct::onSale()` (aktivní, s cenou, v kategorii, která je i se všemi nadřazenými zapnutá) – stejně v katalogu,
   detailu, pokladně i sitemapě. Cena v katalogu, filtr i řazení používají jeden výraz `Support/ListPrice` (nejnižší cena variant skladem).
   Výběr v katalogu je v adrese (`?search=&category=&sort=&page=`). Údaje produktu pro vyhledávače: `SeoService.describePage()`.
+- Obrázky produktu, varianty a kategorie: soubor nad limit API (5 MB) nabídne administrace zmenšit v prohlížeči (`shared/shop-image-files.service.ts`,
+  `shared/utils/shrink-image.ts`: do 2400 px, bez metadat, originál do 50 MB). Bez souhlasu se nic nevloží; limit API se nemění.
 - Úprava produktu: jeden formulář se záložkami (základní údaje, varianty, obrázky) a jedním uložením. Slug bez hodnoty tvoří API
   (`ShopProduct::uniqueSlug()`), cenu bez DPH dopočítá `filterPriceData()`. Soubory obrázků se mažou až po potvrzení transakce; smazaná
   varianta si je nechá a vrátí ji `POST shop/products/{id}/variants/{variantId}/restore`. Produkt z objednávky nejde trvale smazat
@@ -218,6 +220,39 @@ přehledy a log.
   jeho e-mail zůstane v `shop_customer_emails`. Zákazníka podle e-mailu hledá všude `ShopCustomer::ofEmail()`, nikdy přímý dotaz na `email`.
 - Simulace platby jen se
   `SHOP_PAYMENT_SIMULATION=true` (nikdy v produkci).
+
+### Typ e-shopu a zapnuté části
+
+- Stránka `kind`, API `GET / PUT shop/settings/kind` (oprávnění `shop-sales-settings-view|update`), pravidla v `Support/ShopFeatures.php`:
+  části (`PAGES` = jejich stránky administrace) a připravené typy (`PRESETS`). V `shop_site_settings.switched_off` jsou vypnuté části,
+  prázdné = zapnuté je vše.
+- Vypnutá část: manifest vrátí její stránky (`ShopApp::switchedOffPages()`), jádro je vynechá z menu, vyhledávání, dlaždic i manuálu a
+  adresa stránky vede na začátek e-shopu. Endpointy odpovídají 404 (middleware `app.page:shop,<stránka>`). Formuláře se ptají
+  `ShopFeaturesService.on('<stránka>')`. Data zůstávají.
+- Část, na které něco závisí (`ShopFeatures::uses()`), vypnout nejde: 422 `SHOP_FEATURE_USED`. Kupóny vypnout jde vždy.
+- Bez části `manufacturers` je výrobcem obchod sám: `ShopManufacturer::own()` (`is_own`), jméno, adresa a kontakt se vždy čtou z firemního profilu.
+- Neplátce DPH (`is_vat_payer = false`): `CountryVat` vrací sazbu 0, výloha neposílá cenu bez DPH, objednávka si pamatuje `without_vat`
+  a zůstane tak i po registraci k DPH. Texty pro neplátce mají klíč s koncovkou `_no_vat`, e-mail `label_total_no_vat`.
+- Nová část: konstanta a stránky v `ShopFeatures`, `app.page` u rout, `ShopFeaturesService`, texty `shop-kind.feature_*`, `adminPage` v manuálu.
+
+### Sklady a prodejny
+
+- Část `warehouses` (`ShopFeatures`), bez vlastní volby je vypnutá a potřebuje část `stock`. Tabulka `shop_warehouses`; hlavní sklad (`is_main`)
+  existuje vždy.
+- **`warehouse_id` NULL znamená všude hlavní sklad** (pohyby, zásilky, inventury, objednávky u dodavatelů). `stock_quantity` u produktu a varianty zůstává
+  součet k prodeji. `shop_warehouse_stock` drží jen kusy mimo hlavní sklad, ten má zbytek (`Support/StockPlaces`). E-shop s jedním skladem proto
+  nemá v nových tabulkách nic a součet vždy sedí.
+- Sklad mění jen `Support/Stock`: `change()` s `warehouse_id` v detailech, bez něj přidává do hlavního a ubírá popořadě ze všech; `transfer()` přesouvá.
+- Odkud se bere objednávka: `Services/OrderSources` (`propose()` = první místo, které má vše, jinak co nejméně zásilek). `shop_order_item_sources` drží kusy
+  řádku čekající mimo hlavní sklad; mizí odesláním v zásilce, uvolněním a vrácením. `OrderParcels` píše zásilku zvlášť za každé místo.
+- `StockOverview::query($warehouse)`: `false` = všechno, `null` = hlavní sklad, číslo = jiný.
+- Osobní odběr: prodejny s `pickup` nabízí `Services/PickupStores` (pokladna `pickup_stores` v nabídce ceny, detail zboží v `meta`; jen je / není, bez počtu kusů).
+  Objednávka má `pickup_warehouse_id` a v `pickup_point` jméno s adresou tak, jak byly. Zboží se bere nejdřív z prodejny; krok Připraveno k vyzvednutí
+  znamená, že je tam všechno (`OrderSources::gather()`).
+- Jiný sklad ručně: `POST shop/orders/{id}/sources` (`OrderSources::change()`).
+- Zaměstnanci jen svých skladů: `shop_warehouse_users`, `Support/WarehouseAccess`; objednávky, inventury a objednávky u dodavatelů hlídá middleware
+  `LimitToWarehouses` (404), seznamy `ShopOrder::scopeInWarehouses()` a `WarehouseChoice::narrow()`. Účet bez skladu a sysadmin vidí vše.
+- Ve formulářích `app-warehouse-select` a `ShopWarehousesService` (sloupec a filtr seznamů); s jedním skladem se neukážou.
 
 ## Další dokumenty
 

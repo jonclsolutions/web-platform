@@ -22,6 +22,7 @@ import { DataHandler } from '../../../../../core/services/data-handler.service';
 import { stockItemName, validPieces } from '../../stock/stock.models';
 import { PurchaseGoods, PurchaseOrder, dayAhead, euro, goodsKey } from '../purchase-orders.models';
 import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-unsaved.directive';
+import { WarehouseSelectComponent } from '../../shared/warehouse-select/warehouse-select.component';
 
 /** A line of the order. */
 export interface PurchaseLine {
@@ -42,7 +43,7 @@ const MAX_LINES = 200;
 @Component({
   selector: 'app-purchase-form-modal',
   standalone: true,
-  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminIconComponent],
+  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminIconComponent, WarehouseSelectComponent],
   templateUrl: './purchase-form-modal.component.html',
   styleUrls: ['../../../../../admin/shared-styles/modal.css', '../../../../../admin/shared-styles/badge.css', '../../shared-styles/list-page.css', '../../stock/stock-modals.css', '../purchase-modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -58,6 +59,8 @@ export class PurchaseFormModalComponent implements OnInit {
   choices: { key: string; label: string }[] | null = null;
   lines: PurchaseLine[] = [];
   expectedOn = '';
+  /** Where the goods come, null = the main warehouse. */
+  warehouseId: number | null = null;
   note = '';
   saving = false;
 
@@ -78,6 +81,7 @@ export class PurchaseFormModalComponent implements OnInit {
     this.supplierId = String(this.order.supplier_id ?? '');
     this.expectedOn = this.order.expected_on ?? '';
     this.note = this.order.note ?? '';
+    this.warehouseId = this.order.warehouse?.id ?? null;
     this.lines = (this.order.items ?? []).map(item => ({ item: goodsKey(item), quantity: item.quantity, cost: item.unit_cost }));
     this.loadGoods(false);
   }
@@ -161,7 +165,7 @@ export class PurchaseFormModalComponent implements OnInit {
     if (this.saving || !this.valid) return;
     this.saving = true;
     const body = {
-      supplier_id: Number(this.supplierId), ordered, expected_on: this.expectedOn || null, note: this.note.trim() || null,
+      supplier_id: Number(this.supplierId), ordered, expected_on: this.expectedOn || null, warehouse_id: this.warehouseId, note: this.note.trim() || null,
       items: this.lines.map(line => {
         const goods = this.goods.get(line.item)!;
         return { product_id: goods.product_id, variant_id: goods.variant_id, quantity: line.quantity, unit_cost: line.cost };

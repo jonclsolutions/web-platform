@@ -32,6 +32,7 @@ testů. Skutečné stránky se staví na tomto základu.
 | Routy API | `api/app/Apps/<App>/routes.php` (pod `/api/<id>/…`) | načtené přes manifest |
 | Auditní log | `Models/<App>Log.php` (dědí z `AuditLog`), `Http/Controllers/<App>LogController.php`, migrace `Database/Migrations/…_create_<app>_logs.php` (`AuditLogSchema`) | manifest `logModel()` |
 | Oprávnění | `Database/Seeders/<App>BaseDataSeeder.php` + `data/permissions.php` (`view-<id>`, `<id>-view-logs`, modul `<id>`) | manifest `baseDataSeeders()` |
+| Stránky, které si správce může vypnout (nepovinné) | nastavení aplikace, middleware `app.page:<id>,<stránka>` u rout, `adminPage` stránky manuálu | manifest `switchedOffPages()`; menu, vyhledávání, guard a manuál je vynechají samy (`AuthService.isPageOn()`) |
 | Manuál (KB) | `Resources/knowledge-base/{structure,cz,en}.json` | slučuje `KnowledgeBase` |
 | Testy API | `api/tests/Apps/<App>/` (`Support/<App>Schema.php`, `Feature/<App>LogTest.php`) | `api/phpunit.xml`, sada `<App>` |
 | Manifest frontendu | `erp/src/app/apps/<id>/<id>.app.ts` | `apps.registry.ts`, `AppId` v `app-manifest.ts` |

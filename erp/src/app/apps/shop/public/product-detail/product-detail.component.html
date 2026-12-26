@@ -120,9 +120,9 @@
                     <p class="price-reference">{{ t?.sale_until?.replace('{date}', saleDay(sale.until)) }}</p>
                   }
                 }
-                <div class="price-no-vat">
-                  {{ t?.price_without_vat }} {{ getFormattedPrice(priceWithoutVat()) }}
-                </div>
+                @if (priceWithoutVat(); as net) {
+                  <div class="price-no-vat">{{ t?.price_without_vat }} {{ getFormattedPrice(net) }}</div>
+                }
               } @else {
                 <p class="price-no-vat" role="status">{{ t?.not_in_currency }}</p>
               }
@@ -136,6 +136,20 @@
                 <span>{{ isAvailable() ? t?.status_ready : t?.status_sold_out }}</span>
               </div>
             </div>
+
+            @if (stores().length) {
+              <section class="stores">
+                <h2>{{ t?.stores_heading }}</h2>
+                <ul>
+                  @for (store of stores(); track store.id) {
+                    <li>
+                      <strong>{{ store.name }}</strong> <span class="store-state" [class.store-state--there]="store.there">{{ store.there ? t?.store_there : t?.store_brought }}</span>
+                      <span class="store-detail">{{ store.address }}@if (store.opening_hours) {<br>{{ store.opening_hours }}}</span>
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
 
             @if (isAvailable()) {
               <div class="quantity-selector">

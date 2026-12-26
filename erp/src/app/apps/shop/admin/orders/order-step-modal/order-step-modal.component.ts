@@ -18,7 +18,8 @@ import { AlertDialogService } from '../../../../../core/services/alert-dialog.se
 import { DataHandler } from '../../../../../core/services/data-handler.service';
 import { hasCode } from '../../shared/scan';
 import { ScanAnswer, ScanFieldComponent } from '../../shared/scan-field/scan-field.component';
-import { Order } from '../orders.interface';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
+import { Order, OrderSource } from '../orders.interface';
 import { MAILED_STEPS, orderStepKey, sentPieces } from '../orders.models';
 
 /**
@@ -41,6 +42,8 @@ export class OrderStepModalComponent implements OnInit {
   @Output() closed = new EventEmitter<Order | null>();
 
   trackingNumber = '';
+  /** Warehouse the parcel leaves from, null = all goods (every warehouse its own parcel). */
+  warehouseId: number | null = null;
   /** Only a part of the goods is sent. */
   onlyPart = false;
   /** Goods that have not left yet, with the pieces of this parcel. */
@@ -57,19 +60,50 @@ export class OrderStepModalComponent implements OnInit {
   saving = false;
 
   readonly i18n = inject(AdminLocalizationService);
+  private readonly warehouses = inject(ShopWarehousesService);
   private readonly dataHandler = inject(DataHandler);
   private readonly alert = inject(AlertDialogService);
   private readonly cd = inject(ChangeDetectorRef);
 
   ngOnInit(): void {
     this.trackingNumber = this.order.tracking_number ?? '';
-    this.lines = (this.order.items ?? []).map(item => ({
-      id: item.id!, name: [item.product_name, item.variant_name].filter(Boolean).join(' – '), sku: item.sku ?? null, ean: item.ean ?? null,
-      waiting: item.quantity - sentPieces(this.order, item), quantity: 0, scanned: 0,
-    })).filter(line => line.waiting > 0);
+    // Goods from more warehouses leave one parcel after another; a limited account sends only its own.
+    this.warehouseId = this.places.length > 1 ? (this.offeredPlaces[0] ?? this.places[0]).id : null;
+    this.fillLines();
     this.paid = this.asksForMoney;
     this.amount = this.leftToReturn;
     this.notify = this.canNotify;
+  }
+
+  /** @description Warehouses with goods to be sent; [] = one, or the buyer comes to the store. */
+  get places(): OrderSource[] {
+    return this.asksForNumber ? this.order.sources ?? [] : [];
+  }
+
+  /** @description The ones the account takes care of. */
+  get offeredPlaces(): OrderSource[] {
+    return this.places.filter(place => this.warehouses.places.find(item => item.id === place.id)?.mine !== false);
+  }
+
+  /** @description The account may send the goods of all the places at once. */
+  get sendsAll(): boolean {
+    return this.offeredPlaces.length === this.places.length;
+  }
+
+  /** @description Another warehouse sends: other goods, the check by the scanner starts again. */
+  choosePlace(id: number | null): void {
+    this.warehouseId = id;
+    this.answer = null;
+    this.fillLines();
+  }
+
+  /** @description Goods that wait - in the chosen warehouse, or in all of them. */
+  private fillLines(): void {
+    const there = this.places.find(place => place.id === this.warehouseId)?.items;
+    this.lines = (this.order.items ?? []).map(item => ({
+      id: item.id!, name: [item.product_name, item.variant_name].filter(Boolean).join(' – '), sku: item.sku ?? null, ean: item.ean ?? null,
+      waiting: there ? there.find(line => line.id === item.id)?.pieces ?? 0 : item.quantity - sentPieces(this.order, item), quantity: 0, scanned: 0,
+    })).filter(line => line.waiting > 0);
   }
 
   /** @description Text of the section `shop-orders`. */
@@ -212,6 +246,7 @@ export class OrderStepModalComponent implements OnInit {
     this.dataHandler.post<Order>(`shop/orders/${this.order.id}/advance`, {
       step: this.step, notify: this.notify,
       ...(this.asksForNumber ? { tracking_number: this.trackingNumber.trim() || null } : {}),
+      ...(this.warehouseId ? { warehouse_id: this.warehouseId } : {}),
       ...(this.onlyPart ? { items: this.lines.map(({ id, quantity }) => ({ id, quantity })) } : {}),
       ...(this.step === 'refund' ? { amount: this.amount } : {}),
       ...(this.step === 'cancel' ? { reason: this.reason.trim() || null } : {}),

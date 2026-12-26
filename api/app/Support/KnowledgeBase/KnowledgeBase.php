@@ -442,7 +442,10 @@ class KnowledgeBase
     private function structure(): array
     {
         $structure = $this->read('structure') ?? throw new RuntimeException('knowledge-base/structure.json is missing.');
-        $structure['pages'] = array_values(array_filter($structure['pages'], fn (array $page) => CorePages::allowsManualPage($page['id'])));
+        $off = AppRegistry::switchedOffPages();
+        // `adminPage` = the admin page the manual page belongs to: switched off by its application, it is not in the manual either.
+        $structure['pages'] = array_values(array_filter($structure['pages'], fn (array $page) => CorePages::allowsManualPage($page['id'])
+            && !in_array($page['adminPage'] ?? null, $off[$page['group']] ?? [], true)));
 
         return $structure;
     }

@@ -18,7 +18,7 @@ import { Injectable } from '@angular/core';
 import { AuthService } from '../core/auth/auth.service';
 import { PermissionService } from '../core/auth/services/permission.service';
 import { SYSADMIN_ROLE_NAME } from '../core/auth/guards/auth.guard';
-import { AdminModule, AdminNavGroup, AdminNavItem, navOf, pagesOf, tabPermissionOf } from './admin-navigation.config';
+import { AdminModule, AdminNavGroup, AdminNavItem, navOf, tabPermissionOf } from './admin-navigation.config';
 import { APPS, AppManifest, appById } from '../apps/apps.registry';
 
 @Injectable({ providedIn: 'root' })
@@ -39,6 +39,17 @@ export class AdminModulesService {
    */
   hasAnyPermission(keys: string[]): boolean {
     return keys.some(key => key.split('|').some(single => this.permissionService.hasPermission(single.trim())));
+  }
+
+  /**
+   * @description Sidebar of a module in this installation: without the pages the settings of the application switched off.
+   * @param module 'core' or an application id.
+   */
+  nav(module: AdminModule): AdminNavGroup[] {
+    return navOf(module).map(group => {
+      const items = group.items.filter(item => this.authService.isPageOn(module, item.path));
+      return items.length === group.items.length ? group : { ...group, items };
+    }).filter(group => group.items.length > 0);
   }
 
   /**
@@ -65,7 +76,7 @@ export class AdminModulesService {
    * @returns The page, or null when there is none.
    */
   firstPage(module: AdminModule): AdminNavItem | null {
-    return pagesOf(module).find(item => this.canOpen(item)) ?? null;
+    return this.nav(module).flatMap(group => group.items).find(item => this.canOpen(item)) ?? null;
   }
 
   /**
@@ -78,7 +89,7 @@ export class AdminModulesService {
   isAvailable(module: AdminModule): boolean {
     const app = appById(module);
     if (app && !this.authService.isAppEnabled(app.id)) return false;
-    if (this.isSysadmin()) return navOf(module).length > 0;
+    if (this.isSysadmin()) return this.nav(module).length > 0;
     if (app?.sysadminOnly) return false;
     const tab = tabPermissionOf(module);
     return tab !== null && this.permissionService.hasPermission(tab) && this.firstPage(module) !== null;
@@ -101,7 +112,7 @@ export class AdminModulesService {
    * @returns `/admin/<module>/<path>`, or null for an unknown page or without the permission.
    */
   pageUrl(module: AdminModule, path: string): string | null {
-    const page = pagesOf(module).find(item => item.path === path);
+    const page = this.nav(module).flatMap(group => group.items).find(item => item.path === path);
     return page && this.isAvailable(module) && this.canOpen(page) ? `/admin/${module}/${page.path}` : null;
   }
 

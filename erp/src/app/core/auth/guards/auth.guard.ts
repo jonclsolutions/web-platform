@@ -151,10 +151,15 @@ export class AuthGuard implements CanActivate, CanActivateChild {
    * @description Permission check shared by both guard hooks.
    * @param route Snapshot of the route to check.
    * @param url Requested URL, used only for the console warning.
-   * @returns True when the route needs no permission or the user holds it; otherwise the result
-   *   of `denyAccess()`.
+   * @returns True when the route needs no permission or the user holds it; the start of the application for a page it has switched off;
+   *   otherwise the result of `denyAccess()`.
    */
   private authorize(route: ActivatedRouteSnapshot, url: string): boolean | UrlTree | RedirectCommand {
+    // A page the settings of its application switched off does not exist - the first page of the application instead.
+    const app = route.data['app'] as string | undefined;
+    if (app && !this.authService.isPageOn(app, route.routeConfig?.path ?? '')) {
+      return this.router.createUrlTree(['/admin', app]);
+    }
     const required = route.data[PERMISSION_DATA_KEY] as string | undefined;
     if (this.isAllowed(required)) {
       return true;

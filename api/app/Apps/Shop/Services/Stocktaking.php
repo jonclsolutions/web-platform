@@ -17,6 +17,7 @@ namespace App\Apps\Shop\Services;
 use App\Apps\Shop\Models\ShopStockMovement;
 use App\Apps\Shop\Models\ShopStocktake;
 use App\Apps\Shop\Models\ShopStocktakeItem;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Support\Refusal;
 use App\Apps\Shop\Support\Stock;
 use Illuminate\Support\Facades\DB;
@@ -25,19 +26,22 @@ use Illuminate\Validation\ValidationException;
 final class Stocktaking
 {
     /**
-     * @description Starts a stock-taking of the chosen goods. Only one may be open: the same goods in two of them would
+     * @description Starts a stock-taking of the chosen goods of a warehouse. Only one may be open there: the same goods in two of them would
      *   have their difference written twice.
-     * @param array{name: string, note?: string|null, category_id?: int|null, supplier_id?: int|null, include_inactive?: bool} $data Chosen goods.
+     * @param array{name: string, note?: string|null, warehouse_id?: int|null, category_id?: int|null, supplier_id?: int|null, include_inactive?: bool, include_empty?: bool} $data Chosen goods; outside the
+     *   main warehouse only the ones that should be there, unless include_empty.
      * @return ShopStocktake
      * @throws ValidationException Another one is open, or no goods match.
      */
     public static function start(array $data): ShopStocktake
     {
         return DB::transaction(function () use ($data) {
-            if (ShopStocktake::where('status', ShopStocktake::OPEN)->lockForUpdate()->exists()) {
+            $warehouse = ShopWarehouse::referenceOf($data['warehouse_id'] ?? null);
+            if (ShopStocktake::where('status', ShopStocktake::OPEN)->where('warehouse_id', $warehouse)->lockForUpdate()->exists()) {
                 throw Refusal::because('SHOP_STOCKTAKE_OPEN', 'name', 'Another stock-taking is open.');
             }
-            $goods = StockOverview::query()
+            $goods = StockOverview::query($warehouse)
+                ->when($warehouse !== null && empty($data['include_empty']), fn ($query) => StockOverview::present($query, $warehouse))
                 ->when($data['category_id'] ?? null, fn ($query, $id) => $query->inCategory((int) $id))
                 ->when($data['supplier_id'] ?? null, fn ($query, $id) => $query->where('shop_products.supplier_id', $id))
                 ->when(empty($data['include_inactive']), fn ($query) => $query->where('shop_products.is_active', true))
@@ -46,7 +50,7 @@ final class Stocktaking
                 throw Refusal::because('SHOP_STOCKTAKE_NO_GOODS', 'category_id', 'No goods match the choice.');
             }
 
-            $stocktake = ShopStocktake::create(['name' => $data['name'], 'note' => $data['note'] ?? null]);
+            $stocktake = ShopStocktake::create(['warehouse_id' => $warehouse, 'name' => $data['name'], 'note' => $data['note'] ?? null]);
             foreach ($goods->chunk(500) as $chunk) {
                 ShopStocktakeItem::insert($chunk->map(fn ($row) => [
                     'stocktake_id' => $stocktake->id, 'product_id' => $row->product_id, 'variant_id' => $row->variant_id,
@@ -74,7 +78,7 @@ final class Stocktaking
             if ($counted === $item->counted) {
                 return $item; // the same number again must not move the time of the counting
             }
-            $row = $counted === null ? null : StockOverview::row($item->product_id, $item->variant_id);
+            $row = $counted === null ? null : StockOverview::row($item->product_id, $item->variant_id, $stocktake->warehouse_id);
             if ($counted !== null && !$row) {
                 throw Refusal::because('SHOP_GOODS_DELETED', 'counted', 'The goods were deleted.');
             }
@@ -108,7 +112,7 @@ final class Stocktaking
 
             $refused = [];
             foreach ($changed as $item) {
-                $available = (int) (StockOverview::row($item->product_id, $item->variant_id)?->available ?? 0);
+                $available = (int) (StockOverview::row($item->product_id, $item->variant_id, $stocktake->warehouse_id)?->available ?? 0);
                 if ($available + $item->difference() < 0) {
                     $refused[] = ['item' => trim("{$item->product_name} {$item->variant_name}"), 'missing' => -$item->difference(), 'available' => $available];
                 }
@@ -117,7 +121,7 @@ final class Stocktaking
                 return $refused;
             }
             foreach ($changed as $item) {
-                Stock::change($item->product_id, $item->variant_id, $item->difference(), ShopStockMovement::INVENTORY, ['document' => $stocktake->name]);
+                Stock::change($item->product_id, $item->variant_id, $item->difference(), ShopStockMovement::INVENTORY, ['document' => $stocktake->name, 'warehouse_id' => $stocktake->warehouse_id]);
             }
             $stocktake->update(['status' => ShopStocktake::CLOSED, 'closed_at' => now()]);
 

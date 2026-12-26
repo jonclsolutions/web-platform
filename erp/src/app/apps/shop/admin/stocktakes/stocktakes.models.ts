@@ -29,6 +29,8 @@ export interface StocktakeItem {
 export interface Stocktake {
   id: number;
   name: string;
+  /** Counted place. */
+  warehouse?: { id: number; name: string };
   status: string;
   status_label?: string;
   note: string | null;

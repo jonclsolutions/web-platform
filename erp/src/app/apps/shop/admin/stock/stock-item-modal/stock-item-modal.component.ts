@@ -18,8 +18,10 @@ import { AdminDatePipe } from '../../../../../admin/shared-date/admin-date.pipe'
 import { AdminLocalizationService } from '../../../../../core/services/admin-localization.service';
 import { AlertDialogService } from '../../../../../core/services/alert-dialog.service';
 import { DataHandler } from '../../../../../core/services/data-handler.service';
-import { ITEM_REASONS, STOCK_REASON_TONES, StockItem, StockMovement, reasonLabel, signedPieces, stockItemName, validPieces } from '../stock.models';
+import { ITEM_REASONS, STOCK_REASON_TONES, StockItem, StockMovement, StockPlace, reasonLabel, signedPieces, stockItemName, validPieces } from '../stock.models';
 import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-unsaved.directive';
+import { ShopWarehousesService } from '../../shared/shop-warehouses.service';
+import { WarehouseSelectComponent } from '../../shared/warehouse-select/warehouse-select.component';
 
 /**
  * @description Popup of an item of the stock.
@@ -28,7 +30,7 @@ import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-uns
 @Component({
   selector: 'app-stock-item-modal',
   standalone: true,
-  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminDatePipe],
+  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, AdminDatePipe, WarehouseSelectComponent],
   templateUrl: './stock-item-modal.component.html',
   styleUrls: ['../../../../../admin/shared-styles/modal.css', '../../../../../admin/shared-styles/badge.css', '../../shared-styles/list-page.css', '../stock-modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -43,6 +45,10 @@ export class StockItemModalComponent implements OnInit {
 
   /** Last movements, null = loading. */
   movements: StockMovement[] | null = null;
+  /** Pieces by the place, [] = one warehouse only. */
+  places: StockPlace[] = [];
+  /** Chosen place, null = the main one. */
+  warehouseId: number | null = null;
   readonly reasons = ITEM_REASONS;
   readonly tones = STOCK_REASON_TONES;
   readonly signed = signedPieces;
@@ -53,17 +59,19 @@ export class StockItemModalComponent implements OnInit {
 
   readonly i18n = inject(AdminLocalizationService);
   private readonly dataHandler = inject(DataHandler);
+  private readonly warehouses = inject(ShopWarehousesService);
   private readonly alert = inject(AlertDialogService);
   private readonly cd = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     const variant = this.item.variant_id ? `&variant_id=${this.item.variant_id}` : '';
-    this.dataHandler.get<{ row: StockItem; movements: StockMovement[] }>(`shop/stock/item?product_id=${this.item.product_id}${variant}`)
+    this.dataHandler.get<{ row: StockItem; places?: StockPlace[]; movements: StockMovement[] }>(`shop/stock/item?product_id=${this.item.product_id}${variant}`)
       .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
         next: data => {
           this.item = data.row;
           this.movements = data.movements;
+          this.places = data.places ?? [];
           this.cd.markForCheck();
         },
         error: () => this.closed.emit(false),
@@ -85,9 +93,9 @@ export class StockItemModalComponent implements OnInit {
     return reasonLabel(this.i18n, reason);
   }
 
-  /** @description Order, document and note of a movement in one line. */
+  /** @description Warehouse, order, document and note of a movement in one line. */
   sourceOf(movement: StockMovement): string {
-    return [movement.order_number, movement.document, movement.note].filter(Boolean).join(' · ');
+    return [this.places.length ? movement.warehouse?.name : null, movement.order_number, movement.document, movement.note].filter(Boolean).join(' · ');
   }
 
   /** @description Change of the stock by the entered movement (a write-off always takes pieces out), 0 = nothing valid. */
@@ -96,9 +104,17 @@ export class StockItemModalComponent implements OnInit {
     return this.reason === 'correction' ? this.pieces! : -this.pieces!;
   }
 
+  /** @description Pieces for sale and in the warehouse where the movement happens. */
+  get there(): { available: number; physical: number } {
+    // The places come in the order they are used, the choice starts with the main one.
+    const main = (this.warehouses.mine.find(place => place.is_main) ?? this.warehouses.mine[0])?.id;
+    const place = this.places.find(item => item.id === (this.warehouseId ?? main));
+    return place ? { available: place.available, physical: place.available + place.reserved } : this.item;
+  }
+
   /** @description Pieces set aside for orders cannot be taken out - only the ones for sale. */
   get tooMany(): boolean {
-    return this.item.available + this.change < 0;
+    return this.there.available + this.change < 0;
   }
 
   /** @description Whether the movement can be saved. */
@@ -111,7 +127,7 @@ export class StockItemModalComponent implements OnInit {
     if (this.saving || !this.valid) return;
     this.saving = true;
     this.dataHandler.post<StockMovement[]>('shop/stock/movements', {
-      reason: this.reason, note: this.note.trim(),
+      reason: this.reason, warehouse_id: this.warehouseId, note: this.note.trim(),
       items: [{ product_id: this.item.product_id, variant_id: this.item.variant_id, pieces: this.pieces }],
     }).pipe(finalize(() => { this.saving = false; this.cd.markForCheck(); })).subscribe({
       next: () => {

@@ -1,0 +1,34 @@
+<!--
+    @file: order-source-modal.component.html
+    @path: /src/app/apps/shop/admin/orders/order-source-modal/order-source-modal.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window that sends goods of an order from another warehouse.
+    @dependencies: order-source-modal.component.ts, AdminModalComponent, stock-modals.css
+-->
+<app-admin-modal size="sm" level="prompt" [heading]="t('source_title')" [subheading]="'#' + order.order_number" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
+  <form id="order-source-form" (ngSubmit)="save()">
+    <p class="stock-hint">{{ t('source_now').replace('{place}', source.name) }}</p>
+    <div class="form-group">
+      <label for="source-to">{{ t('source_to') }}</label>
+      <select id="source-to" name="to" data-autofocus [(ngModel)]="to">
+        @for (place of places; track place.id) { <option [ngValue]="place.id">{{ place.name }}</option> }
+      </select>
+    </div>
+    <fieldset class="ship-lines">
+      <legend>{{ t('source_goods') }}</legend>
+      @for (line of lines; track line.id) {
+        <div class="ship-line">
+          <label [for]="'source-line-' + line.id">{{ line.name }} <span class="stock-hint">({{ t('source_waiting').replace('{pieces}', '' + line.waiting) }})</span></label>
+          <input [id]="'source-line-' + line.id" type="number" min="0" step="1" [max]="line.waiting" [name]="'line' + line.id" [attr.aria-invalid]="!isValid(line)" [(ngModel)]="line.pieces">
+        </div>
+      }
+    </fieldset>
+    <p class="stock-hint">{{ t('source_hint') }}</p>
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="closed.emit(null)">{{ t('step_back') }}</button>
+    <button type="submit" form="order-source-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('source_save') }}</button>
+  </ng-container>
+</app-admin-modal>

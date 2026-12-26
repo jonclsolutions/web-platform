@@ -36,6 +36,8 @@ export interface SalesSettings {
   max_per_item: number | null;
   /** Address the shop is told about a new order at, null = it is not told. */
   new_order_email: string | null;
+  /** False = the seller is no VAT payer, OSS is not offered. */
+  vat_payer?: boolean;
   sales_abroad: { limit: number; years: { year: number; amounts: Record<string, number> }[] };
 }
 

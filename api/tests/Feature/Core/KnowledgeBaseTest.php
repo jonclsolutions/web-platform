@@ -144,7 +144,10 @@ class KnowledgeBaseTest extends TestCase
         $this->getJson('/api/knowledge-base/pages/edit-roles')->assertNotFound();
 
         $this->signIn($this->sysadmin());
-        $this->assertCount($structure->count(), $this->getJson('/api/knowledge-base')->json('data'));
+        // Without the pages whose admin page an application has switched off (AppManifest::switchedOffPages()).
+        $off = AppRegistry::switchedOffPages();
+        $shown = $structure->reject(fn ($page) => in_array($page['adminPage'] ?? null, $off[$page['group']] ?? [], true));
+        $this->assertCount($shown->count(), $this->getJson('/api/knowledge-base')->json('data'));
         $this->assertCount(count($this->file('cz')['pages']['administrators']['sections']), $this->getJson('/api/knowledge-base/pages/administrators')->json('data.sections'));
         $this->getJson('/api/knowledge-base/pages/edit-roles')->assertOk();
         $this->assertStringNotContainsString('devNote', $this->getJson('/api/knowledge-base/pages/administrators')->getContent());

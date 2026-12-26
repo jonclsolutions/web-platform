@@ -140,7 +140,7 @@
         <div><dt>{{ t?.shipping_label }}</dt><dd>{{ o.shipping_amount > 0 ? money(o.shipping_amount, o) : t?.free }}</dd></div>
         @if (o.payment_fee > 0) { <div><dt>{{ t?.fee_label }}</dt><dd>{{ money(o.payment_fee, o) }}</dd></div> }
         @if (o.rounding_amount) { <div><dt>{{ t?.rounding_label }}</dt><dd>{{ money(o.rounding_amount, o) }}</dd></div> }
-        <div class="total"><dt>{{ t?.total_label }}</dt><dd>{{ money(o.final_amount, o) }}</dd></div>
+        <div class="total"><dt>{{ o.without_vat ? (t?.total_label_no_vat ?? t?.total_label) : t?.total_label }}</dt><dd>{{ money(o.final_amount, o) }}</dd></div>
         <!-- The order was changed after it had been paid. -->
         @if (o.amount_due; as due) { <div><dt>{{ due > 0 ? t?.due_more_label : t?.due_less_label }}</dt><dd>{{ money(due > 0 ? due : -due, o) }}</dd></div> }
         @for (row of o.vat; track row.rate) { <div class="vat"><dt>{{ t?.vat_label }} {{ rate(row.rate) }} %</dt><dd>{{ money(row.vat, o) }}</dd></div> }
@@ -151,6 +151,8 @@
       <h2>{{ t?.delivery_heading }}</h2>
       <p>{{ o.shipping_method }}</p>
       @if (o.pickup_point) { <p>{{ t?.pickup_point_label }} <strong>{{ o.pickup_point }}</strong></p> }
+      @if (o.pickup_store?.opening_hours) { <p>{{ t?.store_hours_label }} {{ o.pickup_store!.opening_hours }}</p> }
+      @if (o.pickup_store?.phone) { <p>{{ t?.store_phone_label }} <a [href]="'tel:' + o.pickup_store!.phone">{{ o.pickup_store!.phone }}</a></p> }
       <address>
         {{ o.name }}<br>
         @if (o.company) { {{ o.company }}<br> }

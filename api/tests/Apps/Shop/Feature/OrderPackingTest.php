@@ -44,8 +44,8 @@ class OrderPackingTest extends TestCase
         $row = $this->postJson('/api/shop/orders/packing', ['ids' => [$order->id, 99999]])->assertOk()->assertJsonCount(1, 'data.orders')->json('data.orders.0');
         $this->assertSame(['ready', 'Ring twice', 'Brno'], [$row['state'], $row['customer_note'], $row['delivery']['city']]);
         $this->assertSame([
-            ['id' => $mugs, 'name' => 'Mug – Red', 'buyer_name' => 'Tasse – Red', 'quantity' => 3, 'waiting' => 2, 'sku' => 'M-1', 'ean' => '96385074'],
-            ['id' => $lamps, 'name' => 'Lamp', 'buyer_name' => 'Lamp', 'quantity' => 1, 'waiting' => 1, 'sku' => 'L-1', 'ean' => '4006381333931'],
+            ['id' => $mugs, 'name' => 'Mug – Red', 'buyer_name' => 'Tasse – Red', 'quantity' => 3, 'waiting' => 2, 'places' => [], 'sku' => 'M-1', 'ean' => '96385074'],
+            ['id' => $lamps, 'name' => 'Lamp', 'buyer_name' => 'Lamp', 'quantity' => 1, 'waiting' => 1, 'places' => [], 'sku' => 'L-1', 'ean' => '4006381333931'],
         ], $row['items']);
         $this->assertSame([['order_item_id' => $mugs, 'quantity' => 1]], $row['parcels'][0]['items']);
         $this->assertSame('Číslo objednávky', $row['labels']['order_number']);

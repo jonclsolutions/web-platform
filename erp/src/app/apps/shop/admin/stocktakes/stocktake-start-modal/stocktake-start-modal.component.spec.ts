@@ -39,7 +39,7 @@ describe('StocktakeStartModalComponent', () => {
     component.name = ' Lamps ';
     component.categoryId = '4';
     component.save();
-    expect((ctx.dataHandler as any).post).toHaveBeenCalledOnceWith('shop/stocktakes', { name: 'Lamps', note: null, category_id: 4, supplier_id: null, include_inactive: false });
+    expect((ctx.dataHandler as any).post).toHaveBeenCalledOnceWith('shop/stocktakes', { name: 'Lamps', note: null, category_id: 4, supplier_id: null, include_inactive: false, warehouse_id: null, include_empty: false });
     expect(closed).toEqual([9]);
   });
 });

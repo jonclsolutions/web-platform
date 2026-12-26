@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { of } from 'rxjs';
 
 import { CartComponent } from './cart.component';
+import { CurrencyService } from '../components/services/currency.service';
 import { CartChange, CartService } from '../components/services/cart.service';
 import { PublicPageContext, createPublicPageContext } from '../../../../../testing/public-test-helpers';
 import { SHOP_PUBLIC_AREA } from '../shop-public.routes';
@@ -31,7 +32,7 @@ describe('CartComponent', () => {
   /** Creates the page with a cart of one mug (12.10 EUR incl. 21 % VAT, stock 3, quantity 2). */
   function create(): void {
     localStorage.removeItem('shop_cart');
-    ctx = createPublicPageContext({ area: SHOP_PUBLIC_AREA, translations: { cart: { removed_text: 'Removed: {name}', removed_undo: 'Undo', changed_price: '{name}: {from} -> {to}', changed_fewer: '{name}: {to} left', blocked: 'Remove it' } } });
+    ctx = createPublicPageContext({ area: SHOP_PUBLIC_AREA, translations: { cart: { total_label: 'Total with VAT', total_label_no_vat: 'Total only', removed_text: 'Removed: {name}', removed_undo: 'Undo', changed_price: '{name}: {from} -> {to}', changed_fewer: '{name}: {to} left', blocked: 'Remove it' } } });
     TestBed.configureTestingModule({ imports: [CartComponent], providers: [...ctx.providers] });
     cart = TestBed.inject(CartService);
     cart.addItem({ id: 1, name: 'Mug', slug: 'mug', stock_quantity: 3, prices: { price_with_vat: 12.1, price_without_vat: 10, vat_rate: 21 } }, null, 2);
@@ -41,6 +42,23 @@ describe('CartComponent', () => {
     fixture.detectChanges();
   }
   afterEach(() => localStorage.removeItem('shop_cart'));
+
+  /**
+   * @description A seller who is no VAT payer: no row without VAT and the total does not speak about VAT.
+   * @input withVat false; the texts with and without VAT.
+   * @output "Total" only.
+   */
+  it('shows no VAT of a seller without VAT', () => {
+    create();
+    const texts = () => fixture.nativeElement.querySelector('.cart-summary-card').textContent;
+    TestBed.inject(CurrencyService).withVat.set(true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.tax-value')).not.toBeNull();
+    TestBed.inject(CurrencyService).withVat.set(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.tax-value')).toBeNull();
+    expect(texts()).toContain('Total only');
+  });
 
   /**
    * @description Items rendered; + up to stock, − down to 1; unknown id ignored quietly (no

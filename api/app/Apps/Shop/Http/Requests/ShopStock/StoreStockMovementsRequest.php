@@ -14,6 +14,7 @@
 namespace App\Apps\Shop\Http\Requests\ShopStock;
 
 use App\Apps\Shop\Models\ShopStockMovement;
+use App\Apps\Shop\Support\WarehouseChoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,6 +36,8 @@ class StoreStockMovementsRequest extends FormRequest
 
         return [
             'reason'             => ['required', Rule::in(ShopStockMovement::MANUAL)],
+            // Empty = the main one.
+            'warehouse_id'       => WarehouseChoice::rules($this),
             'document'           => 'nullable|string|max:100',
             'note'               => ['nullable', Rule::requiredIf($this->input('reason') !== ShopStockMovement::RECEIPT), 'string', 'max:500'],
             // Puts the purchase price of a receipt to the product as well.

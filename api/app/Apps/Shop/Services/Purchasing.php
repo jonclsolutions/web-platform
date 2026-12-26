@@ -17,6 +17,7 @@ use App\Apps\Shop\Models\ShopPurchaseOrder;
 use App\Apps\Shop\Models\ShopPurchaseOrderItem;
 use App\Apps\Shop\Models\ShopStockMovement;
 use App\Apps\Shop\Models\ShopSupplier;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Support\NumberSeries;
 use App\Apps\Shop\Support\Refusal;
 use App\Apps\Shop\Support\Stock;
@@ -71,9 +72,9 @@ final class Purchasing
 
     /**
      * @description Creates or changes an order. The goods can be changed only before it goes to the supplier; later just the
-     *   expected day and the note.
+     *   expected day, the warehouse and the note.
      * @param ShopPurchaseOrder|null $order The order, null = a new one.
-     * @param array{supplier_id?: int, items?: array<int, array{product_id: int, variant_id?: int|null, quantity: int, unit_cost?: float|null}>, expected_on?: string|null, note?: string|null, ordered?: bool} $data Values.
+     * @param array{supplier_id?: int, items?: array<int, array{product_id: int, variant_id?: int|null, quantity: int, unit_cost?: float|null}>, warehouse_id?: int|null, expected_on?: string|null, note?: string|null, ordered?: bool} $data Values.
      * @return ShopPurchaseOrder
      * @throws ValidationException Closed order, unknown or repeated goods.
      */
@@ -82,6 +83,9 @@ final class Purchasing
         return DB::transaction(function () use ($order, $data) {
             $order = $order ? self::lock($order->id, [ShopPurchaseOrder::DRAFT, ...ShopPurchaseOrder::OPEN]) : new ShopPurchaseOrder();
             $order->fill(['expected_on' => $data['expected_on'] ?? null, 'note' => $data['note'] ?? null]);
+            if (array_key_exists('warehouse_id', $data)) {
+                $order->warehouse_id = ShopWarehouse::referenceOf($data['warehouse_id']);
+            }
             if ($order->status !== ShopPurchaseOrder::DRAFT) {
                 $order->save();
 
@@ -167,7 +171,7 @@ final class Purchasing
             foreach ($items as $item) {
                 [$pieces, $cost] = [(int) $sent[$item->id]['pieces'], $sent[$item->id]['unit_cost'] ?? null];
                 $movement = StockOverview::row($item->product_id, $item->variant_id) ? Stock::change($item->product_id, $item->variant_id, $pieces, ShopStockMovement::RECEIPT,
-                    ['unit_cost' => $cost, 'document' => $data['document'] ?? $order->number, 'note' => $order->number]) : null;
+                    ['warehouse_id' => $order->warehouse_id, 'unit_cost' => $cost, 'document' => $data['document'] ?? $order->number, 'note' => $order->number]) : null;
                 if (!$movement) {
                     throw Refusal::because('SHOP_GOODS_DELETED', 'items', "The goods were deleted: {$item->product_name}", ['goods' => $item->product_name]);
                 }

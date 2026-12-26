@@ -17,6 +17,7 @@ use App\Apps\Shop\Models\ShopOrderItem;
 use App\Apps\Shop\Models\ShopShipment;
 use App\Apps\Shop\Models\ShopShipmentItem;
 use App\Apps\Shop\Support\Refusal;
+use App\Apps\Shop\Support\StockPlaces;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,15 +29,21 @@ final class OrderParcels
      * @param ShopOrder $order The locked order with its lines.
      * @param array<int, array{id: int, quantity: int}>|null $lines Pieces by line, null = everything that has not left yet.
      * @param string|null $number Number of the parcel.
+     * @param int|null|false $warehouse Only what is set aside in this warehouse (NULL = the main one); false = from all, each warehouse sends a parcel of its own.
      * @return bool Whether everything has left.
      * @throws ValidationException Foreign line, more pieces than wait, nothing chosen, a part of an order picked up in the store.
      */
-    public static function send(ShopOrder $order, ?array $lines, ?string $number): bool
+    public static function send(ShopOrder $order, ?array $lines, ?string $number, int|null|false $warehouse = false): bool
     {
+        $places = OrderSources::waiting($order->items);
         $waiting = self::waiting($order);
-        $chosen = $lines === null ? $waiting : collect($lines)->pluck('quantity', 'id')->map(fn ($quantity) => (int) $quantity)->filter();
+        $pickup = OrderProgress::isStorePickup($order);
+        // Goods picked up in the store are ready as a whole - what waited elsewhere was brought there.
+        $warehouse = $pickup ? false : $warehouse;
+        $here = $warehouse === false ? $waiting : $waiting->map(fn (int $pieces, int $id) => min($pieces, $places[$id][(int) $warehouse] ?? 0))->filter();
+        $chosen = $lines === null ? $here : collect($lines)->pluck('quantity', 'id')->map(fn ($quantity) => (int) $quantity)->filter();
         foreach ($chosen as $id => $quantity) {
-            if ($quantity > ($waiting[$id] ?? 0)) {
+            if ($quantity > ($here[$id] ?? 0)) {
                 throw Refusal::because('SHOP_PARCEL_PIECES', 'items', 'More pieces than wait to be sent.');
             }
         }
@@ -44,13 +51,14 @@ final class OrderParcels
             throw Refusal::because('SHOP_PARCEL_EMPTY', 'items', 'Choose the goods that are sent.');
         }
         $all = $chosen->sum() === $waiting->sum();
-        if ($all && !$order->shipments()->exists()) {
+        $used = collect($places)->flatMap(fn (array $parts) => array_keys($parts))->unique();
+        if ($all && !$order->shipments()->exists() && ($pickup || $used->count() < 2)) {
             return true;
         }
-        if (!$all && OrderProgress::isStorePickup($order)) {
+        if (!$all && $pickup) {
             throw Refusal::because('SHOP_PICKUP_WHOLE', 'items', 'An order picked up in the store is prepared as a whole.');
         }
-        self::create($order, $chosen, $number);
+        self::create($order, $chosen, $number, $warehouse);
 
         return $all;
     }
@@ -104,6 +112,7 @@ final class OrderParcels
                     throw Refusal::because('SHOP_PARCEL_RETURNED', 'shipment', 'Goods of the parcel have already come back.');
                 }
             }
+            self::unpack($parcel);
             $parcel->delete();
             // The pieces were set aside all the time, nothing moves in the stock.
             $order->status === 'shipped' ? $order->update(['status' => 'processing']) : $order->touch();
@@ -125,15 +134,58 @@ final class OrderParcels
     }
 
     /**
-     * @description Writes a parcel.
+     * @description Forgets the parcels of an order that has not left after all; the goods wait where they were.
+     * @param ShopOrder $order The order with its lines.
+     * @return void
+     */
+    public static function forget(ShopOrder $order): void
+    {
+        foreach ($order->shipments()->with('items')->get() as $parcel) {
+            self::unpack($parcel);
+            $parcel->delete();
+        }
+        foreach ($order->items as $item) {
+            // Pieces that came back meanwhile are in the stock, they do not wait.
+            OrderSources::fit($item);
+        }
+    }
+
+    /**
+     * @description The goods of a parcel wait in its warehouse again.
+     * @param ShopShipment $parcel The parcel with its goods.
+     * @return void
+     */
+    private static function unpack(ShopShipment $parcel): void
+    {
+        foreach ($parcel->items as $line) {
+            OrderSources::add((int) $line->order_item_id, (int) $parcel->warehouse_id, (int) $line->quantity);
+        }
+    }
+
+    /**
+     * @description Writes the parcels, one for each warehouse the goods leave from.
      * @param ShopOrder $order The order.
      * @param Collection<int, int> $pieces Line id => pieces.
      * @param string|null $number Number of the parcel.
+     * @param int|null|false $warehouse Warehouse, NULL = the main one, false = the ones the goods are set aside in.
      * @return void
      */
-    private static function create(ShopOrder $order, Collection $pieces, ?string $number): void
+    private static function create(ShopOrder $order, Collection $pieces, ?string $number, int|null|false $warehouse = false): void
     {
-        $order->shipments()->create(['tracking_number' => $number ?: null])
-            ->items()->createMany($pieces->map(fn (int $quantity, int $id) => ['order_item_id' => $id, 'quantity' => $quantity])->values()->all());
+        $waiting = OrderSources::waiting($order->items);
+        $parcels = [];
+        foreach ($pieces as $id => $quantity) {
+            foreach ($warehouse === false ? StockPlaces::spread($waiting[$id] ?? [], $quantity) : [(int) $warehouse => $quantity] as $place => $part) {
+                $parcels[$place][$id] = $part;
+            }
+        }
+        ksort($parcels);
+        foreach ($parcels as $place => $goods) {
+            $order->shipments()->create(['tracking_number' => $number ?: null, 'warehouse_id' => $place ?: null])
+                ->items()->createMany(collect($goods)->map(fn (int $quantity, int $id) => ['order_item_id' => $id, 'quantity' => $quantity])->values()->all());
+            foreach ($goods as $id => $quantity) {
+                OrderSources::add($id, $place, -$quantity);
+            }
+        }
     }
 }

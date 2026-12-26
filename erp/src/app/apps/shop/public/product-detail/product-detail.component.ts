@@ -85,6 +85,12 @@ export class ProductDetailComponent extends BasePublicComponent implements OnIni
   /** Most pieces the customer can choose. */
   maxQuantity = computed(() => this.cartService.limitOf(this.currentStock()));
 
+  /** Stores with the pickup and whether the chosen goods are there; [] = no stores, or the goods are sold out everywhere. */
+  stores = computed<{ id: number; name: string; address: string | null; opening_hours: string | null; there: boolean }[]>(() => {
+    const variant = this.selectedVariant();
+    return this.isAvailable() ? (this.product()?.pickup_stores ?? []).map((store: any) => ({ ...store, there: variant ? store.variants.includes(variant.id) : store.in_stock })) : [];
+  });
+
   isAvailable = computed(() => this.currentStock() > 0 && this.currentPrice() > 0);
 
   /** There is something to tell about the safety of the goods. */

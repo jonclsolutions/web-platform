@@ -16,9 +16,11 @@
 namespace App\Apps\Shop\Http\Controllers;
 
 use App\Apps\Shop\Models\ShopOrder;
+use App\Apps\Shop\Support\WarehouseAccess;
 use App\Http\Controllers\Controller;
 use App\Support\Time\AppTime;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class ShopDashboardController extends Controller
 {
@@ -27,11 +29,13 @@ class ShopDashboardController extends Controller
 
     /**
      * @description The newest orders (not the deleted ones).
+     * @param Request $request Current request; an account limited to some warehouses gets only their orders.
      * @return JsonResponse `data`: [{ id, order_number, buyer, status, payment_status, final_amount, currency, created_at }].
      */
-    public function recentOrders(): JsonResponse
+    public function recentOrders(Request $request): JsonResponse
     {
-        $rows = ShopOrder::query()->with('customer:id,first_name,last_name')->latest('created_at')->latest('id')->limit(self::LIMIT)->get()
+        $places = WarehouseAccess::references($request);
+        $rows = ShopOrder::query()->when($places !== null, fn ($query) => $query->inWarehouses($places))->with('customer:id,first_name,last_name')->latest('created_at')->latest('id')->limit(self::LIMIT)->get()
             ->map(fn (ShopOrder $order) => [
                 'id'             => $order->id,
                 'order_number'   => $order->order_number,

@@ -108,16 +108,18 @@
       <div class="cart-summary-card">
         <h2 class="summary-title">{{ t?.summary_title }}</h2>
         <div class="summary-row">
-          <span>{{ t?.subtotal_label }}</span>
+          <span>{{ withVat() ? t?.subtotal_label : (t?.subtotal_label_no_vat ?? t?.subtotal_label) }}</span>
           <strong>{{ formatPrice(cartService.subtotal()) }}</strong>
         </div>
-        <div class="summary-row">
-          <span>{{ t?.without_vat_label }}</span>
-          <span class="tax-value">{{ formatPrice(totalPriceWithoutTax()) }}</span>
-        </div>
+        @if (withVat()) {
+          <div class="summary-row">
+            <span>{{ t?.without_vat_label }}</span>
+            <span class="tax-value">{{ formatPrice(totalPriceWithoutTax()) }}</span>
+          </div>
+        }
         <div class="price-main-wrapper">
           <div class="price-main">{{ formatPrice(cartService.totalPrice()) }}</div>
-          <div class="price-subtext">{{ t?.total_label }}</div>
+          <div class="price-subtext">{{ withVat() ? t?.total_label : (t?.total_label_no_vat ?? t?.total_label) }}</div>
         </div>
         <div class="cart-actions">
           @if (cartService.blocked()) { <p class="cart-blocked" id="cart-blocked">{{ t?.blocked }}</p> }

@@ -12,6 +12,7 @@
 namespace App\Apps\Shop\Http\Resources\Concerns;
 
 use App\Apps\Shop\Models\ShopProductPrice;
+use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\PurchasePrices;
 use App\Apps\Shop\Support\Currencies;
 use App\Apps\Shop\Support\ShopLanguage;
@@ -70,12 +71,14 @@ trait DetectsPublicShopRequest
             ];
         }
         $currency = Currencies::of($request);
+        $payer = CountryVat::isPayer($request);
 
         return $prices->withVatIn($currency) === null ? null : [
             'currency'          => $currency,
-            'vat_rate'          => $prices->vat_rate,
+            // A seller who is no VAT payer shows no VAT.
+            'vat_rate'          => $payer ? $prices->vat_rate : 0,
             'price_with_vat'    => $prices->withVatIn($currency),
-            'price_without_vat' => $prices->withoutVatIn($currency),
+            'price_without_vat' => $payer ? $prices->withoutVatIn($currency) : null,
             // Discount: {reference = lowest price of the 30 days before it, percent, until}, null = none.
             'sale'              => $prices->discountIn($currency),
         ];

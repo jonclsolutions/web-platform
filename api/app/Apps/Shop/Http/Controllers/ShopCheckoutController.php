@@ -10,6 +10,9 @@
 
 namespace App\Apps\Shop\Http\Controllers;
 
+use App\Apps\Shop\Models\ShopWarehouse;
+use App\Apps\Shop\Services\OrderStock;
+use App\Apps\Shop\Services\PickupStores;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Api\TranslationController;
 use App\Apps\Shop\Mail\ShopNewOrder;
@@ -24,7 +27,6 @@ use App\Apps\Shop\Models\ShopCoupon;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopPaymentMethod;
 use App\Apps\Shop\Models\ShopShippingMethod;
-use App\Apps\Shop\Models\ShopStockMovement;
 use App\Apps\Shop\Http\Resources\PlacedOrderResource;
 use App\Apps\Shop\Support\BillingAddress;
 use App\Apps\Shop\Support\CompanyIds;
@@ -47,8 +49,8 @@ use App\Apps\Shop\Support\CountryVat;
 use App\Apps\Shop\Support\DeliveryCountries;
 use App\Apps\Shop\Support\OrderDocuments;
 use App\Apps\Shop\Support\Phone;
+use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopLanguage;
-use App\Apps\Shop\Support\Stock;
 
 /**
  * @description Controller responsible for processing customer checkouts.
@@ -89,7 +91,7 @@ class ShopCheckoutController extends Controller
      *   with the terms and conditions, required; stored with its time and the accepted wording,
      *   TermsVersion; total_amount - the total the buyer saw, required and only compared with the
      *   price of now); billing_* - the address of the document when it is not the delivery one; pickup_point - the pickup point of the carrier, required for a method that
-     *   needs one).
+     *   needs one; pickup_warehouse_id - the store of the shop, required for the pickup when there are more of them).
      * @note The route is guarded like every public form (PublicFormGuard): captcha, honeypot and
      *   the quota of orders per e-mail of the buyer - the confirmation e-mail goes to that address.
      * @return JsonResponse 201 order | 200 the order of the same purchase sent before (checkout_key) | 409 the price changed {error_code, totals} | 422 validation /
@@ -129,6 +131,8 @@ class ShopCheckoutController extends Controller
             'payment_method_id' => ['required', 'integer', self::offered('shop_payment_methods')],
             'shipping_method_id' => ['required', 'integer', self::offered('shop_shipping_methods')],
             'pickup_point' => 'nullable|string|max:255',
+            // Store the goods are picked up in.
+            'pickup_warehouse_id' => 'nullable|integer',
             // Address of the document when it is not the delivery one.
             ...BillingAddress::rules(),
             'coupon_code' => 'nullable|string',
@@ -196,13 +200,20 @@ class ShopCheckoutController extends Controller
             return response()->json(['message' => $refused[1], 'errors' => [$refused[0] => [$refused[1]]]], 422);
         }
 
+        $stores = $shippingMethod->shipping_type === ShopShippingMethod::STORE_PICKUP ? ShopWarehouse::pickupStores()->modelKeys() : [];
+        // With a single store there is nothing to choose.
+        $store = count($stores) === 1 ? $stores[0] : ($validated['pickup_warehouse_id'] ?? null);
+        if ($stores && !in_array($store, $stores, true)) {
+            return response()->json(['message' => 'Choose the store.', 'errors' => ['pickup_warehouse_id' => ['Choose the store.']]], 422);
+        }
+
         try {
             DB::beginTransaction();
 
             $customer = $this->resolveCustomer($validated);
 
             // Lock and price every line from the catalogue BEFORE anything else is written.
-            $coupon = empty($validated['coupon_code']) ? null : ShopCoupon::where('code', $validated['coupon_code'])->first();
+            $coupon = empty($validated['coupon_code']) || !ShopFeatures::on(ShopFeatures::COUPONS) ? null : ShopCoupon::where('code', $validated['coupon_code'])->first();
             $vat = CountryVat::forDelivery($validated['delivery_country'], $shippingMethod);
             $pricing = new OrderPricing($validated['items'], $coupon, true, $currency, $vat);
             $problem = collect($pricing->lines)->pluck('message')->filter()->first();
@@ -269,6 +280,7 @@ class ShopCheckoutController extends Controller
                 'payment_status' => $totals['final_amount'] > 0 ? 'pending' : 'paid',
                 'currency' => $currency,
                 'vat_country' => $vat->country,
+                'without_vat' => !$vat->payer,
                 ...$totals,
                 ...$pricing->discountRule(),
                 'payment_method_id' => $validated['payment_method_id'],
@@ -280,6 +292,7 @@ class ShopCheckoutController extends Controller
                 // Goods picked up in the shop have one address at most, the one of the document.
                 ...($shippingMethod->shipping_type === ShopShippingMethod::STORE_PICKUP ? [] : Arr::only($validated, BillingAddress::FIELDS)),
                 'pickup_point' => $shippingMethod->requires_pickup_point ? trim($validated['pickup_point']) : null,
+                ...PickupStores::fields($shippingMethod, $stores ? $store : null),
                 'customer_note' => $validated['notes'] ?? null,
                 'lang' => $language,
                 'terms_accepted_at' => now(),
@@ -288,15 +301,14 @@ class ShopCheckoutController extends Controller
             ]);
 
             $discounts = $pricing->lineDiscounts();
+            $items = [];
             foreach ($pricing->lines as $i => $line) {
                 /** @var ShopProduct $product */
                 $product = $line['product'];
                 /** @var ShopProductVariant|null $variant */
                 $variant = $line['variant'];
 
-                Stock::change($product->id, $variant?->id, -$line['quantity'], ShopStockMovement::ORDER, ['order_id' => $order->id]);
-
-                ShopOrderItem::create([
+                $items[] = ShopOrderItem::create([
                     'order_id' => $order->id,
                     'product_id' => $product->id,
                     'product_variant_id' => $variant?->id,
@@ -308,6 +320,7 @@ class ShopCheckoutController extends Controller
                     'discount_amount' => $discounts[$i],
                 ]);
             }
+            OrderStock::addLines($order, $items, $order->status);
 
             DB::commit();
 
@@ -380,7 +393,7 @@ class ShopCheckoutController extends Controller
      *   A method that is not offered (any more) is replaced by the first offered one - the answer
      *   says which methods the amounts are for.
      * @return JsonResponse 200 {orders_open, currency, lines, coupon, shipping_methods, payment_methods, shipping_method_id,
-     *   payment_method_id, totals, vat} | 422.
+     *   payment_method_id, pickup_stores, totals, vat} | 422.
      * @note Guessing coupon codes is limited: COUPON_GUESSES unknown codes a minute per IP, then
      *   every code answers `too_many`.
      */
@@ -452,8 +465,11 @@ class ShopCheckoutController extends Controller
             'payment_methods' => $payments->map(fn (ShopPaymentMethod $method) => ['id' => $method->id, 'fee' => $method->feeWith($shipping, $currency)])->all(),
             'shipping_method_id' => $shipping?->id,
             'payment_method_id' => $payment?->id,
+            // Stores to pick the goods up in and whether the goods are there ([] = nothing to choose).
+            'pickup_stores' => $shippings->contains('shipping_type', ShopShippingMethod::STORE_PICKUP) ? PickupStores::forCart($pricing->lines) : [],
             'totals' => $totals,
-            'vat' => $pricing->vat($totals),
+            // Empty for a seller who is no VAT payer.
+            'vat' => (ShopSiteSetting::first()->is_vat_payer ?? true) ? $pricing->vat($totals) : [],
         ]);
     }
 
@@ -472,7 +488,7 @@ class ShopCheckoutController extends Controller
         if (RateLimiter::tooManyAttempts($key, self::COUPON_GUESSES)) {
             return [null, 'too_many'];
         }
-        $coupon = ShopCoupon::where('code', $code)->first();
+        $coupon = ShopFeatures::on(ShopFeatures::COUPONS) ? ShopCoupon::where('code', $code)->first() : null;
         if (!$coupon || !$coupon->is_active) {
             RateLimiter::hit($key);
 

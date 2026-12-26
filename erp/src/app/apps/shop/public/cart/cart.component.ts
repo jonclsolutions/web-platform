@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterModule, Router, RouterLink } from '@angular/router';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { takeUntil } from 'rxjs/operators';
+import { CurrencyService } from '../components/services/currency.service';
 import { CartChange, CartService, CartItem } from '../components/services/cart.service';
 
 @Component({
@@ -27,6 +28,8 @@ export class CartComponent extends BasePublicComponent {
   protected readonly translationKey = 'cart';
 
   private router = inject(Router);
+  /** The prices are with VAT (false = the seller is no VAT payer). */
+  readonly withVat = inject(CurrencyService).withVat;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** The last removed item - it can be put back. */
   readonly removed = signal<{ item: CartItem; index: number } | null>(null);

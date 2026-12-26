@@ -16,7 +16,7 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RedirectCommand, Route, Router, RouterStateSnapshot, UrlSegment } from '@angular/router';
 import { Component } from '@angular/core';
-import { of } from 'rxjs';
+import { Observable, of } from 'rxjs';
 
 import { AuthGuard } from './auth.guard';
 import { sysadminGuard } from './sysadmin.guard';
@@ -217,6 +217,24 @@ describe('AuthGuard', () => {
     auth.session.role = 'admin';
     perms.granted = new Set(['welcome']);
     expectForbidden(run(), '/admin/core/users');
+  });
+
+  /**
+   * @description A page its application switched off sends to the start of the application, before the permission is judged.
+   * @input /admin/core/users with data.app 'core' switched off; switched on.
+   * @output UrlTree /admin/core; true.
+   */
+  it('sends away from a page the application has switched off', () => {
+    perms.granted = new Set(['users']);
+    const users = leafSnap('users', 'users');
+    users.data = { ...users.data, app: 'core' };
+    auth.session.offPages = { core: ['users'] };
+    const results: unknown[] = [];
+    const open = () => (guard.canActivate(users, state('/admin/core/users')) as Observable<unknown>).subscribe(result => results.push(result));
+    open();
+    auth.session.offPages = {};
+    open();
+    expect(results).toEqual([{ url: '/admin/core' }, true]);
   });
 
   /**

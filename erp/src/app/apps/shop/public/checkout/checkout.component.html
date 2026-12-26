@@ -179,6 +179,28 @@
             @if (errors['shippingMethodId']) {
               <span class="error-message text-space" id="checkout-shipping-method-id-error" role="alert">{{ errors['shippingMethodId'] }}</span>
             }
+            @if (stores().length) {
+              <fieldset class="stores" [attr.aria-describedby]="errors['pickupStore'] ? 'checkout-pickup-store-error' : null">
+                <legend>{{ t?.labels?.store }}</legend>
+                <div class="payment-methods-list-vertical" [class.is-invalid-container]="errors['pickupStore']">
+                  @for (store of stores(); track store.id) {
+                    <label class="payment-list-item" [class.selected]="formData.pickupStoreId === store.id">
+                      <div class="payment-item-left">
+                        <input type="radio" name="pickupStore" [value]="store.id" [checked]="formData.pickupStoreId === store.id" class="payment-radio" (change)="selectStore(store.id)">
+                        <div class="option-info">
+                          <span class="payment-title">{{ store.name }}</span>
+                          <span class="option-desc">{{ store.address }}</span>
+                          @if (store.opening_hours) { <span class="option-desc">{{ store.opening_hours }}</span> }
+                          <span class="option-desc option-hint">{{ t?.store_stock?.[store.stock ?? 'none'] }}</span>
+                        </div>
+                      </div>
+                    </label>
+                  }
+                </div>
+                <p class="option-desc">{{ t?.store_notice }}</p>
+                @if (errors['pickupStore']) { <span class="error-message text-space" id="checkout-pickup-store-error" role="alert">{{ errors['pickupStore'] }}</span> }
+              </fieldset>
+            }
             @if (needsPickupPoint()) {
               <div class="form-group pickup-point">
                 <label for="checkout-pickup-point">{{ t?.labels?.pickup_point }}</label>
@@ -344,20 +366,22 @@
               </div>
             }
           </div>
-          <div class="coupon-box">
-            <div class="coupon-input-group">
-              <input type="text" name="coupon" [(ngModel)]="couponCode" [placeholder]="t?.placeholders?.coupon" [attr.aria-label]="t?.placeholders?.coupon"
-                     maxlength="50" [disabled]="!!appliedCode()" (keydown.enter)="applyCoupon()">
-              @if (appliedCode()) {
-                <button type="button" (click)="removeCoupon()">{{ t?.summary?.coupon_remove }}</button>
-              } @else {
-                <button type="button" (click)="applyCoupon()">{{ t?.summary?.coupon_apply }}</button>
+          @if (coupons()) {
+            <div class="coupon-box">
+              <div class="coupon-input-group">
+                <input type="text" name="coupon" [(ngModel)]="couponCode" [placeholder]="t?.placeholders?.coupon" [attr.aria-label]="t?.placeholders?.coupon"
+                       maxlength="50" [disabled]="!!appliedCode()" (keydown.enter)="applyCoupon()">
+                @if (appliedCode()) {
+                  <button type="button" (click)="removeCoupon()">{{ t?.summary?.coupon_remove }}</button>
+                } @else {
+                  <button type="button" (click)="applyCoupon()">{{ t?.summary?.coupon_apply }}</button>
+                }
+              </div>
+              @if (couponStatus()) {
+                <p class="coupon-msg" role="status">{{ couponStatus() }}</p>
               }
             </div>
-            @if (couponStatus()) {
-              <p class="coupon-msg" role="status">{{ couponStatus() }}</p>
-            }
-          </div>
+          }
           <!-- Every amount is from the API (quote); while a new one is loaded, the old one is dimmed. -->
           <div class="summary-calculations" [class.updating]="quoteState() === 'loading'">
             @if (quote(); as q) {

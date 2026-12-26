@@ -247,7 +247,7 @@ describe('OrdersComponent', () => {
       expect(component.showOrderForm).toBeTrue();
       expect(component.showGraphBuilder).toBeTrue();
       expect(component.showEmailTemplateModal).toBeTrue();
-      expect(component.emailTemplateRows.length).toBe(95);
+      expect(component.emailTemplateRows.length).toBe(96);
       expect(component.emailTemplateRows.find(r => r.key === 'reminder_subject')).toEqual({ key: 'reminder_subject', sample: '', preview: false, section: 'email_tpl_section_unpaid' });
       expect(component.emailTemplateRows.filter(r => r.preview === false).map(r => r.key))
         .toEqual(['payment_details_header', 'reminder_subject', 'label_pay_by', 'reminder_intro', 'canceled_subject', 'canceled_intro', 'updated_subject', 'updated_intro', 'label_amount_due',

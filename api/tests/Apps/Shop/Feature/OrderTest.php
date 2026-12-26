@@ -488,7 +488,7 @@ class OrderTest extends TestCase
         $refused($this->putJson("/api/shop/orders/{$order->id}", ['items' => [$new]]));
         $refused($this->putJson("/api/shop/orders/{$canceled->id}", ['status' => 'pending', 'unusual_confirmed' => true]));
         $this->assertSame([1, null, 1, 'canceled'], [$item->fresh()->quantity, $order->fresh()->notes, $order->items()->count(), $canceled->fresh()->status]);
-        $this->postJson('/api/shop/orders', $this->payload([['quantity' => 2] + $new, ['quantity' => 2] + $new]))->assertStatus(422)->assertJsonPath('available', 1);
+        $this->postJson('/api/shop/orders', $this->payload([['quantity' => 2] + $new, ['quantity' => 2] + $new]))->assertStatus(422)->assertJsonPath('available', 3);
         $this->assertSame([3, 2], [$p->fresh()->stock_quantity, ShopOrder::count()]);
 
         $this->postJson('/api/shop/orders', $this->payload([['quantity' => 1] + $new], ['status' => 'canceled']))->assertCreated();

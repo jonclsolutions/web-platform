@@ -12,6 +12,7 @@
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
 
 use App\Apps\Shop\Services\OrderProgress;
+use App\Apps\Shop\Support\WarehouseChoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,6 +36,8 @@ class AdvanceOrderRequest extends FormRequest
             'items'            => ['sometimes', 'array', 'max:500'],
             'items.*.id'       => ['required', 'integer', 'distinct'],
             'items.*.quantity' => ['required', 'integer', 'min:0', 'max:1000000'],
+            // Only the goods set aside in this warehouse (ship).
+            'warehouse_id'     => ['sometimes', ...WarehouseChoice::rules($this)],
             // Told to the buyer.
             'reason'          => ['nullable', 'string', 'max:500'],
             // Money returned by hand when it is not everything (refund).

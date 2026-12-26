@@ -74,7 +74,7 @@ class ShopOrderProgress extends Mailable
                 $labels['label_tracking']     => $number,
                 $labels[$order->pickup_point ? 'label_pickup_point' : 'label_delivery'] => $order->pickup_point ?: $address,
             ],
-            'ready'        => [$labels['label_shipping'] => $order->shippingMethod?->textIn('name', $order->lang), $labels['label_payment'] => $order->paymentMethod?->textIn('name', $order->lang), $labels['label_total'] => $total],
+            'ready'        => [$labels['label_shipping'] => $order->shippingMethod?->textIn('name', $order->lang), $labels['label_pickup_point'] => $order->pickupText(), $labels['label_payment'] => $order->paymentMethod?->textIn('name', $order->lang), $labels['label_total'] => $total],
             'cancellation' => [$labels['label_reason'] => $order->cancel_reason],
             'refunded'     => [$labels['label_refund'] => $this->refund === null ? $total : ShopOrderEmailTemplate::money($this->refund, $order->lang, $order->currency)],
             default        => [$labels['label_payment'] => $order->paymentMethod?->textIn('name', $order->lang), $labels['label_total'] => $total],
@@ -108,6 +108,6 @@ class ShopOrderProgress extends Mailable
      */
     private function template(): array
     {
-        return $this->resolvedTemplate ??= ShopOrderEmailTemplate::forLang($this->order->lang);
+        return $this->resolvedTemplate ??= ShopOrderEmailTemplate::forOrder($this->order);
     }
 }

@@ -24,6 +24,7 @@
 
 namespace App\Apps\Shop\Support;
 
+use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Support\Mail\I18nEmailTemplate;
 
@@ -70,6 +71,8 @@ class ShopOrderEmailTemplate extends I18nEmailTemplate
         'label_payment_fee'     => 'Poplatek za platbu',
         'label_rounding'        => 'Zaokrouhlení hotovosti',
         'label_total'           => 'Celkem k úhradě vč. DPH',
+        // A seller who is no VAT payer says no "incl. VAT" (forOrder()).
+        'label_total_no_vat'    => 'Celkem k úhradě',
         'label_vat'             => 'z toho DPH',
         'label_delivery'        => 'Doručovací adresa',
         'label_billing'         => 'Fakturační adresa',
@@ -186,6 +189,21 @@ class ShopOrderEmailTemplate extends I18nEmailTemplate
             if (!in_array($key, self::FLAT, true)) {
                 $texts['labels'][$key] = self::resolveLabel(self::textMap($labels[$lang] ?? null), self::textMap($labels['cz'] ?? null), $key, self::DEFAULTS[$key]);
             }
+        }
+
+        return $texts;
+    }
+
+    /**
+     * @description forLang() for an order: the total of an order sold without VAT does not say it includes any.
+     * @param ShopOrder $order The order.
+     * @return array<string, mixed> As forLang().
+     */
+    public static function forOrder(ShopOrder $order): array
+    {
+        $texts = self::forLang($order->lang);
+        if ($order->without_vat) {
+            $texts['labels']['label_total'] = $texts['labels']['label_total_no_vat'];
         }
 
         return $texts;

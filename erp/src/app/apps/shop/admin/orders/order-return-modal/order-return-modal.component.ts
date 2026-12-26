@@ -20,6 +20,7 @@ import { DataHandler } from '../../../../../core/services/data-handler.service';
 import { Order } from '../orders.interface';
 import { ON_SITE_STATES, returnablePieces } from '../orders.models';
 import { AsksUnsavedDirective } from '../../../../../admin/shared-forms/asks-unsaved.directive';
+import { WarehouseSelectComponent } from '../../shared/warehouse-select/warehouse-select.component';
 
 /** A line of the order with the entered pieces. */
 export interface ReturnLine {
@@ -38,7 +39,7 @@ export interface ReturnLine {
 @Component({
   selector: 'app-order-return-modal',
   standalone: true,
-  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent],
+  imports: [AsksUnsavedDirective, FormsModule, AdminModalComponent, WarehouseSelectComponent],
   templateUrl: './order-return-modal.component.html',
   styleUrls: ['../../../../../admin/shared-styles/modal.css', '../../shared-styles/list-page.css', '../../stock/stock-modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,6 +53,8 @@ export class OrderReturnModalComponent implements OnInit {
   order: Order | null = null;
   lines: ReturnLine[] = [];
   note = '';
+  /** Where the goods came, null = where they were sent from. */
+  warehouseId: number | null = null;
   /** Set the state to "returned"; follows the entered pieces until the admin changes it. */
   setReturned: boolean | null = null;
   saving = false;
@@ -123,7 +126,7 @@ export class OrderReturnModalComponent implements OnInit {
     this.saving = true;
     this.dataHandler.post<Order>(`shop/orders/${this.orderId}/return`, {
       items: this.lines.map(({ id, restock, discard }) => ({ id, restock, discard })),
-      note: this.note.trim() || null,
+      note: this.note.trim() || null, ...(this.warehouseId ? { warehouse_id: this.warehouseId } : {}),
       set_returned: this.returned,
     }).pipe(finalize(() => { this.saving = false; this.cd.markForCheck(); })).subscribe({
       next: () => {

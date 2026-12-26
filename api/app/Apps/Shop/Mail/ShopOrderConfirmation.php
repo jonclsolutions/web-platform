@@ -129,6 +129,6 @@ class ShopOrderConfirmation extends Mailable
      */
     private function template(): array
     {
-        return $this->resolvedTemplate ??= ShopOrderEmailTemplate::forLang($this->order->lang);
+        return $this->resolvedTemplate ??= ShopOrderEmailTemplate::forOrder($this->order);
     }
 }

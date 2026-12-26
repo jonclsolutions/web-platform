@@ -9,6 +9,16 @@
 -->
 <app-admin-modal size="sm" level="prompt" [heading]="t('step_' + key)" [subheading]="'#' + order.order_number" [closeDisabled]="saving" (dismissed)="closed.emit(null)">
   <form id="order-step-form" (ngSubmit)="save()">
+    @if (places.length > 1) {
+      <div class="form-group">
+        <label for="step-warehouse">{{ t('step_warehouse') }}</label>
+        <select id="step-warehouse" name="warehouse" [ngModel]="warehouseId" (ngModelChange)="choosePlace($event)">
+          @for (place of offeredPlaces; track place.id) { <option [ngValue]="place.id">{{ place.name }}</option> }
+          @if (sendsAll) { <option [ngValue]="null">{{ t('step_warehouse_all') }}</option> }
+        </select>
+        <p class="stock-hint">{{ t(warehouseId ? 'step_warehouse_hint' : 'step_warehouse_all_hint') }}</p>
+      </div>
+    }
     @if (asksForNumber) {
       <div class="form-group">
         <label for="step-tracking">{{ t('label_tracking_number') }}</label>
@@ -30,7 +40,7 @@
         }
       }
     }
-    @if (order.partly_sent && asksForNumber && !onlyPart && !checking) {
+    @if ((order.partly_sent || warehouseId) && asksForNumber && !onlyPart && !checking) {
       <p class="stock-hint">{{ t('ship_rest_label') }}</p>
       <ul class="ship-rest">
         @for (line of lines; track line.id) { <li>{{ line.waiting }} × {{ line.name }}</li> }

@@ -15,16 +15,20 @@
 namespace App\Apps\Shop\Http\Controllers;
 
 use App\Apps\Shop\Http\Requests\ShopStock\StoreStockMovementsRequest;
+use App\Apps\Shop\Http\Requests\ShopStock\TransferStockRequest;
 use App\Apps\Shop\Http\Resources\ShopStockMovementResource;
 use App\Apps\Shop\Models\ShopLog;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopProductPrice;
 use App\Apps\Shop\Models\ShopStockMovement;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Services\StockOverview;
 use App\Apps\Shop\Support\PurchasePrices;
 use App\Apps\Shop\Support\InsufficientStockException;
 use App\Apps\Shop\Support\Refusal;
 use App\Apps\Shop\Support\Stock;
+use App\Apps\Shop\Support\WarehouseAccess;
+use App\Apps\Shop\Support\WarehouseChoice;
 use App\Http\Controllers\Controller;
 use App\Support\Database\Like;
 use App\Apps\Shop\Support\WordSearch;
@@ -54,12 +58,16 @@ class ShopStockController extends Controller
 
     /**
      * @description Overview of the stock; preset `low_stock` = goods on sale to be ordered.
-     * @param Request $request search (word by word), code (exactly this EAN or SKU - a scanner), conditions, sorting, paging, no_pagination (export).
+     * @param Request $request warehouse_id (only the goods of one place; the main one shows everything), search (word by word), code (exactly this EAN or SKU - a scanner), conditions, sorting, paging, no_pagination (export).
      * @return JsonResponse Rows of row().
      */
     public function index(Request $request): JsonResponse
     {
-        $query = StockOverview::query();
+        $warehouse = WarehouseChoice::of($request);
+        $query = StockOverview::query($warehouse);
+        if ($warehouse) {
+            StockOverview::present($query, $warehouse);
+        }
         WordSearch::apply($query, RequestText::of($request, 'search'), function ($places, string $word) {
             foreach (['shop_products.name', 'shop_products.sku', 'shop_products.ean', 'v.variant_name', 'v.sku_variant', 'v.ean'] as $column) {
                 $places->orWhereRaw(Like::sql($column), [Like::pattern($word)]);
@@ -70,7 +78,7 @@ class ShopStockController extends Controller
         }
         ListFilter::apply($query, $request, [
             'product_name' => ListField::text('shop_products.name'),
-            'available'    => ListField::number(null, fn ($q, string $op, array $values) => self::compare($q, StockOverview::AVAILABLE, $op, $values)),
+            'available'    => ListField::number(null, fn ($q, string $op, array $values) => self::compare($q, StockOverview::available($warehouse), $op, $values)),
             'supplier_id'  => ListField::choice('shop_products.supplier_id'),
             'is_active'    => ListField::choice('shop_products.is_active', ['1', '0']),
         ]);
@@ -92,26 +100,30 @@ class ShopStockController extends Controller
     }
 
     /**
-     * @description One item with its last movements.
+     * @description One item with its last movements and, in an e-shop with more warehouses, with what lies in each of them.
      * @param Request $request {product_id, variant_id?}.
-     * @return JsonResponse 200 {row, movements} | 404.
+     * @return JsonResponse 200 {row, places: [{id, name, available, reserved}], movements} | 404.
      */
     public function item(Request $request): JsonResponse
     {
         $data = $request->validate(['product_id' => 'required|integer', 'variant_id' => 'nullable|integer']);
         $variantId = empty($data['variant_id']) ? null : (int) $data['variant_id'];
-        $row = StockOverview::row((int) $data['product_id'], $variantId) ?? abort(404);
+        $mine = WarehouseAccess::references($request);
+        // An account of some warehouses sees the pieces and the movements of the first (or the chosen) one of them.
+        $place = $mine === null ? false : WarehouseChoice::of($request);
+        $row = StockOverview::row((int) $data['product_id'], $variantId, $place) ?? abort(404);
 
         return $this->respond([
             'row'       => self::row($row),
+            'places'    => $this->placesOf($request, $row),
             'movements' => ShopStockMovementResource::collection($this->withOrders()->where('product_id', $row->product_id)
-                ->where('variant_id', $variantId)->orderByDesc('shop_stock_movements.id')->limit(self::LAST_MOVEMENTS)->get()),
+                ->where('variant_id', $variantId)->when($mine !== null, fn ($query) => WarehouseChoice::narrow($query, $request, 'shop_stock_movements.warehouse_id'))->orderByDesc('shop_stock_movements.id')->limit(self::LAST_MOVEMENTS)->get()),
         ]);
     }
 
     /**
      * @description The book of movements, the newest first.
-     * @param Request $request search, conditions, sorting, paging, no_pagination (export).
+     * @param Request $request warehouse_id, search, conditions, sorting, paging, no_pagination (export).
      * @return JsonResponse
      */
     public function movements(Request $request): JsonResponse
@@ -121,6 +133,7 @@ class ShopStockController extends Controller
             $query->where(fn ($q) => collect(['shop_stock_movements.product_name', 'shop_stock_movements.variant_name', 'shop_stock_movements.sku', 'shop_stock_movements.document', 'shop_stock_movements.note', 'o.order_number'])
                 ->each(fn ($column) => $q->orWhereRaw(Like::sql($column), [Like::pattern($search)])));
         }
+        WarehouseChoice::narrow($query, $request, 'shop_stock_movements.warehouse_id');
         ListFilter::apply($query, $request, [
             'product_name' => ListField::text('shop_stock_movements.product_name'),
             'sku'          => ListField::text('shop_stock_movements.sku'),
@@ -141,7 +154,7 @@ class ShopStockController extends Controller
 
     /**
      * @description Enters a receipt, a correction or a write-off - all items or none.
-     * @param StoreStockMovementsRequest $request {reason, items, document?, note?, update_cost?}.
+     * @param StoreStockMovementsRequest $request {reason, warehouse_id? (the main one), items, document?, note?, update_cost?}.
      * @return JsonResponse 201 the movements | 422 unknown goods, not enough pieces.
      */
     public function store(StoreStockMovementsRequest $request): JsonResponse
@@ -152,6 +165,7 @@ class ShopStockController extends Controller
         try {
             $movements = DB::transaction(function () use ($data, $sign, $request) {
                 $created = [];
+                $warehouse = ShopWarehouse::referenceOf($data['warehouse_id'] ?? null);
                 // Always in the same order - two receipts of the same goods cannot block each other.
                 $items = collect($data['items'])->map(fn (array $item, int $i) => $item + ['index' => $i])->sortBy([['product_id', 'asc'], ['variant_id', 'asc']]);
                 foreach ($items as $item) {
@@ -161,7 +175,7 @@ class ShopStockController extends Controller
                     }
                     $cost = $data['reason'] === ShopStockMovement::RECEIPT && PurchasePrices::visibleTo($request) ? ($item['unit_cost'] ?? null) : null;
                     $created[] = Stock::change((int) $item['product_id'], $variantId, $sign * (int) $item['pieces'], $data['reason'],
-                        ['unit_cost' => $cost, 'document' => $data['document'] ?? null, 'note' => $data['note'] ?? null]);
+                        ['warehouse_id' => $warehouse, 'unit_cost' => $cost, 'document' => $data['document'] ?? null, 'note' => $data['note'] ?? null]);
                     if ($cost !== null && $request->boolean('update_cost')) {
                         ShopProductPrice::storeCost((int) $item['product_id'], $variantId, (float) $cost);
                     }
@@ -177,6 +191,52 @@ class ShopStockController extends Controller
         $this->logAction($request, ShopLog::class, 'create', 'ShopStock', "Stock movement ({$data['reason']}): " . count($movements) . " items, {$pieces} pcs.", $movements[0]->id, 'ShopStockMovement');
 
         return $this->respond(ShopStockMovementResource::collection($movements), 201);
+    }
+
+    /**
+     * @description Moves goods from one warehouse to another - all items or none.
+     * @param TransferStockRequest $request {from, to, items: [{product_id, variant_id?, pieces}], document?, note?}.
+     * @return JsonResponse 201 {pieces} | 422 unknown goods, not enough pieces in the first one.
+     */
+    public function transfer(TransferStockRequest $request): JsonResponse
+    {
+        $data = $request->validated();
+        [$from, $to] = [ShopWarehouse::findOrFail($data['from']), ShopWarehouse::findOrFail($data['to'])];
+        try {
+            DB::transaction(function () use ($data, $from, $to): void {
+                // Always in the same order - two transfers of the same goods cannot block each other.
+                foreach (collect($data['items'])->map(fn (array $item, int $i) => $item + ['index' => $i])->sortBy([['product_id', 'asc'], ['variant_id', 'asc']]) as $item) {
+                    $variantId = empty($item['variant_id']) ? null : (int) $item['variant_id'];
+                    if (!StockOverview::row((int) $item['product_id'], $variantId)) {
+                        throw Refusal::because('SHOP_GOODS_UNKNOWN', "items.{$item['index']}.product_id", 'Unknown goods, or a product sold only by its variants.');
+                    }
+                    Stock::transfer((int) $item['product_id'], $variantId, (int) $item['pieces'], $from->reference(), $to->reference(), ['document' => $data['document'] ?? null, 'note' => $data['note'] ?? null]);
+                }
+            });
+        } catch (InsufficientStockException $e) {
+            return $e->toResponse();
+        }
+        $pieces = (int) array_sum(array_column($data['items'], 'pieces'));
+        $this->logAction($request, ShopLog::class, 'create', 'ShopStock', "Moved {$pieces} pcs. from {$from->name} to {$to->name}.", null, 'ShopStockMovement');
+
+        return $this->respond(['pieces' => $pieces], 201);
+    }
+
+    /**
+     * @description What lies in the single places the account works with.
+     * @param Request $request The request.
+     * @param ShopProduct $row Row of StockOverview.
+     * @return array<int, array{id: int, name: string, available: int, reserved: int}> [] = the e-shop has only the main warehouse.
+     */
+    private function placesOf(Request $request, ShopProduct $row): array
+    {
+        $places = WarehouseAccess::places($request);
+
+        return ShopWarehouse::places()->count() < 2 ? [] : $places->map(function (ShopWarehouse $place) use ($row) {
+            $there = StockOverview::row((int) $row->product_id, $row->variant_id === null ? null : (int) $row->variant_id, $place->reference());
+
+            return ['id' => $place->id, 'name' => $place->name, 'available' => (int) $there?->available, 'reserved' => (int) $there?->reserved];
+        })->values()->all();
     }
 
     /**

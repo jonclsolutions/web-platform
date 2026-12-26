@@ -10,14 +10,16 @@
  *   (permission shop-stock-view)
  */
 
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { StockMovement, reasonLabel, signedPieces, stockItemName } from '../stock/stock.models';
 import * as Config from './stock-movements.config';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 
 /**
  * @description Page `/admin/shop/stock-movements`.
@@ -49,10 +51,11 @@ export class StockMovementsComponent extends BaseDataComponent<any> implements C
     private router: Core.Router
   ) {
     super(dataHandler, cd, genericTableService);
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    const warehouses = inject(ShopWarehousesService);
+    combineLatest([this.i18n.translations$, warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(() => {
       this.tableCaption = this.t('table_header');
-      this.columns = Config.createMovementColumns(this.i18n);
-      this.filterColumns = Config.createMovementFilterColumns(this.i18n);
+      this.columns = warehouses.withColumn(Config.createMovementColumns(this.i18n));
+      this.filterColumns = warehouses.withFilter(Config.createMovementFilterColumns(this.i18n));
       this.detailsColumns = Config.createMovementDetailsColumns(this.i18n);
       this.toolbarButtons = Config.createMovementToolbarButtons(this.i18n);
       this.cd.markForCheck();

@@ -4,11 +4,20 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Window of a receipt of goods: lines (goods, pieces, purchase price), document and note.
+    @description: Window of a receipt of goods or of a transfer between warehouses: lines (goods, pieces, purchase price), document and note.
     @dependencies: stock-receipt-modal.component.ts, AdminModalComponent, stock-modals.css
 -->
-<app-admin-modal asksUnsaved #frame size="lg" [heading]="t('receipt_title')" [subheading]="t('receipt_subtitle')" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
+<app-admin-modal asksUnsaved #frame size="lg" [heading]="m('title')" [subheading]="m('subtitle')" [closeDisabled]="saving" (dismissed)="closed.emit(false)">
   <form id="stock-receipt-form" (ngSubmit)="save()">
+    @if (mode === 'transfer') {
+      <div class="form-row-2">
+        <app-warehouse-select fieldId="transfer-from" [label]="t('label_from')" [(value)]="fromId" />
+        <app-warehouse-select fieldId="transfer-to" [everywhere]="true" [label]="t('label_to')" [(value)]="warehouseId" />
+      </div>
+      @if (samePlace) { <p class="stock-hint stock-hint--error" role="alert">{{ t('error_same_place') }}</p> }
+    } @else {
+      <app-warehouse-select fieldId="receipt-warehouse" [label]="t('label_receipt_to')" [(value)]="warehouseId" />
+    }
     <fieldset>
       <legend>{{ t('legend_goods') }}</legend>
       <app-scan-field fieldId="receipt-scan" [label]="t('scan_label')" [hint]="t('scan_hint')" [answer]="answer" (scanned)="scan($event)" />
@@ -58,6 +67,6 @@
 
   <ng-container modal-footer>
     <button type="button" class="am-btn am-btn--secondary" [disabled]="saving" (click)="frame.requestClose()">{{ i18n.getValue('shared.cancel') }}</button>
-    <button type="submit" form="stock-receipt-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t('btn_receive') }}</button>
+    <button type="submit" form="stock-receipt-form" class="am-btn am-btn--primary" [disabled]="saving || !valid">{{ t(mode === 'transfer' ? 'btn_transfer' : 'btn_receive') }}</button>
   </ng-container>
 </app-admin-modal>

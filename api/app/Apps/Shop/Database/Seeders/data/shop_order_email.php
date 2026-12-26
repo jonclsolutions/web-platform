@@ -36,6 +36,7 @@ return [
         'label_payment_fee'  => 'Poplatek za platbu',
         'label_rounding'     => 'Zaokrouhlení hotovosti',
         'label_total'        => 'Celkem k úhradě vč. DPH',
+        'label_total_no_vat' => 'Celkem k úhradě',
         'label_vat'          => 'z toho DPH',
         'label_delivery'     => 'Doručovací adresa',
         'label_billing'      => 'Fakturační adresa',

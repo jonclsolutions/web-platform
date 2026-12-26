@@ -12,7 +12,9 @@
 namespace App\Apps\Shop\Http\Resources;
 
 use App\Apps\Shop\Models\ShopShipment;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Models\ShopWithdrawal;
+use App\Apps\Shop\Services\OrderSources;
 use App\Apps\Shop\Support\BillingAddress;
 use App\Support\Time\AppTime;
 use Illuminate\Http\Request;
@@ -49,6 +51,7 @@ class ShopOrderResource extends JsonResource
             'pays_on_handover'     => $this->whenLoaded('paymentMethod', fn () => $this->resource->isPaidOnHandover()),
             'currency'             => $this->currency,
             'vat_country'          => $this->vat_country,
+            'without_vat'          => (bool) $this->without_vat,
             'total_amount'         => (float) $this->total_amount,
             'shipping_amount'      => (float) $this->shipping_amount,
             'payment_fee'          => (float) $this->payment_fee,
@@ -85,6 +88,7 @@ class ShopOrderResource extends JsonResource
             // Address of the document when it is not the delivery one.
             ...$this->resource->only(BillingAddress::FIELDS),
             'pickup_point'         => $this->pickup_point,
+            'pickup_warehouse_id'  => $this->pickup_warehouse_id,
             'tracking_number'      => $this->tracking_number,
             'tracking_url'         => $this->whenLoaded('shippingMethod', fn () => $this->shippingMethod?->trackingLink($this->tracking_number)),
             // Parcels of an order sent in more parts (detail only) and whether the rest still waits.
@@ -94,6 +98,8 @@ class ShopOrderResource extends JsonResource
                 'tracking_number' => $shipment->tracking_number,
                 'tracking_url'    => $this->shippingMethod?->trackingLink($shipment->tracking_number),
                 'sent_at'         => AppTime::api($shipment->created_at),
+                // Only for the administration.
+                ...($request->user() instanceof User ? ['warehouse' => ShopWarehouse::named($shipment->warehouse_id)] : []),
                 'items'           => $shipment->items->map->only(['order_item_id', 'quantity'])->all(),
             ])->all()),
             'customer_note'        => $this->customer_note,
@@ -102,6 +108,8 @@ class ShopOrderResource extends JsonResource
             // Only for the administration - the checkout answers the buyer with this resource as well.
             $this->mergeWhen($request->user() instanceof User, fn () => [
                 'notes'              => $this->notes,
+                // What waits in which warehouse (detail only, [] = the e-shop has one).
+                'sources'            => $this->when($this->relationLoaded('items') && $this->relationLoaded('shipments'), fn () => OrderSources::overview($this->resource)),
                 'steps'              => $this->when($this->relationLoaded('shippingMethod'), fn () => OrderProgress::possible($this->resource)),
                 'store_pickup'       => $this->when($this->relationLoaded('shippingMethod'), fn () => OrderProgress::isStorePickup($this->resource)),
                 'paid_at_handover'   => $this->when($this->relationLoaded('paymentMethod'), fn () => OrderProgress::isPaidAtHandover($this->resource)),

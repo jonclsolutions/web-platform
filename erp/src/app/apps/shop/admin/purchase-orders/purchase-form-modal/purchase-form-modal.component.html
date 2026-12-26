@@ -22,6 +22,7 @@
         <input id="purchase-expected" type="date" name="expected" [(ngModel)]="expectedOn">
       </div>
     </div>
+    <app-warehouse-select fieldId="purchase-warehouse" [label]="t('label_warehouse')" [(value)]="warehouseId" />
     @if (supplierId) {
       <fieldset>
         <legend>{{ t('col_goods') }}</legend>

@@ -12,6 +12,7 @@
 namespace App\Apps\Shop\Http\Requests\ShopPurchaseOrder;
 
 use App\Apps\Shop\Models\ShopPurchaseOrder;
+use App\Apps\Shop\Support\WarehouseChoice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -32,7 +33,7 @@ class SaveShopPurchaseOrderRequest extends FormRequest
     public function rules(): array
     {
         $id = $this->route('id');
-        $common = ['expected_on' => 'nullable|date_format:Y-m-d', 'note' => 'nullable|string|max:500'];
+        $common = ['warehouse_id' => [...($id ? ['sometimes'] : []), ...WarehouseChoice::rules($this)], 'expected_on' => 'nullable|date_format:Y-m-d', 'note' => 'nullable|string|max:500'];
         if ($id && ShopPurchaseOrder::whereKey($id)->value('status') !== ShopPurchaseOrder::DRAFT) {
             return $common;
         }

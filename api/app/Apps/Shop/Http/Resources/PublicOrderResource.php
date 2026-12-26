@@ -20,6 +20,7 @@ use App\Apps\Shop\Services\BuyerOrder;
 use App\Apps\Shop\Services\OnlinePayments;
 use App\Apps\Shop\Services\OrderProgress;
 use App\Apps\Shop\Services\OrderStock;
+use App\Apps\Shop\Services\PickupStores;
 use App\Apps\Shop\Services\UnpaidOrders;
 use App\Apps\Shop\Support\PaymentQr;
 use App\Support\Time\AppTime;
@@ -72,6 +73,7 @@ class PublicOrderResource extends JsonResource
             'amount_due'      => (float) $this->amount_due,
             'amount_to_pay'   => $this->resource->amountToPay(),
             'vat'             => $this->vatByRate(),
+            'without_vat'     => (bool) $this->without_vat,
             'shipping_method' => $this->shippingMethod?->textIn('name', $this->lang),
             'tracking_number' => $this->tracking_number,
             'tracking_url'    => $this->shippingMethod?->trackingLink($this->tracking_number),
@@ -108,6 +110,8 @@ class PublicOrderResource extends JsonResource
             'delivery'        => $addresses['delivery'],
             'billing'         => $addresses['billing'],
             'pickup_point'    => $this->pickup_point,
+            // Store of the shop as it is now: opening hours and phone.
+            'pickup_store'    => $this->pickupWarehouse ? PickupStores::card($this->pickupWarehouse) : null,
             'customer_note'   => $this->customer_note,
             'withdrawal_at'   => AppTime::api($this->withdrawals->first()?->created_at),
         ];

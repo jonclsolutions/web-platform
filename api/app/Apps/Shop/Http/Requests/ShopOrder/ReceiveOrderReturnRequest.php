@@ -12,7 +12,9 @@
 
 namespace App\Apps\Shop\Http\Requests\ShopOrder;
 
+use App\Apps\Shop\Support\WarehouseAccess;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class ReceiveOrderReturnRequest extends FormRequest
 {
@@ -32,6 +34,8 @@ class ReceiveOrderReturnRequest extends FormRequest
             'items.*.id'      => 'required|integer|distinct',
             'items.*.restock' => 'required|integer|between:0,100000',
             'items.*.discard' => 'required|integer|between:0,100000',
+            // Where the goods came; empty = where they were sent from.
+            'warehouse_id'    => ['sometimes', 'nullable', 'integer', Rule::in(WarehouseAccess::places($this)->modelKeys())],
             'note'            => 'nullable|string|max:500',
             // Sets the state of the order to "returned" together with it.
             'set_returned'    => 'sometimes|boolean',

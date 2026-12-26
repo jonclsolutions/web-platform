@@ -233,7 +233,7 @@ class AuthController extends Controller
      * @description Profile, roles and effective permissions of the user - the part of the login,
      * refresh and /user answers the admin builds its session state from. The roles and the
      * permissions are sent once, at the top level; `user` holds only the profile; `apps` lists
-     * the applications switched on in this installation.
+     * the applications switched on in this installation, `switched_off_pages` the admin pages their settings switched off.
      * @param User $user User with loaded `roles.permissions`.
      * @return array<string, mixed>
      */
@@ -246,6 +246,8 @@ class AuthController extends Controller
             // applications switched on in this installation (config/apps.php `enabled`) - the
             // admin offers no tab of another one; their own rules still decide who sees them
             'apps'             => array_keys(AppRegistry::apps()),
+            // admin pages switched off by the settings of an application: { app: [page, …] }
+            'switched_off_pages' => (object) AppRegistry::switchedOffPages(),
         ];
     }
 

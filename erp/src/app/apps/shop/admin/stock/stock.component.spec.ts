@@ -48,21 +48,23 @@ describe('StockComponent', () => {
   /**
    * @description Goods are received only with the permission to change the stock.
    * @input  granted only shop-stock-view, then all; action openReceipt
-   * @output the action hidden and without an effect; then the window opens
+   * @output the action hidden and without an effect; then the window opens, also for a transfer
    */
   it('receives goods only with the permission', async () => {
     await setup(['shop-stock-view']);
     const receipt = () => component.toolbarButtons.find(b => b.action === 'openReceipt');
     expect(receipt()?.showIf).toBeFalse();
     component.handleToolbarAction('openReceipt');
-    expect(component.showReceipt).toBeFalse();
+    expect(component.receiptMode).toBeNull();
     fixture.destroy();
     TestBed.resetTestingModule();
 
     await setup();
     expect(receipt()?.showIf).toBeTrue();
     component.handleToolbarAction('openReceipt');
-    expect(component.showReceipt).toBeTrue();
+    expect(component.receiptMode).toBe('receipt');
+    component.handleToolbarAction('openTransfer');
+    expect(component.receiptMode).toBe('transfer' as any);
   });
 
   /**

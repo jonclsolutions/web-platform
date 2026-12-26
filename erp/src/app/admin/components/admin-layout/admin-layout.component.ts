@@ -49,7 +49,7 @@ import { LoadingService } from '../../../core/services/loading.service';
 import { AdminLocalizationService, AdminLanguageMeta } from '../../../core/services/admin-localization.service';
 import { ScrollLockService } from '../../../core/services/scroll-lock.service';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
-import { ACCOUNT_PAGES, AdminModule, AdminNavGroup, AdminNavItem, CORE_MODULE, adminModules, navOf } from '../../admin-navigation.config';
+import { ACCOUNT_PAGES, AdminModule, AdminNavGroup, AdminNavItem, CORE_MODULE, adminModules } from '../../admin-navigation.config';
 import { AdminModulesService } from '../../admin-modules.service';
 import { hasCorePage } from '../../../core/config/core-pages';
 import { AppManifest, appById } from '../../../apps/apps.registry';
@@ -586,7 +586,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /** @description Sections of the sidebar of the current module. */
   get navGroups(): AdminNavGroup[] {
-    return navOf(this.currentModule);
+    return this.modules.nav(this.currentModule);
   }
 
   /** Up to this many pages (the user may open) the sidebar of a module is one flat list. */

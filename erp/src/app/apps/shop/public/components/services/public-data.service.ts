@@ -103,12 +103,12 @@ export class ShopPublicService {
   }
 
   /**
-   * @description Fetches detailed information for a specific product.
+   * @description Fetches detailed information for a specific product, with the stores it can be picked up in (`pickup_stores`).
    * @param slugOrId Identifier used to look up the product.
    */
   getProductDetail(slugOrId: string | number): Observable<any> {
-    return this.http.get<ApiEnvelope<any>>(`${this.apiUrl}/products/${slugOrId}`, { params: this.forVisitor() })
-      .pipe(map(r => r.data), catchError(this.handleError));
+    return this.http.get<ApiEnvelope<any> & { meta?: { pickup_stores?: unknown[] } }>(`${this.apiUrl}/products/${slugOrId}`, { params: this.forVisitor() })
+      .pipe(map(r => ({ ...r.data, pickup_stores: r.meta?.pickup_stores ?? [] })), catchError(this.handleError));
   }
 
   /**

@@ -142,7 +142,7 @@
 @if ($order->pickup_point)
 <tr>
 <td style="{{ $label }}">{{ $l['label_pickup_point'] }}</td>
-<td style="{{ $value }}">{{ $order->pickup_point }}</td>
+<td style="{{ $value }}">{{ $order->pickupText() }}</td>
 </tr>
 @endif
 @php($lastContactRow = !$order->customer_note && !$contact['ico'] && !$contact['dic'])

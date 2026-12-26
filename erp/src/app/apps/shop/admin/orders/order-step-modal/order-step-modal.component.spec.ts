@@ -170,4 +170,24 @@ describe('OrderStepModalComponent', () => {
     expect(sent()[1]).toEqual({ step: 'ship', notify: true, tracking_number: null, withdrawn_confirmed: true });
     expect(open('settle', { amount_due: -5 }).hint).toBe('shop-orders.step_hint_settle_returned');
   });
+
+  /**
+   * @description Goods from more warehouses leave one place after another; everything at once is possible too, a pickup in the store asks nothing.
+   * @input 3 mugs in Main, 2 in Brno: the first place, the second one, all of them; a store pickup.
+   * @output Waiting 3 with warehouse_id 1; 2 with 5; 5 without a warehouse; no choice.
+   */
+  it('sends the goods of one warehouse', () => {
+    const order = { items: [{ id: 8, product_name: 'Mug', quantity: 5 }], sources: [{ id: 1, name: 'Main', items: [{ id: 8, pieces: 3 }] }, { id: 5, name: 'Brno', items: [{ id: 8, pieces: 2 }] }] };
+    const c = open('ship', order);
+    expect([c.places.length, c.warehouseId, c.lines[0].waiting]).toEqual([2, 1, 3]);
+    c.choosePlace(5);
+    expect(c.lines[0].waiting).toBe(2);
+    c.save();
+    expect(sent()[1].warehouse_id).toBe(5);
+    c.choosePlace(null);
+    expect(c.lines[0].waiting).toBe(5);
+    c.save();
+    expect('warehouse_id' in sent()[1]).toBeFalse();
+    expect(open('ship', { ...order, store_pickup: true }).places).toEqual([]);
+  });
 });

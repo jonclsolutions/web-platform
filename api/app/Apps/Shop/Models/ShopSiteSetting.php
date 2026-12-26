@@ -44,6 +44,9 @@ class ShopSiteSetting extends Model
         // Currencies the customers may choose and the one they see first (Currencies).
         'currencies',
         'default_currency',
+        // Parts of the e-shop that are not used (ShopFeatures) and whether the seller is a VAT payer.
+        'switched_off',
+        'is_vat_payer',
         // VAT of the country of the customer and its rates (CountryVat).
         'oss_enabled',
         'vat_rates',
@@ -74,6 +77,8 @@ class ShopSiteSetting extends Model
         'is_shop_active' => 'boolean',
         'show_footer_copyright' => 'boolean',
         'currencies' => 'array',
+        'switched_off' => 'array',
+        'is_vat_payer' => 'boolean',
         'oss_enabled' => 'boolean',
         'vat_rates' => 'array',
         'max_per_item' => 'integer',

@@ -60,8 +60,8 @@ describe('ShopPublicService', () => {
 
     let detail: any;
     service.getProductDetail('mug').subscribe(d => (detail = d));
-    http.expectOne(`${API}/products/mug?lang=en`).flush({ data: { id: 1 } });
-    expect(detail).toEqual({ id: 1 });
+    http.expectOne(`${API}/products/mug?lang=en`).flush({ data: { id: 1 }, meta: { pickup_stores: [{ id: 5 }] } });
+    expect(detail).toEqual({ id: 1, pickup_stores: [{ id: 5 }] });
 
     let quote: any; let created: any;
     service.getQuote({ items: [], coupon_code: 'SAVE' }).subscribe(r => (quote = r));

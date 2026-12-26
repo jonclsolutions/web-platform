@@ -114,6 +114,8 @@ export interface AuthSessionResponse {
    * application of the build (an older API).
    */
   apps?: string[];
+  /** Admin pages the settings of an application switched off: application id → paths below `/admin/<id>/`. */
+  switched_off_pages?: Record<string, string[]>;
   /** "Remember me" of the login (also on every refresh) - where the session hint is kept. */
   remember?: boolean;
 }
@@ -129,6 +131,8 @@ interface SessionState {
   permissions: string[];
   /** Applications switched on in the installation; null = every application of the build. */
   apps: string[] | null;
+  /** Admin pages switched off by application. */
+  offPages: Record<string, string[]>;
 }
 
 /** Account remembered in this browser (POST /refresh/accounts) - offered on the login page. */
@@ -536,6 +540,16 @@ export class AuthService implements OnDestroy {
   }
 
   /**
+   * @description Whether an admin page of an application is used in this installation (the settings of the application may switch some off - API
+   *   AppManifest::switchedOffPages()). Permissions decide separately.
+   * @param module Application id (the core has no such pages).
+   * @param path Path of the page below `/admin/<module>/`.
+   */
+  public isPageOn(module: string, path: string): boolean {
+    return !this.session?.offPages[module]?.includes(path);
+  }
+
+  /**
    * @description Ends the account of this tab on the server (its tokens, its refresh cookie
    * deleted) and locally - also when the server cannot be reached. After a successful logout the
    * other tabs of the same account are told (they reload to the login page); other accounts of
@@ -576,6 +590,7 @@ export class AuthService implements OnDestroy {
       role: response.user_roles?.length ? response.user_roles[0] : null,
       permissions,
       apps: Array.isArray(response.apps) ? [...response.apps] : null,
+      offPages: response.switched_off_pages ?? {},
     };
     this.setTabSlot(response.session_slot ?? null);
     if (response.remember ?? true) {

@@ -46,6 +46,8 @@ export interface PublicOrder {
   /** The money of a canceled order goes back / would go back if it was canceled now. */
   refund_expected?: boolean;
   refund_on_cancel?: boolean;
+  /** Sold by a seller who is no VAT payer. */
+  without_vat?: boolean;
   vat: { rate: number; base: number; vat: number }[];
   shipping_method: string | null;
   tracking_number: string | null;
@@ -72,6 +74,8 @@ export interface PublicOrder {
   /** Address of the document when it is not the delivery one. */
   billing: OrderAddress | null;
   pickup_point: string | null;
+  /** Store of the shop the goods are picked up in. */
+  pickup_store?: { name: string; opening_hours: string | null; phone: string | null } | null;
   customer_note: string | null;
   /** When the buyer withdrew from the contract online. */
   withdrawal_at: string | null;

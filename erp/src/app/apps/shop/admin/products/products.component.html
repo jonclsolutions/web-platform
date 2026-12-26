@@ -111,10 +111,12 @@
               }
             </div>
           </div>
+          @if (features.on('suppliers')) {
           <div class="info-row">
             <label>{{ t('label_supplier') }}</label>
             <span>{{ getSupplierName(selectedProductForDetail.supplier_id) }}</span>
           </div>
+          }
           @if (selectedProductForDetail.supplier_code) {
             <div class="info-row">
               <label>{{ t('label_supplier_code') }}</label>
@@ -213,7 +215,7 @@
                     <div class="label">{{ t('label_price_with_without_vat') }}</div>
                     <div>
                       <strong>{{ formatCurrency(v.price_with_vat_eur || 0, 'EUR') }}</strong>
-                      / {{ formatCurrency(v.price_without_vat_eur || 0, 'EUR') }}
+                      @if (vatPayer) { / {{ formatCurrency(v.price_without_vat_eur || 0, 'EUR') }} }
                     </div>
                   </div>
                   @if (otherPrices(v.prices); as others) {
@@ -222,10 +224,12 @@
                       <div>{{ others }}</div>
                     </div>
                   }
+                  @if (vatPayer) {
                   <div class="row">
                     <div class="label">{{ t('label_vat_rate') }}</div>
                     <div>{{ v.vat_rate }}%</div>
                   </div>
+                  }
                 </div>
                 <div class="variant-stock">
                   <span class="label">{{ t('label_stock_short') }}</span> <strong>{{ v.stock_quantity }} {{ t('unit_pieces') }}</strong>
@@ -324,6 +328,7 @@
           <p class="form-hint">{{ t('hint_click_category_primary') }}</p>
         </div>
 
+        @if (features.on('suppliers')) {
         <div class="form-group" style="max-width:400px;">
           <label for="product-supplier-id">{{ t('label_supplier') }}</label>
           <select id="product-supplier-id" [(ngModel)]="editingProduct.supplier_id" name="supplier_id">
@@ -333,7 +338,8 @@
             }
           </select>
         </div>
-        @if (editingProduct.supplier_id) {
+        }
+        @if (features.on('suppliers') && editingProduct.supplier_id) {
           <div class="form-row-3">
             <div class="form-group">
               <label for="product-supplier-code">{{ t('label_supplier_code') }}</label>
@@ -390,8 +396,9 @@
       <!-- What the EU rules on product safety want on the page of the goods. -->
       <fieldset>
         <legend>{{ t('legend_safety') }}</legend>
-        <p class="form-hint">{{ t('note_safety') }}</p>
+        <p class="form-hint">{{ t(features.on('manufacturers') ? 'note_safety' : 'note_safety_own') }}</p>
         <div class="form-row-2">
+          @if (features.on('manufacturers')) {
           <div class="form-group">
             <label for="product-manufacturer">{{ t('label_manufacturer') }}</label>
             <select id="product-manufacturer" [(ngModel)]="editingProduct.manufacturer_id" name="manufacturer_id">
@@ -402,6 +409,7 @@
             </select>
             <p class="form-hint">{{ t('hint_manufacturer') }}</p>
           </div>
+          }
           <div class="form-group">
             <label for="product-model">{{ t('label_model_type') }}</label>
             <input id="product-model" type="text" [(ngModel)]="editingProduct.model_type" name="model_type" maxlength="150">
@@ -429,10 +437,12 @@
               <p class="form-hint">{{ t('hint_price_of_variants') }}</p>
             }
           </div>
+          @if (vatPayer) {
           <div class="form-group">
             <label for="product-vat-rate">{{ t('label_vat_rate_pct') }}</label>
             <input id="product-vat-rate" type="number" [(ngModel)]="editingProduct.vat_rate" name="vat_rate" min="0" max="100" step="0.01">
           </div>
+          }
           @if (seesCosts) {
             <div class="form-group">
               <label for="product-cost-price">{{ t('label_cost_price') }}</label>
@@ -468,7 +478,7 @@
           }
         </div>
         @if (saleNote(editingProduct); as note) {
-          <p class="form-hint" role="status">{{ note }}</p>
+          <p class="form-hint">{{ note }}</p>
         }
         <div class="form-row-2">
           <div class="form-group">
@@ -494,7 +504,7 @@
               <label for="product-stock">{{ t('label_stock_pcs') }}</label>
               <input id="product-stock" type="number" [(ngModel)]="editingProduct.stock_quantity" name="stock_quantity" min="0" step="1">
               @if (editingProduct.id) {
-                <p class="form-hint">{{ t('hint_stock_change') }}</p>
+                <p class="form-hint">{{ t(places.length ? 'hint_stock_places' : 'hint_stock_change') }}</p>
               }
             </div>
           }
@@ -554,7 +564,7 @@
       <div class="empty-state">{{ t('empty_variants') }}</div>
     }
     @if (isSplit && hasVariants(editingProduct) && ownPieces) {
-      <p class="form-hint" role="status">{{ t(piecesLeft > 0 ? 'split_left' : 'split_done').replace('{all}', '' + ownPieces).replace('{left}', '' + piecesLeft) }}</p>
+      <p class="form-hint">{{ t(piecesLeft > 0 ? 'split_left' : 'split_done').replace('{all}', '' + ownPieces).replace('{left}', '' + piecesLeft) }}</p>
     }
     @if (isSplit && getVisibleVariants(editingProduct).length > 1 && editingProduct.waiting_pieces) {
       <div class="form-group">
@@ -610,22 +620,26 @@
 
           <div class="vat-calculator">
             <h4>{{ t('vat_calculator_title') }}</h4>
+            @if (vatPayer) {
             <div class="form-group" style="max-width:200px;margin-bottom:12px;">
               <label [for]="'product-variant-vat-rate-' + i">{{ t('label_vat_rate_pct') }}</label>
               <input [id]="'product-variant-vat-rate-' + i" type="number" [(ngModel)]="variant.vat_rate" placeholder="21" min="0" max="100"
                 [disabled]="!!variant._delete" (change)="onVATRateChange(variant)">
             </div>
+            }
             <div class="form-row-2">
               <div class="form-group">
                 <label [for]="'product-variant-price-with-vat-eur-' + i">{{ t('label_price_with_vat_required') }}</label>
                 <input [id]="'product-variant-price-with-vat-eur-' + i" type="number" [(ngModel)]="variant.price_with_vat_eur" placeholder="0" step="0.01"
                   [disabled]="!!variant._delete" (change)="onPriceWithVATChange(variant)">
               </div>
+              @if (vatPayer) {
               <div class="form-group">
                 <label [for]="'product-variant-price-without-vat-eur-' + i">{{ t('label_price_without_vat') }} <span class="hint">({{ t('auto_suffix') }})</span></label>
                 <input [id]="'product-variant-price-without-vat-eur-' + i" type="number" [(ngModel)]="variant.price_without_vat_eur" placeholder="0" step="0.01"
                   [disabled]="true" class="auto-calculated">
               </div>
+              }
             </div>
             @if (currencies.length) {
               <div class="form-row-2">
@@ -652,7 +666,7 @@
               }
             </div>
             @if (saleNote(variant); as note) {
-              <p class="form-hint" role="status">{{ note }}</p>
+              <p class="form-hint">{{ note }}</p>
             }
           </div>
 
@@ -662,7 +676,7 @@
               <input [id]="'variant-stock-' + i" type="number" [(ngModel)]="variant.stock_quantity" placeholder="0" min="0" step="1"
                 [disabled]="!!variant._delete">
               @if (variant.id) {
-                <p class="form-hint">{{ t('hint_stock_change') }}</p>
+                <p class="form-hint">{{ t(places.length ? 'hint_stock_places' : 'hint_stock_change') }}</p>
               }
             </div>
             <div class="form-group">
@@ -682,7 +696,7 @@
                 <p class="form-hint">{{ t('hint_variant_contents') }}</p>
               </div>
             }
-            @if (editingProduct.supplier_id) {
+            @if (features.on('suppliers') && editingProduct.supplier_id) {
               <div class="form-group">
                 <label [for]="'variant-supplier-code-' + i">{{ t('label_supplier_code') }}</label>
                 <input [id]="'variant-supplier-code-' + i" type="text" maxlength="100" [(ngModel)]="variant.supplier_code" [disabled]="!!variant._delete">
@@ -755,7 +769,7 @@
                   <label [for]="'product-image-file-' + i">{{ t('label_file') }}</label>
                   <input [id]="'product-image-file-' + i" type="file" [accept]="imageAccept" (change)="onFileSelected($event, i)"
                     [disabled]="image._delete" class="file-input">
-                  <p class="form-hint">{{ t('hint_file_type_size') }}</p>
+                  <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'shop-image.shrinking' : 'shop-image.hint') }}</p>
                 </div>
                 <div class="form-row-2">
                   <div class="form-group">
@@ -788,7 +802,7 @@
         <app-record-actions [actions]="formActions" (action)="onRecordAction($event)" />
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="askCloseProductForm()">{{ i18n.getValue('shared.cancel') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()" [disabled]="saving">{{ i18n.getValue('shared.save') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveProduct()" [disabled]="saving || imageFiles.busy">{{ i18n.getValue('shared.save') }}</button>
     </ng-container>
   </app-admin-modal>
 }
@@ -822,7 +836,7 @@
                 <label [for]="'product-vimage-file-' + i">{{ t('label_file') }}</label>
                 <input [id]="'product-vimage-file-' + i" type="file" [accept]="imageAccept" (change)="onVariantImageFileSelected($event, i)"
                   [disabled]="image._delete" class="file-input">
-                <p class="form-hint">{{ t('hint_file_type_size') }}</p>
+                <p class="form-hint">{{ i18n.getValue(imageFiles.busy ? 'shop-image.shrinking' : 'shop-image.hint') }}</p>
               </div>
               <div class="form-row-2">
                 <div class="form-group">
@@ -844,7 +858,7 @@
     <button type="button" class="am-btn am-btn--secondary" (click)="addVariantImage()"><app-icon name="plus" [size]="13" /> {{ t('btn_add_image') }}</button>
     <ng-container modal-footer>
       <button type="button" class="am-btn am-btn--secondary" (click)="editingVariantIdx = null">{{ i18n.getValue('shared.cancel') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="saveVariantImages()">{{ t('btn_save_images') }}</button>
+      <button type="button" class="am-btn am-btn--primary" (click)="saveVariantImages()" [disabled]="imageFiles.busy">{{ t('btn_save_images') }}</button>
     </ng-container>
   </app-admin-modal>
 }

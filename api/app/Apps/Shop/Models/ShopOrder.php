@@ -49,7 +49,8 @@ use App\Support\History\RecordHistory;
  * @property float $payment_fee Fee of the payment (cash on delivery) with VAT.
  * @property float $rounding_amount Rounding of cash, a part of the final amount without VAT.
  * @property string|null $billing_address Street of the document, null = the same address as the delivery one (addresses()).
- * @property string|null $pickup_point Pickup point of the carrier the buyer chose.
+ * @property string|null $pickup_point Pickup point of the carrier the buyer chose, or the store of the shop.
+ * @property int|null $pickup_warehouse_id Store of the shop the goods are picked up in (null = not said).
  * @property string|null $lang Language of the storefront the order was placed from (confirmation e-mail; null = cz).
  */
 class ShopOrder extends Model
@@ -87,6 +88,8 @@ class ShopOrder extends Model
         'currency',
         // Country whose VAT rates the lines have (CountryVat).
         'vat_country',
+        // Sold while the seller was no VAT payer.
+        'without_vat',
         'total_amount',
         'shipping_amount',
         'payment_fee',
@@ -113,6 +116,8 @@ class ShopOrder extends Model
         'billing_postal_code',
         'billing_country',
         'pickup_point',
+        // Store of the pickup; the text above has its name and address as they were.
+        'pickup_warehouse_id',
         'tracking_number',
         // Internal note; the message of the buyer has its own column.
         'notes',
@@ -134,9 +139,10 @@ class ShopOrder extends Model
      * @var array<string, string> The attributes that should be cast to native types.
      */
     /** @description Defaults of a new order (the column default is not read back after the insert). */
-    protected $attributes = ['currency' => Currencies::BASE, 'vat_country' => CountryVat::HOME];
+    protected $attributes = ['currency' => Currencies::BASE, 'vat_country' => CountryVat::HOME, 'without_vat' => false];
 
     protected $casts = [
+        'without_vat' => 'boolean',
         'total_amount' => 'decimal:2',
         'shipping_amount' => 'decimal:2',
         'payment_fee' => 'decimal:2',
@@ -609,6 +615,9 @@ class ShopOrder extends Model
      */
     public function vatByRate(): array
     {
+        if ($this->without_vat) {
+            return [];
+        }
         $lines = $this->pricedLines();
 
         return OrderTotals::vat($lines, OrderTotals::lineDiscounts($lines, (float) $this->discount_amount), (float) $this->shipping_amount + (float) $this->payment_fee);
@@ -696,6 +705,43 @@ class ShopOrder extends Model
             'ico'        => $hasSnapshot ? $this->customer_ico : $source?->ico,
             'dic'        => $hasSnapshot ? $this->customer_dic : $source?->dic,
         ];
+    }
+
+    /** @description Store the goods are picked up in (also a closed one). */
+    public function pickupWarehouse(): BelongsTo
+    {
+        return $this->belongsTo(ShopWarehouse::class, 'pickup_warehouse_id')->withTrashed();
+    }
+
+    /** @description Where to pick the goods up, with the opening hours of the store of the shop. */
+    public function pickupText(): ?string
+    {
+        return implode(' – ', array_filter([$this->pickup_point, $this->pickupWarehouse?->opening_hours])) ?: null;
+    }
+
+    /**
+     * @description Orders with something to do in some warehouses: goods wait there, a parcel left from there, or the buyer comes there.
+     * @param Builder $query Query.
+     * @param array<int, int|null> $places Warehouses, NULL = the main one.
+     * @return Builder
+     */
+    public function scopeInWarehouses(Builder $query, array $places): Builder
+    {
+        $others = array_values(array_filter($places));
+
+        return $query->where(function ($any) use ($places, $others): void {
+            $any->whereIn('shop_orders.pickup_warehouse_id', $others)
+                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('shop_order_item_sources as s')->join('shop_order_items as i', 'i.id', '=', 's.order_item_id')
+                    ->whereColumn('i.order_id', 'shop_orders.id')->whereIn('s.warehouse_id', $others))
+                ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('shop_shipments as p')->whereColumn('p.order_id', 'shop_orders.id')->whereIn('p.warehouse_id', $others));
+            if (in_array(null, $places, true)) {
+                // Pieces of the main warehouse are the ones no other place has or has sent.
+                $any->orWhere('shop_orders.pickup_warehouse_id', ShopWarehouse::main()->id)
+                    ->orWhereExists(fn ($q) => $q->selectRaw('1')->from('shop_order_items as i')->whereColumn('i.order_id', 'shop_orders.id')->whereRaw('i.quantity >
+                        COALESCE((SELECT SUM(s.pieces) FROM shop_order_item_sources s WHERE s.order_item_id = i.id), 0)
+                        + COALESCE((SELECT SUM(si.quantity) FROM shop_shipment_items si JOIN shop_shipments p ON p.id = si.shipment_id WHERE si.order_item_id = i.id AND p.warehouse_id IS NOT NULL), 0)'));
+            }
+        });
     }
 
     /**

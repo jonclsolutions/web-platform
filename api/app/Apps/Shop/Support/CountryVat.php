@@ -13,13 +13,17 @@
  *   rates are the ones valid in December 2026; the reduced ones differ by the kind of goods, so the
  *   administrator fills them in - an empty one means the standard rate (never too little VAT). Sales to
  *   companies with a VAT number of another country (reverse charge) are not handled.
- * @dependencies ShopSiteSetting (oss_enabled, vat_rates), DeliveryCountries
+ * @note A seller who is no VAT payer (`is_vat_payer`) charges none: every rate is 0 and the order remembers it (`without_vat`); the rates of the
+ *   goods stay stored for the day of the registration.
+ * @dependencies ShopSiteSetting (is_vat_payer, oss_enabled, vat_rates), DeliveryCountries
  */
 
 namespace App\Apps\Shop\Support;
 
+use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopSiteSetting;
+use Illuminate\Http\Request;
 
 /**
  * @description One instance = the VAT of one country, the settings are read once.
@@ -44,34 +48,52 @@ final class CountryVat
 
     /**
      * @param string $country Country whose VAT applies.
+     * @param bool $payer False = the seller is no VAT payer, nothing has any VAT.
      */
-    private function __construct(public readonly string $country)
+    private function __construct(public readonly string $country, public readonly bool $payer = true)
     {
         $this->rates = $country === self::HOME ? null : self::rates()[$country];
+    }
+
+    /**
+     * @description Whether the seller is a VAT payer, resolved once per request (a page of the catalogue has many prices).
+     * @param Request $request The request.
+     * @return bool
+     */
+    public static function isPayer(Request $request): bool
+    {
+        if (!$request->attributes->has('shop_vat_payer')) {
+            $request->attributes->set('shop_vat_payer', ShopSiteSetting::first()->is_vat_payer ?? true);
+        }
+
+        return $request->attributes->get('shop_vat_payer');
     }
 
     /**
      * @description VAT of a new sale.
      * @param string|null $country Country of the delivery (code or a legacy text).
      * @param ShopShippingMethod|null $shipping Chosen shipping method.
+     * @param bool|null $payer Whether the sale is one of a VAT payer, null = by the setting (an existing order keeps its own).
      * @return self
      */
-    public static function forDelivery(?string $country, ?ShopShippingMethod $shipping): self
+    public static function forDelivery(?string $country, ?ShopShippingMethod $shipping, ?bool $payer = null): self
     {
+        $settings = ShopSiteSetting::first();
+        $payer ??= $settings->is_vat_payer ?? true;
         $code = DeliveryCountries::code($country);
-        $abroad = isset(self::STANDARD[$code ?? '']) && $shipping?->shipping_type !== 'store' && ShopSiteSetting::first()?->oss_enabled;
+        $abroad = $payer && isset(self::STANDARD[$code ?? '']) && $shipping?->shipping_type !== 'store' && $settings?->oss_enabled;
 
-        return new self($abroad ? $code : self::HOME);
+        return new self($abroad ? $code : self::HOME, $payer);
     }
 
     /**
-     * @description VAT of the country an order was sold with - also when the settings changed since.
-     * @param string|null $country `vat_country` of the order.
+     * @description VAT an order was sold with - also when the settings changed since.
+     * @param ShopOrder $order The order.
      * @return self
      */
-    public static function ofOrder(?string $country): self
+    public static function ofOrder(ShopOrder $order): self
     {
-        return new self(isset(self::STANDARD[$country ?? '']) ? $country : self::HOME);
+        return new self(isset(self::STANDARD[$order->vat_country ?? '']) ? $order->vat_country : self::HOME, !$order->without_vat);
     }
 
     /**
@@ -81,6 +103,9 @@ final class CountryVat
      */
     public function rate(float $home): float
     {
+        if (!$this->payer) {
+            return 0.0;
+        }
         if ($this->rates === null) {
             return $home;
         }

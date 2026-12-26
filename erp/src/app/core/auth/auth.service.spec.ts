@@ -187,6 +187,20 @@ describe('AuthService', () => {
     });
 
     /**
+     * @description Pages switched off by the settings of an application come with the session.
+     * @input Session without the list; with shop: suppliers.
+     * @output Everything on; only the page of that application is off.
+     */
+    it('knows the pages switched off by the applications', () => {
+      logIn(session());
+      expect(service.isPageOn('shop', 'suppliers')).toBeTrue();
+      service.clearAuthData();
+      logIn(session({ switched_off_pages: { shop: ['suppliers'] } }));
+      expect([service.isPageOn('shop', 'suppliers'), service.isPageOn('shop', 'products'), service.isPageOn('web', 'suppliers')]).toEqual([false, true, true]);
+      service.clearAuthData();
+    });
+
+    /**
      * @description Fallbacks: user_login_id when id is missing, no role for an empty / missing
      *   list, an empty permission list when missing; getUserPermissions returns a copy.
      * @input user {user_login_id: 99}, user_roles [] and no user_permissions.

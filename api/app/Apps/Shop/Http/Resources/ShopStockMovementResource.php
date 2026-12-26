@@ -12,6 +12,7 @@
 
 namespace App\Apps\Shop\Http\Resources;
 
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Support\PurchasePrices;
 use App\Http\Resources\Concerns\WithAuthorship;
 use App\Support\Time\AppTime;
@@ -38,6 +39,7 @@ class ShopStockMovementResource extends JsonResource
             'product_name' => $this->product_name,
             'variant_name' => $this->variant_name,
             'sku'          => $this->sku,
+            'warehouse'    => ShopWarehouse::named($this->warehouse_id),
             'pieces'       => $this->pieces,
             'stock_after'  => $this->stock_after,
             'reason'       => $this->reason,

@@ -5,22 +5,24 @@
  * @author JS
  * @created 2026
  * @description Stock of everything that is sold: pieces for sale, set aside for orders and in the warehouse. A
- *   row opens the window of the item (last movements, correction, write-off); a receipt has its own window.
+ *   row opens the window of the item (last movements, correction, write-off); a receipt and a transfer between warehouses have their own window.
  * @note `?preset=low_stock` shows only the goods to be ordered.
  * @dependencies BaseDataComponent (list, filters), stock.config.ts, StockItemModalComponent, StockReceiptModalComponent,
  *   API shop/stock (permissions shop-stock-view / -update)
  */
 
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { combineLatest } from 'rxjs';
 import * as Core from '../../../../shared/imports/core-providers';
 import { SHARED_UI_BUILDERS } from '../../../../shared/imports/shared-ui-builders';
 import { BaseDataComponent } from '../../../../admin/components/base-data/base-data.component';
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { StockItemModalComponent } from './stock-item-modal/stock-item-modal.component';
-import { StockReceiptModalComponent } from './stock-receipt-modal/stock-receipt-modal.component';
+import { ReceiptMode, StockReceiptModalComponent } from './stock-receipt-modal/stock-receipt-modal.component';
 import { StockItem } from './stock.models';
 import * as Config from './stock.config';
+import { ShopWarehousesService } from '../shared/shop-warehouses.service';
 
 /**
  * @description Page `/admin/shop/stock`.
@@ -47,8 +49,8 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
   readonly exportRowMap = (row: StockItem) => this.mapListRow(row);
   /** Item whose window is open. */
   openedItem: StockItem | null = null;
-  /** The window of a receipt is open. */
-  showReceipt = false;
+  /** The window of a receipt or of a transfer between two places is open. */
+  receiptMode: ReceiptMode | null = null;
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -57,12 +59,13 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
     private router: Core.Router
   ) {
     super(dataHandler, cd, genericTableService);
-    this.i18n.translations$.pipe(takeUntilDestroyed()).subscribe(() => {
+    const warehouses = inject(ShopWarehousesService);
+    combineLatest([this.i18n.translations$, warehouses.places$]).pipe(takeUntilDestroyed()).subscribe(([, places]) => {
       this.tableCaption = this.t('table_header');
       this.columns = Config.createStockColumns(this.i18n);
-      this.filterColumns = Config.createStockFilterColumns(this.i18n);
+      this.filterColumns = warehouses.withFilter(Config.createStockFilterColumns(this.i18n));
       this.detailsColumns = Config.createStockDetailsColumns(this.i18n);
-      this.toolbarButtons = Config.createStockToolbarButtons(this.i18n, this.canUpdate);
+      this.toolbarButtons = Config.createStockToolbarButtons(this.i18n, this.canUpdate, places.length > 0);
       this.cd.markForCheck();
     });
   }
@@ -86,7 +89,10 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
   override handleToolbarAction(action: string): void {
     if (action === 'toggleFilters') this.toggleFilters();
     else if (action === 'exportActiveTable') this.exportActiveTable();
-    else if (action === 'openReceipt' && this.canUpdate) { this.showReceipt = true; this.cd.markForCheck(); }
+    else if ((action === 'openReceipt' || action === 'openTransfer') && this.canUpdate) {
+      this.receiptMode = action === 'openReceipt' ? 'receipt' : 'transfer';
+      this.cd.markForCheck();
+    }
   }
 
   override refreshData(): void { this.forceFullRefresh(this.filters); }
@@ -106,7 +112,7 @@ export class StockComponent extends BaseDataComponent<any> implements Core.OnIni
   /** @description Closes the windows; `changed` = a movement was saved, the list is loaded again. */
   closeWindows(changed: boolean): void {
     this.openedItem = null;
-    this.showReceipt = false;
+    this.receiptMode = null;
     if (changed) this.refreshData();
     this.cd.markForCheck();
   }

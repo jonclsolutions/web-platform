@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property int $product_id Product (may be deleted for good meanwhile).
  * @property int|null $variant_id Its variant, null = the product itself.
+ * @property int|null $warehouse_id Warehouse, NULL = the main one.
  * @property int $pieces Added (positive) or taken pieces.
  * @property int $stock_after Pieces for sale after the movement.
  * @property string $reason One of REASONS.
@@ -60,8 +61,11 @@ class ShopStockMovement extends Model
     public const REMOVED = 'removed';
     public const RESTORED = 'restored';
 
+    /** @description Pieces moved between two warehouses. */
+    public const TRANSFER = 'transfer';
+
     /** @description All reasons. */
-    public const REASONS = [self::OPENING, self::RECEIPT, self::CORRECTION, self::DAMAGE, self::LOSS, self::ORDER, self::RELEASE, self::RETURN, self::SPLIT, self::INVENTORY, self::REMOVED, self::RESTORED];
+    public const REASONS = [self::OPENING, self::RECEIPT, self::CORRECTION, self::DAMAGE, self::LOSS, self::ORDER, self::RELEASE, self::RETURN, self::SPLIT, self::INVENTORY, self::REMOVED, self::RESTORED, self::TRANSFER];
 
     /** @description Reasons an administrator may enter by hand. */
     public const MANUAL = [self::RECEIPT, self::CORRECTION, self::DAMAGE, self::LOSS];
@@ -70,7 +74,7 @@ class ShopStockMovement extends Model
     protected $table = 'shop_stock_movements';
 
     /** @var array<int, string> */
-    protected $fillable = ['product_id', 'variant_id', 'product_name', 'variant_name', 'sku', 'pieces', 'stock_after', 'reason', 'order_id', 'unit_cost', 'document', 'note'];
+    protected $fillable = ['warehouse_id', 'product_id', 'variant_id', 'product_name', 'variant_name', 'sku', 'pieces', 'stock_after', 'reason', 'order_id', 'unit_cost', 'document', 'note'];
 
     /** @var array<string, string> */
     protected $casts = ['pieces' => 'integer', 'stock_after' => 'integer', 'unit_cost' => 'float', 'created_at' => 'datetime', 'updated_at' => 'datetime'];

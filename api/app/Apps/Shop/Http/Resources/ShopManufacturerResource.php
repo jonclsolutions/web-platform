@@ -46,6 +46,8 @@ class ShopManufacturerResource extends JsonResource
             // The form sends it back, a change made meanwhile is not overwritten (RefusesStaleEdit).
             'edit_version' => $this->resource->editVersion(),
             'outside_eu'     => (bool) $this->outside_eu,
+            // The shop itself, its data come from the company profile.
+            'is_own'         => (bool) $this->is_own,
             'notes'          => $this->notes,
             'products_count' => $this->whenCounted('products'),
             'created_at'     => AppTime::api($this->created_at),

@@ -16,6 +16,8 @@
  *   (checkout), `auth:sanctum`, `permission`; named rate limiter `public-form`.
  */
 
+use App\Apps\Shop\Http\Controllers\ShopWarehouseController;
+use App\Apps\Shop\Http\Middleware\LimitToWarehouses;
 use App\Http\Controllers\Api\Legal\PageTitleController;
 use App\Apps\Shop\Http\Controllers\ShopAttributeController;
 use App\Apps\Shop\Http\Controllers\ShopDashboardController;
@@ -143,6 +145,11 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
                 ->middleware('permission:shop-sales-settings-view');
             Route::put('/sales', [ShopSiteSettingController::class, 'updateSales'])
                 ->middleware('permission:shop-sales-settings-update');
+            // Kind of the e-shop (E-shop → Kind of the e-shop): parts it uses, VAT payer or not.
+            Route::get('/kind', [ShopSiteSettingController::class, 'showKind'])
+                ->middleware('permission:shop-sales-settings-view');
+            Route::put('/kind', [ShopSiteSettingController::class, 'updateKind'])
+                ->middleware('permission:shop-sales-settings-update');
             // Shown currencies for the price fields of the forms.
             Route::get('/currencies', [ShopSiteSettingController::class, 'currencies'])
                 ->middleware('permission:view-eshop');
@@ -171,7 +178,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Orders at the suppliers (E-shop → Purchase orders); goods go to the stock with the permission for the stock.
-        Route::prefix('purchase-orders')->group(function () {
+        Route::prefix('purchase-orders')->middleware(['app.page:shop,purchase-orders', LimitToWarehouses::class . ':purchase'])->group(function () {
             Route::get('/', [ShopPurchaseOrderController::class, 'index'])->middleware('permission:shop-purchases-view');
             Route::get('/suppliers', [ShopPurchaseOrderController::class, 'suppliers'])->middleware('permission:shop-purchases-update');
             Route::get('/goods', [ShopPurchaseOrderController::class, 'goods'])->middleware('permission:shop-purchases-update');
@@ -184,7 +191,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Stock-taking (E-shop → Stock-taking).
-        Route::prefix('stocktakes')->group(function () {
+        Route::prefix('stocktakes')->middleware(['app.page:shop,stocktakes', LimitToWarehouses::class . ':stocktake'])->group(function () {
             Route::get('/', [ShopStocktakeController::class, 'index'])->middleware('permission:shop-stock-view');
             Route::post('/', [ShopStocktakeController::class, 'store'])->middleware('permission:shop-stock-update');
             Route::get('/{id}', [ShopStocktakeController::class, 'show'])->whereNumber('id')->middleware('permission:shop-stock-view');
@@ -194,11 +201,24 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Stock (E-shop → Stock, Stock movements): overview, book of movements, receipts and corrections.
-        Route::prefix('stock')->group(function () {
+        Route::prefix('stock')->middleware('app.page:shop,stock')->group(function () {
             Route::get('/', [ShopStockController::class, 'index'])->middleware('permission:shop-stock-view');
             Route::get('/item', [ShopStockController::class, 'item'])->middleware('permission:shop-stock-view');
             Route::get('/movements', [ShopStockController::class, 'movements'])->middleware('permission:shop-stock-view');
             Route::post('/movements', [ShopStockController::class, 'store'])->middleware('permission:shop-stock-update');
+            Route::post('/transfers', [ShopStockController::class, 'transfer'])->middleware(['app.page:shop,warehouses', 'permission:shop-stock-update']);
+        });
+
+        // Warehouses and stores (E-shop → Warehouses and stores).
+        Route::prefix('warehouses')->middleware('app.page:shop,warehouses')->group(function () {
+            Route::delete('/force-delete-all', [ShopWarehouseController::class, 'forceDeleteAllTrashed'])->middleware('permission:shop-warehouses-update');
+            Route::get('/', [ShopWarehouseController::class, 'index'])->middleware('permission:shop-stock-view|shop-orders-view|shop-purchases-view');
+            Route::get('/users', [ShopWarehouseController::class, 'users'])->middleware('permission:shop-warehouses-update');
+            Route::post('/', [ShopWarehouseController::class, 'store'])->middleware('permission:shop-warehouses-update');
+            Route::get('/{id}', [ShopWarehouseController::class, 'show'])->whereNumber('id')->middleware('permission:shop-stock-view');
+            Route::match(['put', 'patch'], '/{id}', [ShopWarehouseController::class, 'update'])->whereNumber('id')->middleware('permission:shop-warehouses-update');
+            Route::delete('/{id}', [ShopWarehouseController::class, 'destroy'])->whereNumber('id')->middleware('permission:shop-warehouses-update');
+            Route::post('/{id}/restore', [ShopWarehouseController::class, 'restore'])->whereNumber('id')->middleware('permission:shop-warehouses-update');
         });
 
         // Products
@@ -265,7 +285,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
             ->middleware(['permission:shop-orders-view', 'throttle:60,1,shop-dashboard-orders']);
 
         // Orders
-        Route::prefix('orders')->group(function () {
+        Route::prefix('orders')->middleware(LimitToWarehouses::class . ':order')->group(function () {
             // No bulk delete for this resource yet.
             // Price of the edited order for the form (nothing is stored).
             Route::post('/quote',              [ShopOrderController::class, 'quote'])
@@ -288,6 +308,9 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
                 ->middleware('permission:shop-orders-delete');
             Route::post('/{id}/advance',       [ShopOrderController::class, 'advance'])
                 ->middleware('permission:shop-orders-update');
+            // Goods sent from another warehouse than the proposed one.
+            Route::post('/{id}/sources',       [ShopOrderController::class, 'changeSource'])->whereNumber('id')
+                ->middleware(['app.page:shop,warehouses', 'permission:shop-orders-update']);
             // Parcels of an order sent in more parts.
             Route::put('/{id}/shipments/{shipment}', [ShopOrderController::class, 'updateShipment'])->whereNumber(['id', 'shipment'])
                 ->middleware('permission:shop-orders-update');
@@ -306,14 +329,14 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         Route::post('orders',       [ShopOrderController::class, 'store'])
             ->middleware('permission:shop-orders-create');
         Route::put('orders/{id}',   [ShopOrderController::class, 'update'])
-            ->middleware('permission:shop-orders-update');
+            ->middleware(['permission:shop-orders-update', LimitToWarehouses::class . ':order']);
         Route::patch('orders/{id}', [ShopOrderController::class, 'update'])
-            ->middleware('permission:shop-orders-update');
+            ->middleware(['permission:shop-orders-update', LimitToWarehouses::class . ':order']);
         Route::delete('orders/{id}', [ShopOrderController::class, 'destroy'])
-            ->middleware('permission:shop-orders-delete');
+            ->middleware(['permission:shop-orders-delete', LimitToWarehouses::class . ':order']);
 
         // Manufacturers - part of the data of the products, so the permissions of the products
-        Route::prefix('manufacturers')->group(function () {
+        Route::prefix('manufacturers')->middleware('app.page:shop,manufacturers')->group(function () {
             Route::delete('/force-delete-all', [ShopManufacturerController::class, 'forceDeleteAllTrashed'])
                 ->middleware('permission:shop-products-delete');
             Route::get('/', [ShopManufacturerController::class, 'index'])
@@ -331,7 +354,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Attributes of the variants - part of the data of the products, so the permissions of the products
-        Route::prefix('attributes')->group(function () {
+        Route::prefix('attributes')->middleware('app.page:shop,attributes')->group(function () {
             Route::get('/', [ShopAttributeController::class, 'index'])
                 ->middleware('permission:shop-products-view');
             Route::post('/', [ShopAttributeController::class, 'store'])
@@ -345,7 +368,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Suppliers
-        Route::prefix('suppliers')->group(function () {
+        Route::prefix('suppliers')->middleware('app.page:shop,suppliers')->group(function () {
             Route::post('/bulk-delete', [ShopSupplierController::class, 'bulkDestroy'])
                 ->middleware('permission:shop-suppliers-delete');
             Route::get('/import/template', [ShopSupplierController::class, 'importTemplate'])
@@ -362,15 +385,15 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
                 ->middleware('permission:shop-suppliers-delete');
         });
         Route::get('suppliers',        [ShopSupplierController::class, 'index'])
-            ->middleware('permission:shop-suppliers-view');
+            ->middleware(['permission:shop-suppliers-view', 'app.page:shop,suppliers']);
         Route::post('suppliers',       [ShopSupplierController::class, 'store'])
-            ->middleware('permission:shop-suppliers-create');
+            ->middleware(['permission:shop-suppliers-create', 'app.page:shop,suppliers']);
         Route::put('suppliers/{id}',   [ShopSupplierController::class, 'update'])
-            ->middleware('permission:shop-suppliers-update');
+            ->middleware(['permission:shop-suppliers-update', 'app.page:shop,suppliers']);
         Route::patch('suppliers/{id}', [ShopSupplierController::class, 'update'])
-            ->middleware('permission:shop-suppliers-update');
+            ->middleware(['permission:shop-suppliers-update', 'app.page:shop,suppliers']);
         Route::delete('suppliers/{id}', [ShopSupplierController::class, 'destroy'])
-            ->middleware('permission:shop-suppliers-delete');
+            ->middleware(['permission:shop-suppliers-delete', 'app.page:shop,suppliers']);
 
         // Shop Logs
         Route::prefix('logs')->group(function () {
@@ -381,7 +404,7 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
         });
 
         // Coupons
-        Route::prefix('coupons')->group(function () {
+        Route::prefix('coupons')->middleware('app.page:shop,coupons')->group(function () {
             // No bulk delete / import for this resource yet.
             Route::get('/{id}',                [ShopCouponController::class, 'show'])
                 ->middleware('permission:shop-coupons-view');
@@ -391,15 +414,15 @@ Route::middleware(['auth:sanctum', 'throttle:300,1', 'shop.permanent'])->group(f
                 ->middleware('permission:shop-coupons-delete');
         });
         Route::get('coupons',        [ShopCouponController::class, 'index'])
-            ->middleware('permission:shop-coupons-view');
+            ->middleware(['permission:shop-coupons-view', 'app.page:shop,coupons']);
         Route::post('coupons',       [ShopCouponController::class, 'store'])
-            ->middleware('permission:shop-coupons-create');
+            ->middleware(['permission:shop-coupons-create', 'app.page:shop,coupons']);
         Route::put('coupons/{id}',   [ShopCouponController::class, 'update'])
-            ->middleware('permission:shop-coupons-update');
+            ->middleware(['permission:shop-coupons-update', 'app.page:shop,coupons']);
         Route::patch('coupons/{id}', [ShopCouponController::class, 'update'])
-            ->middleware('permission:shop-coupons-update');
+            ->middleware(['permission:shop-coupons-update', 'app.page:shop,coupons']);
         Route::delete('coupons/{id}', [ShopCouponController::class, 'destroy'])
-            ->middleware('permission:shop-coupons-delete');
+            ->middleware(['permission:shop-coupons-delete', 'app.page:shop,coupons']);
 
         // Categories
         Route::prefix('categories')->group(function () {

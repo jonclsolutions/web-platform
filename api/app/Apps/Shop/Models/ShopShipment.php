@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @property int $id
  * @property int $order_id Order.
+ * @property int|null $warehouse_id Warehouse it left from, NULL = the main one.
  * @property string|null $tracking_number Number of the parcel at the carrier.
  * @property \Illuminate\Support\Carbon $created_at When it was sent.
  */
@@ -31,7 +32,7 @@ class ShopShipment extends Model
     protected $table = 'shop_shipments';
 
     /** @var array<int, string> */
-    protected $fillable = ['order_id', 'tracking_number'];
+    protected $fillable = ['order_id', 'warehouse_id', 'tracking_number'];
 
     /** @description The order. */
     public function order(): BelongsTo

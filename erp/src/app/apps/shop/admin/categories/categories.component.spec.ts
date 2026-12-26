@@ -312,10 +312,10 @@ describe('CategoriesComponent', () => {
       dh().put.and.returnValue(of({}));
       dh().post.and.returnValue(of({}));
       dh().deleteWithMeta = jasmine.createSpy('deleteWithMeta').and.returnValue(of({}));
-      const choose = (file: File) => component.onImageChosen({ target: { files: [file], value: 'x' } } as unknown as Event);
+      const choose = (file: File) => { component.onImageChosen({ target: { files: [file], value: 'x' } } as unknown as Event); tick(); };
       component.startEdit(node(3)!);
       choose(new File(['x'], 'a.txt', { type: 'text/plain' }));
-      expect(ctx.alert.open).toHaveBeenCalledWith('shop-categories.form_title', 'shop-categories.image_invalid', 'warning');
+      expect(ctx.alert.open).toHaveBeenCalledWith('shop-image.type_title', 'shop-image.type_message', 'warning');
       expect(component.shownImage).toBeNull();
       choose(new File(['x'], 'a.png', { type: 'image/png' }));
       expect(component.shownImage).toMatch(/^blob:/);

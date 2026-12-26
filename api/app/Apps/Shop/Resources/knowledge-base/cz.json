@@ -46,6 +46,11 @@
                   "active": true
                 },
                 {
+                  "label": "Typ e-shopu",
+                  "text": "[Typ e-shopu](kb:shop-kind): prodáváte vlastní výrobky, nebo zboží nakupujete? Jste plátce DPH? Co nepotřebujete, vypněte, zmizí to z menu i z manuálu.",
+                  "active": false
+                },
+                {
                   "label": "Údaje firmy",
                   "text": "[Firemní profil](kb:settings): název, adresa, IČO, DIČ, kontakt a logo. Berou se z něj patička, e-maily, QR platba i právní dokumenty.",
                   "active": false
@@ -233,6 +238,10 @@
                   "text": "Cena, kterou zákazník zaplatí. V e-shopu zadáváte vždy ji, cenu bez DPH systém dopočítá."
                 },
                 {
+                  "title": "Plátce DPH",
+                  "text": "Kdo je registrovaný k DPH a odvádí ji státu. Neplátce prodává bez DPH. Volí se v [Typu e-shopu](kb:shop-kind#vat)."
+                },
+                {
                   "title": "Měrná cena",
                   "text": "Cena přepočtená na jednotku, například za 100 ml, aby šly porovnat různě velké obaly."
                 },
@@ -287,6 +296,161 @@
                 {
                   "title": "Koš",
                   "text": "Smazané záznamy, které jde obnovit. Úplně zmizí až trvalým smazáním."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shop-kind": {
+      "navLabel": "Typ e-shopu",
+      "header": "Typ e-shopu - jednotlivec, obchod, plátce DPH",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Stejný e-shop slouží jednomu člověku, který prodává, co si sám vyrobí, i obchodu s dodavateli a skladem. Na téhle stránce zapnete jen to, co potřebujete. Zbytek zmizí z menu, z formulářů i z tohoto manuálu, takže vás nebude plést."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Nic se tím nemaže. Když vypnutou část později zapnete, najdete v ní všechno, co tam bylo."
+            }
+          ]
+        },
+        {
+          "heading": "01. Kdo prodává",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Nejrychlejší je vybrat jednu z připravených možností a uložit."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Jednotlivec s vlastními výrobky",
+                  "text": "Zůstanou produkty, varianty, objednávky, doprava, platby a texty. Výrobcem všeho zboží je vaše firma, počet kusů zapisujete u produktu."
+                },
+                {
+                  "title": "Obchod, který zboží nakupuje",
+                  "text": "Zapnuté jsou i výrobci, dodavatelé a objednávky u nich, skladová evidence s inventurami a slevové kupony."
+                },
+                {
+                  "title": "Firma s více sklady nebo prodejnami",
+                  "text": "Vše z obchodu a k tomu víc skladů, kamenné prodejny a přesuny zboží mezi nimi."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Vlastní kombinace.",
+              "content": "Každou část jde zapnout i zvlášť. Vyrábíte-li sami a chcete slevové kódy, vyberte jednotlivce a zaškrtněte Slevové kupony."
+            }
+          ]
+        },
+        {
+          "key": "parts",
+          "heading": "02. Co se stane, když část vypnete",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Varianty",
+                  "text": "U produktu zmizí záložka Varianty a z menu Vlastnosti variant. Každé zboží je jen v jednom provedení."
+                },
+                {
+                  "title": "Dodavatelé a nákupy",
+                  "text": "Zmizí Dodavatelé a Objednávky u dodavatelů a u produktu výběr dodavatele a jeho kód."
+                },
+                {
+                  "title": "Skladová evidence",
+                  "text": "Zmizí Stav skladu, Pohyby skladu a Inventury. Kusy zapisujete u produktu a prodej je dál odečítá sám."
+                },
+                {
+                  "title": "Cizí výrobci",
+                  "text": "U produktu se výrobce nevybírá. Zákazníkovi se ukáže název, adresa a e-mail z [Firemního profilu](kb:settings). Změníte-li údaje tam, změní se i u zboží."
+                },
+                {
+                  "title": "Slevové kupony",
+                  "text": "V pokladně není pole pro slevový kód a dříve rozeslané kódy neplatí."
+                },
+                {
+                  "title": "Víc skladů a prodejen",
+                  "text": "Zmizí Sklady a prodejny a formuláře se neptají, kde zboží leží. Potřebuje skladovou evidenci, vypne se tedy i s ní. Zapnutá je až po vaší volbě."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Část, kterou něco používá, vypnout nejde. U přepínače vidíte proč: například počet produktů s variantami, otevřených objednávek u dodavatelů nebo rozpracovaných inventur. Vyřiďte je a zkuste to znovu."
+            }
+          ]
+        },
+        {
+          "key": "vat",
+          "heading": "03. Plátce a neplátce DPH",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Jsem plátce DPH",
+                  "text": "Ceny zadáváte s DPH, u zboží je sazba. Zákazník vidí i cenu bez DPH a rozpis daně v pokladně, v objednávce a v e-mailu."
+                },
+                {
+                  "title": "Nejsem plátce DPH",
+                  "text": "Ceny jsou konečné. Sazba, cena bez DPH ani rozpis se nikde neukazují a u součtu není napsáno „s DPH“."
+                }
+              ]
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Změna platí pro nové objednávky. Dřívější zůstanou tak, jak byly prodané, i když je později upravíte.",
+                "Sazby u zboží se nemažou. Až se stanete plátcem, zkontrolujte je a zkontrolujte i ceny, protože DPH bude uvnitř nich.",
+                "Neplátce nemůže účtovat DPH jiné země (režim OSS), volba v [Nastavení prodeje](kb:shop-sales-settings) se proto skryje."
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Hlídejte si obrat celého podnikání, ne jen e-shopu. V Česku se po překročení 2 000 000 Kč za kalendářní rok stanete plátcem od 1. ledna dalšího roku, po překročení 2 536 500 Kč hned následující den (stav prosinec 2026). E-shop to za vás nesleduje, poraďte se s účetní."
+            }
+          ]
+        },
+        {
+          "heading": "04. Co musí být vyplněné",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Jméno nebo název, sídlo, IČO a kontakt vidí zákazník v patičce, v e-mailech a v právních dokumentech. I jednotlivec podnikající na IČO je vyplňuje ve [Firemním profilu](kb:settings), a to včetně údaje o zápisu v živnostenském rejstříku."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Bez jména, adresy a e-mailu nejde vypnout Cizí výrobce. Zákazník by u zboží neviděl, kdo ho vyrobil, a to vyžaduje nařízení EU o obecné bezpečnosti výrobků."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-sales-settings-view"
+                },
+                {
+                  "title": "Změna",
+                  "text": "shop-sales-settings-update"
                 }
               ]
             }
@@ -701,6 +865,11 @@
               "type": "alert",
               "variant": "info",
               "content": "Zákazník nakupuje bez registrace. Nemá účet ani heslo, ke své objednávce se vrací odkazem z e-mailu."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "S více prodejnami vidí zákazník u zboží i v pokladně, kde ho máte, a vybere si, kam si pro objednávku přijde: [Osobní odběr na prodejně](kb:shop-warehouses#pickup)."
             }
           ]
         },
@@ -1439,7 +1608,7 @@
                 },
                 {
                   "label": "Obrázky varianty",
-                  "text": "Vlastní obrázky, které se ukážou po výběru varianty. Platí pro ně stejná pravidla jako pro obrázky produktu (JPG, PNG nebo WebP do 5 MB).",
+                  "text": "Vlastní obrázky, které se ukážou po výběru varianty. Platí pro ně stejná pravidla jako pro obrázky produktu (JPG, PNG nebo WebP do 5 MB, větší nabídne zmenšit).",
                   "active": false
                 }
               ]
@@ -1463,7 +1632,7 @@
               "ordered": true,
               "items": [
                 "Obrázky mají vlastní záložku ve formuláři produktu, nejvýš 10. Obrázky variant se do počtu nepočítají.",
-                "Přidat obrázek produktu přidá řádek: vyberte Soubor (JPG, PNG nebo WebP do 5 MB). Systém ho uloží jako WebP do 1600 px a odstraní z něj údaje o místě a telefonu, takže se nezveřejní, kde fotka vznikla. Pak vyplňte Alt text (popis obrázku pro nevidomé a vyhledávače) a Pořadí.",
+                "Přidat obrázek produktu přidá řádek: vyberte Soubor (JPG, PNG nebo WebP do 5 MB). U většího souboru, nejvýš 50 MB, se objeví dotaz, jestli ho zmenšit: Zmenšit a použít vloží menší kopii, Nepoužít nechá vše, jak bylo. Soubor ve vašem počítači se nezmění. Systém ho uloží jako WebP do 1600 px a odstraní z něj údaje o místě a telefonu, takže se nezveřejní, kde fotka vznikla. Pak vyplňte Alt text (popis obrázku pro nevidomé a vyhledávače) a Pořadí.",
                 "Označte primární obrázek - je to hlavní náhled produktu v katalogu.",
                 "Uložit uloží změny - alt text, pořadí a primární obrázek i bez nového nahrání souboru. Obrázek smažete ikonou koše."
               ]
@@ -1583,7 +1752,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Neaktivní kategorie a podkategorie neaktivní kategorie se v e-shopu nezobrazí. S nimi zmizí i zboží, které nemá jinou aktivní kategorii, a nejde koupit - před vypnutím systém řekne kolik. Název smí být na jedné úrovni jen jednou. Popis zákazník uvidí nad zbožím vybrané kategorie. Obrázek se ukáže na dlaždici kategorie nad zbožím; dlaždice se objeví, jakmile má obrázek aspoň jedna kategorie dané úrovně. Systém ho zmenší a odstraní z něj údaje o místě a telefonu. Adresa se objeví v odkazu na kategorii; nevyplněnou systém vytvoří z názvu."
+              "content": "Neaktivní kategorie a podkategorie neaktivní kategorie se v e-shopu nezobrazí. S nimi zmizí i zboží, které nemá jinou aktivní kategorii, a nejde koupit - před vypnutím systém řekne kolik. Název smí být na jedné úrovni jen jednou. Popis zákazník uvidí nad zbožím vybrané kategorie. Obrázek se ukáže na dlaždici kategorie nad zbožím; dlaždice se objeví, jakmile má obrázek aspoň jedna kategorie dané úrovně. Systém ho zmenší a odstraní z něj údaje o místě a telefonu. U souboru nad 5 MB se nejdřív zeptá, jestli ho má zmenšit. Adresa se objeví v odkazu na kategorii; nevyplněnou systém vytvoří z názvu."
             },
             {
               "type": "text",
@@ -1787,6 +1956,10 @@
                 {
                   "title": "Online platba",
                   "text": "Jen u platby kartou: Čeká na zaplacení, Ověřuje banka, Zaplaceno, Nedokončeno nebo Nezdařilo se, odkaz Otevřít ve Stripe, vrácené peníze a u zkušebních klíčů poznámka, že nejde o skutečné peníze. Platbu je nutné vyřešit znamená, že objednávka už byla zrušená nebo zaplacená, nesedí částka, nebo zákazník platbu reklamuje u banky; text pod tím řekne, co udělat."
+                },
+                {
+                  "title": "Odkud se zboží vezme",
+                  "text": "Jen u e-shopu s více sklady: co v kterém skladu čeká. Tlačítkem Změnit sklad vezmete zboží odjinud."
                 },
                 {
                   "title": "Zásilky",
@@ -1997,6 +2170,15 @@
               "type": "alert",
               "variant": "info",
               "content": "Objednávce odeslané po částech běží 14 dnů na odstoupení od smlouvy až od převzetí posledního kusu (§ 1829 odst. 2 občanského zákoníku). Doručeno proto nastavte, až zákazník převezme poslední zásilku."
+            },
+            {
+              "type": "text",
+              "content": "Čeká-li zboží ve více skladech, okno Odesláno se zeptá, odkud odchází. Vyberete-li jeden sklad, odejde jen jeho zboží a zbytek dál čeká. Volba Ze všech skladů najednou zapíše za každý sklad vlastní zásilku. Vychystávací seznam je v takovém e-shopu rozdělený podle skladů."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Při přijetí vratky můžete vybrat, kam zboží přišlo. Bez výběru se vrátí tam, odkud bylo odeslané. Víc v kapitole [Sklady a prodejny](kb:shop-warehouses)."
             }
           ]
         },
@@ -2528,6 +2710,208 @@
         }
       ]
     },
+    "shop-warehouses": {
+      "navLabel": "Sklady a prodejny",
+      "header": "Sklady a prodejny",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Máte-li zboží na víc místech, například ve skladu a na prodejně, založte si je tady. U každého kusu pak vidíte, kde leží, a e-shop sám pozná, odkud objednávku poslat."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Hlavní sklad existuje vždy a všechno zboží v něm na začátku je. Zákazník v e-shopu vidí součet ze všech míst."
+            }
+          ]
+        },
+        {
+          "key": "edit",
+          "heading": "01. Přidání skladu nebo prodejny",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Klikněte na Přidat a vyplňte název.",
+                "Zvolte druh. Prodejna je místo, kam chodí zákazníci, a má navíc otevírací dobu, telefon a osobní odběr.",
+                "Vyplňte adresu. U osobního odběru je povinná, zákazník musí vědět, kam má přijít.",
+                "Pořadím určíte, odkud se zboží bere jako první. Nižší číslo má přednost."
+              ]
+            }
+          ]
+        },
+        {
+          "key": "move",
+          "heading": "02. Přesun zboží",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Přidaný sklad je prázdný. Zboží do něj dostanete dvěma způsoby:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Přesunem",
+                  "text": "Na stránce [Stav skladu](kb:shop-stock) zvolte Přesunout zboží, vyberte odkud a kam a načtěte zboží čtečkou nebo ho vyhledejte. Počet kusů k prodeji se nezmění."
+                },
+                {
+                  "title": "Příjmem",
+                  "text": "Přišlo-li zboží od dodavatele rovnou tam, zvolte Přijmout zboží a místo, kam přišlo."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Přesunout jde jen zboží k prodeji. Kusy, které už patří k objednávkám, čekají tam, odkud se mají poslat."
+            }
+          ]
+        },
+        {
+          "heading": "03. Odkud se bere objednávka",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "E-shop hledá první místo (podle pořadí), které má celou objednávku.",
+                "Když žádné takové není, vezme zboží z místa, které jí má nejvíc, a zbytek z dalších. Každé místo pak posílá vlastní zásilku.",
+                "Chcete-li to jinak, klikněte v detailu objednávky na Změnit sklad a vyberte, odkud a kolik kusů se má vzít.",
+                "Zrušené objednávce se kusy vrátí tam, odkud byly."
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Kde to vidím.",
+              "content": "V detailu objednávky je u zboží, ve kterém skladu čeká. Na stránce Stav skladu si filtrem vyberete jedno místo."
+            }
+          ]
+        },
+        {
+          "key": "pickup",
+          "heading": "04. Osobní odběr na prodejně",
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Prodejna se zapnutým osobním odběrem se nabídne zákazníkovi."
+            },
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Zapněte dopravu typu Osobní odběr ve [Způsobech dopravy](kb:shop-shipping-methods).",
+                "U prodejny nastavte Osobní odběr na Ano a vyplňte adresu a otevírací dobu. Zákazník je uvidí v pokladně, v e-mailu i na stránce objednávky.",
+                "Máte-li takových prodejen víc, zákazník si v pokladně vybere. S jedinou se neptáme na nic."
+              ]
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Co zákazník vidí",
+                  "text": "U zboží i v pokladně je u každé prodejny napsáno, jestli tam zboží je, nebo ho na prodejnu dovezete. Počet kusů neukazujeme."
+                },
+                {
+                  "title": "Odkud se zboží vezme",
+                  "text": "Nejdřív z vybrané prodejny. Co tam není, vezme se z jiných skladů a vy to na prodejnu převezete."
+                },
+                {
+                  "title": "Až tam zboží je",
+                  "text": "Zvolte u objednávky krok Připraveno k vyzvednutí. Tím potvrdíte, že je všechno na prodejně, a zákazník dostane e-mail, necháte-li ho zaškrtnutý."
+                }
+              ]
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Platbu při převzetí berete ve vlastní pokladně. E-shop tržbu na prodejně neeviduje ani netiskne účtenku."
+            }
+          ]
+        },
+        {
+          "key": "staff",
+          "heading": "05. Zaměstnanci jen u svého skladu",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "U každého skladu a prodejny můžete v poli Kdo tu pracuje vybrat účty. Takový člověk pak vidí jen to, co se týká jeho míst:"
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "zboží, pohyby a inventury svých skladů,",
+                "objednávky, pro které u něj čeká zboží, které od něj odešly, nebo si je u něj zákazník vyzvedne,",
+                "objednávky u dodavatelů, které mají přijít k němu."
+              ]
+            },
+            {
+              "type": "text",
+              "content": "Odesílá jen zboží ze svého skladu. Přesunout ho může i do cizího. Kdo není vybraný nikde, vidí všechno, a stejně tak správce systému (sysadmin)."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Omezení platí pro sklad, objednávky, inventury a objednávky u dodavatelů. Zákazníky, reklamace nebo přehledy tržeb skryjete odebráním oprávnění v [Rolích a oprávněních](kb:edit-roles)."
+            }
+          ]
+        },
+        {
+          "heading": "06. Inventury a nákupy",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "[Inventura](kb:shop-stocktakes) se dělá zvlášť pro každé místo. V dalších skladech počítáte jen zboží, které v nich má být; ostatní přidáte zaškrtnutím.",
+                "U [objednávky u dodavatele](kb:shop-purchase-orders) zvolíte, kam má zboží přijít. Adresa místa je i na vytištěné objednávce a po přijetí se kusy připíšou tam.",
+                "V [Pohybech skladu](kb:shop-stock-movements) je u každého řádku místo."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. Zrušení skladu",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Zrušit jde jen prázdný sklad, ze kterého nečeká žádná objednávka, nemíří do něj zboží od dodavatele a neprobíhá v něm inventura. Zboží nejdřív přesuňte. Zrušený sklad najdete v koši; je-li zapsaný v pohybech nebo dokladech, zůstane tam natrvalo."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Hlavní sklad zrušit nejde, můžete ho jen přejmenovat."
+            }
+          ]
+        },
+        {
+          "heading": "08. Kdo smí co",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Zobrazení",
+                  "text": "shop-stock-view"
+                },
+                {
+                  "title": "Přidání, úprava a zrušení",
+                  "text": "shop-warehouses-update"
+                },
+                {
+                  "title": "Přesun a příjem zboží",
+                  "text": "shop-stock-update"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "shop-stock": {
       "navLabel": "Stav skladu",
       "header": "Stav skladu",
@@ -2537,6 +2921,11 @@
             {
               "type": "lead",
               "content": "Tady vidíte, kolik kusů čeho máte: každý produkt bez variant a každá varianta je jeden řádek. Přijímáte tu zboží od dodavatele, opravujete počty a odepisujete poškozené nebo chybějící kusy."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Máte-li víc skladů, vyberte si ve filtru jeden z nich. V okně zboží je rozpis, kolik ho kde leží, a oprava nebo odpis se zapíše tam, kde určíte. Kusy mezi sklady převedete akcí [Přesunout zboží](kb:shop-warehouses#move)."
             }
           ]
         },
@@ -2701,6 +3090,10 @@
                 {
                   "title": "Smazaná a Obnovená varianta",
                   "text": "Smazáním varianty se její kusy odečtou, obnovením se vrátí."
+                },
+                {
+                  "title": "Přesun",
+                  "text": "Kusy převedené z jednoho skladu do druhého. Jsou to dva řádky, minus a plus; počet k prodeji se nemění."
                 }
               ]
             }
@@ -3091,7 +3484,7 @@
                 },
                 {
                   "title": "Typ dopravy",
-                  "text": "Doručení na adresu, Výdejní místo nebo Osobní odběr. U osobního odběru pokladna nechce adresu zákazníka."
+                  "text": "Doručení na adresu, Výdejní místo nebo Osobní odběr. U osobního odběru pokladna nechce adresu zákazníka. Máte-li víc prodejen, zákazník si jednu vybere, nastavíte je ve [Skladech a prodejnách](kb:shop-warehouses#pickup)."
                 },
                 {
                   "title": "Země doručení",
@@ -3423,6 +3816,11 @@
               "type": "alert",
               "variant": "warning",
               "content": "Prodej firmě s DIČ z jiné země EU (bez DPH, daň odvede odběratel) e-shop neumí - DPH účtuje jako spotřebiteli. Takovou objednávku řešte s účetním. Sazby v jednotlivých zemích se mění, jednou ročně je zkontrolujte."
+            },
+            {
+              "type": "alert",
+              "variant": "info",
+              "content": "Neplátci DPH se volba OSS neukazuje, prodává bez DPH do všech zemí. Limit 10 000 EUR se ale týká i jeho: nad ním se prodej spotřebitelům daní v jejich zemi. Dřív, než se k němu přiblížíte, se poraďte s účetní."
             }
           ]
         },
@@ -3459,7 +3857,7 @@
             {
               "type": "alert",
               "variant": "info",
-              "content": "Když zboží vyrábíte sami, založte jako výrobce svou firmu."
+              "content": "Vyrábíte-li všechno sami, vypněte Cizí výrobce v [Typu e-shopu](kb:shop-kind#parts). U zboží se pak ukáže vaše firma z [Firemního profilu](kb:settings) a tuhle stránku nepotřebujete. Výrobce s vaší firmou se tu neupravuje, mění se tam."
             }
           ]
         },

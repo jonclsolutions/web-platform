@@ -14,6 +14,7 @@
 namespace App\Apps\Shop;
 
 use App\Apps\Shop\Console\DemoShopDataCommand;
+use App\Apps\Shop\Models\ShopWarehouse;
 use App\Apps\Shop\Services\ShopDashboardSource;
 use App\Apps\Shop\Services\ShopAgendaSource;
 use App\Apps\Shop\Services\ShopNotificationSource;
@@ -28,6 +29,7 @@ use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Support\Apps\AppAvailability;
 use App\Support\Apps\AppManifest;
 use App\Apps\Shop\Support\PurchasePrices;
+use App\Apps\Shop\Support\ShopFeatures;
 use App\Apps\Shop\Support\ShopOrderEmailTemplate;
 use App\Apps\Shop\Database\Seeders\ShopBaseDataSeeder;
 use App\Apps\Shop\Console\ConvertImagesCommand;
@@ -79,6 +81,12 @@ final class ShopApp extends AppManifest
         return ['shop.active' => CheckShopActive::class, 'shop.permanent' => GuardPermanentDeletion::class];
     }
 
+    /** @description See AppManifest::switchedOffPages() - the parts this e-shop does not use (E-shop → Kind of the e-shop). */
+    public function switchedOffPages(): array
+    {
+        return ShopFeatures::offPages();
+    }
+
     /** @description See AppManifest::commands(). */
     public function commands(): array
     {
@@ -115,7 +123,7 @@ final class ShopApp extends AppManifest
 
     /**
      * @description See AppManifest::historyModels() - products (with their variants, prices and
-     *   images), orders (with their items), customers, categories, attributes, manufacturers, suppliers, coupons, shipping and
+     *   images), orders (with their items), customers, categories, attributes, manufacturers, warehouses, suppliers, coupons, shipping and
      *   payment methods (issue #82).
      * @return array<string, HistoryType>
      */
@@ -133,6 +141,7 @@ final class ShopApp extends AppManifest
             'shop_attribute'       => HistoryType::record(ShopAttribute::class, 'shop-products-view'),
             'shop_attribute_value' => HistoryType::part(ShopAttributeValue::class),
             'shop_manufacturer'    => HistoryType::record(ShopManufacturer::class, 'shop-products-view'),
+            'shop_warehouse'       => HistoryType::record(ShopWarehouse::class, 'shop-stock-view'),
             'shop_supplier'        => HistoryType::record(ShopSupplier::class, 'shop-suppliers-view'),
             'shop_coupon'          => HistoryType::record(ShopCoupon::class, 'shop-coupons-view'),
             'shop_shipping_method' => HistoryType::record(ShopShippingMethod::class, 'shop-shipping-methods-view'),

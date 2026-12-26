@@ -41,7 +41,7 @@
 
     <fieldset class="sales-card" [disabled]="!canUpdate">
       <legend>{{ t('vat_title') }}</legend>
-      <p class="sales-hint">{{ t('vat_hint') }}</p>
+      <p class="sales-hint">{{ t(s.vat_payer === false ? 'vat_hint_no_vat' : 'vat_hint') }}</p>
       <div class="sales-abroad" [class.sales-abroad--over]="overLimit(s)">
         <strong>{{ t('abroad_title') }}</strong>
         @for (year of s.sales_abroad.years; track year.year) {
@@ -49,10 +49,12 @@
         }
         <span class="sales-abroad-note">{{ t('abroad_note') }}</span>
       </div>
+      @if (s.vat_payer !== false) {
       <label class="sales-check">
         <input type="checkbox" name="oss_enabled" [checked]="s.oss_enabled" [disabled]="!canUpdate" (change)="toggleOss()">
         <strong>{{ t('oss_label') }}</strong>
       </label>
+      }
       @if (s.oss_enabled) {
         <p class="sales-hint">{{ t('rates_hint') }}</p>
         <div class="sales-rates">
