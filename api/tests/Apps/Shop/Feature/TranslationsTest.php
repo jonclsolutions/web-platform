@@ -7,7 +7,7 @@
  * @author JS
  * @created 2026
  * @description Tests of the texts of the goods, categories and methods in the other languages of the e-shop.
- * @dependencies ShopFixtures
+ * @dependencies ShopFixtures (shopLanguages())
  */
 
 namespace Tests\Apps\Shop\Feature;
@@ -16,7 +16,6 @@ use App\Apps\Shop\Mail\ShopOrderConfirmation;
 use App\Apps\Shop\Models\ShopOrder;
 use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\ShopApp;
-use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
 use Tests\Apps\Shop\Support\ShopFixtures;
 use Tests\Support\CommonFixtures;
@@ -37,12 +36,7 @@ class TranslationsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $file = storage_path('app/public/translations/languages.json');
-        File::ensureDirectoryExists(dirname($file));
-        File::put($file, json_encode([
-            'languages' => [['code' => 'cz', 'name' => 'Čeština'], ['code' => 'en', 'name' => 'English'], ['code' => 'de', 'name' => 'Deutsch']],
-            'modules'   => ['shop' => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true], ['code' => 'de', 'active' => false]]],
-        ]));
+        $this->shopLanguages();
     }
 
     /**

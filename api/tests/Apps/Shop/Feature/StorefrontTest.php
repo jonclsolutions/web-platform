@@ -250,6 +250,7 @@ class StorefrontTest extends TestCase
      */
     public function test_search_word_by_word(): void
     {
+        $this->shopLanguages();
         $mug = $this->product(['name' => 'Hrnek modrý', 'description' => 's potiskem', 'translations' => ['name' => ['en' => 'Blue mug']]]);
         $shirt = $this->product(['name' => 'Tričko']);
         $this->variant($shirt, ['variant_name' => 'Modrá']);

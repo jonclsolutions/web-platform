@@ -28,7 +28,9 @@ use App\Apps\Shop\Models\ShopProductVariant;
 use App\Apps\Shop\Models\ShopShippingMethod;
 use App\Apps\Shop\Models\ShopSupplier;
 use App\Apps\Shop\Support\OrderTotals;
+use App\Support\I18n\LanguageCatalog;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -39,6 +41,23 @@ trait ShopFixtures
 {
     /** @var array<string, float> Default price row: 100 EUR + 21 % VAT, purchase price 60. */
     protected array $defaultPrice = ['vat_rate' => 21, 'price_eur_without_vat' => 100, 'price_eur_with_vat' => 121, 'cost_price_eur' => 60];
+
+    /**
+     * @description The e-shop with English shown and German being prepared, in a storage of its own. A new installation has only Czech, so a test
+     *   with texts in another language says which languages it needs - never by writing into the storage of the application.
+     * @return void
+     */
+    protected function shopLanguages(): void
+    {
+        $storage = sys_get_temp_dir() . '/shop-languages-' . bin2hex(random_bytes(6));
+        $this->app->useStoragePath($storage);
+        $this->beforeApplicationDestroyed(fn () => File::deleteDirectory($storage));
+        File::ensureDirectoryExists(dirname(LanguageCatalog::path()));
+        File::put(LanguageCatalog::path(), json_encode([
+            'languages' => [['code' => 'cz', 'name' => 'Čeština'], ['code' => 'en', 'name' => 'English'], ['code' => 'de', 'name' => 'Deutsch']],
+            'modules'   => ['shop' => [['code' => 'cz', 'active' => true], ['code' => 'en', 'active' => true], ['code' => 'de', 'active' => false]]],
+        ]));
+    }
 
     /**
      * @description Creates a category.

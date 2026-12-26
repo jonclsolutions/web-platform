@@ -49,6 +49,7 @@ class AttributeTest extends TestCase
      */
     public function test_list(): void
     {
+        $this->shopLanguages();
         $this->signIn($this->userWith(self::ALL));
         $body = ['name' => ' Barva ', 'translations' => ['name' => ['en' => 'Colour']], 'values' => [['name' => 'Černá', 'translations' => ['name' => ['en' => 'Black']]], ['name' => 'Bílá'], ['name' => 'Modrá']]];
         $data = $this->postJson('/api/shop/attributes', $body)->assertCreated()->assertJsonPath('data.name', 'Barva')->assertJsonPath('data.values.0.translations.name.en', 'Black')->json('data');

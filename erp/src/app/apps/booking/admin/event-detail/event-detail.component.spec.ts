@@ -35,7 +35,7 @@ describe('EventDetailComponent', () => {
     max_active_per_email: 2, field_phone: 'optional', field_note: 'optional', note_health_warning: false, confirmation_note: null,
     public_url: 'https://x.cz/booking/masaz', link_url: 'https://x.cz/booking/link/abc', upcoming_count: 0,
     rules: [{ weekday: 1, start_time: '09:00', end_time: null, duration_minutes: 60 }],
-    exceptions: [{ date: '2026-12-24', closed: true, rules: [], note: 'Vánoce' }],
+    exceptions: [{ date: '2099-12-24', closed: true, rules: [], note: 'Vánoce' }],
     ...extra,
   });
 
@@ -106,7 +106,7 @@ describe('EventDetailComponent', () => {
     expect(ctx.dataHandler.reportError).toHaveBeenCalledWith(failure);
     fixture.destroy(); TestBed.resetTestingModule();
 
-    await create('4', { id: 4, link_url: 'l', exceptions: [{ date: '2026-12-31', closed: true }] });
+    await create('4', { id: 4, link_url: 'l', exceptions: [{ date: '2099-12-31', closed: true }] });
     expect(component.draft).toEqual(jasmine.objectContaining({
       texts: { name: {}, description: {}, location: {}, pause_message: {}, confirmation_note: {} }, visibility: 'public', status: 'active', mode: 'slots', capacity: 1, capacity_unit: 'reservations',
       max_days_ahead: 60, field_phone: 'optional', field_note: 'optional', notice_unit: 'hours',
@@ -114,7 +114,7 @@ describe('EventDetailComponent', () => {
       limit_email: false, max_active_per_email: 2, limit_ip: false, max_active_per_ip: 3,
     }));
     expect(component.rules).toEqual([]);
-    expect(component.exceptions).toEqual([{ date: '2026-12-31', closed: true, note: '', rules: [] }]);
+    expect(component.exceptions).toEqual([{ date: '2099-12-31', closed: true, note: '', rules: [] }]);
     (component as any).applyEvent({ id: 4, link_url: 'l' });
     expect(component.exceptions).toEqual([]);
   });
@@ -229,7 +229,7 @@ describe('EventDetailComponent', () => {
    * @output nothing; unchanged; cleared + step 30 + "60"; no question.
    */
   it('changes the mode after a question', async () => {
-    await create('4', stored({ exceptions: [{ date: '2026-12-31', closed: false, rules: [{ start_time: '09:00', duration_minutes: 60 }], note: null }] }));
+    await create('4', stored({ exceptions: [{ date: '2099-12-31', closed: false, rules: [{ start_time: '09:00', duration_minutes: 60 }], note: null }] }));
     await component.changeMode('slots');
     expect(ctx.confirm.open).not.toHaveBeenCalled();
     ctx.confirm.open.and.returnValue(Promise.resolve(false));
@@ -252,7 +252,7 @@ describe('EventDetailComponent', () => {
    * @description Exceptions: a bad or doubled date is refused; a new one is closed and sorted by
    *   date; own times are added (not twice) and removed; a bad time is refused; removing one
    *   removes its adder too; past exceptions are recognised; a date is readable.
-   * @input '', '2026-12-24' (exists), '2026-12-20'; times in both modes; removeException(0).
+   * @input '', '2099-12-24' (exists), '2026-12-20'; times in both modes; removeException(0).
    * @output the errors; order 20., 24.; closed false after a time; one time; …
    */
   it('edits the exceptions', async () => {
@@ -260,13 +260,13 @@ describe('EventDetailComponent', () => {
     component.newExceptionDate = '';
     component.addException();
     expect(component.errors['new_exception']).toBe('booking-event-detail.error_exception_date');
-    component.newExceptionDate = '2026-12-24';
+    component.newExceptionDate = '2099-12-24';
     component.addException();
     expect(component.errors['new_exception']).toBe('booking-event-detail.error_exception_duplicate');
     component.newExceptionDate = '2026-12-20';
     component.addException();
     expect(component.errors['new_exception']).toBeUndefined();
-    expect(component.exceptions.map(e => e.date)).toEqual(['2026-12-20', '2026-12-24']);
+    expect(component.exceptions.map(e => e.date)).toEqual(['2026-12-20', '2099-12-24']);
     expect(component.exceptions[0].closed).toBeTrue();
 
     component.exceptionAdders[0] = { from: '10:00', to: '12:00', midnight: false, length: 45 };
@@ -300,7 +300,7 @@ describe('EventDetailComponent', () => {
     expect([component.exceptions.length, component.exceptionAdders.length]).toEqual([1, 1]);
     expect(component.isPastException('2000-01-01')).toBeTrue();
     expect(component.isPastException('2999-01-01')).toBeFalse();
-    expect(component.exceptionDateLabel('2026-12-24')).toContain('24');
+    expect(component.exceptionDateLabel('2099-12-24')).toContain('24');
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelectorAll('.ed-exception').length).toBe(1);
   });
@@ -432,7 +432,7 @@ describe('EventDetailComponent', () => {
     expect(payload).toEqual(jasmine.objectContaining({
       slot_step_minutes: null, durations: [], max_persons: null, min_notice_minutes: 120, cancel_notice_minutes: 1440,
       rules: [{ weekday: 1, start_time: '09:00', duration_minutes: 60 }],
-      exceptions: [{ date: '2026-12-24', closed: true, note: 'Vánoce', rules: [] }],
+      exceptions: [{ date: '2099-12-24', closed: true, note: 'Vánoce', rules: [] }],
     }));
     component.draft.mode = 'duration';
     component.draft.slot_step_minutes = 30;
@@ -442,12 +442,12 @@ describe('EventDetailComponent', () => {
     component.draft.field_note = 'hidden';
     component.draft.note_health_warning = true;
     component.rules = [{ weekday: 2, start_time: '10:00', end_time: '12:00' }, { weekday: 1, start_time: '10:00', end_time: '12:00' }];
-    component.exceptions = [{ date: '2026-12-31', closed: false, note: null, rules: [{ start_time: '10:00', end_time: '11:00' }] }];
+    component.exceptions = [{ date: '2099-12-31', closed: false, note: null, rules: [{ start_time: '10:00', end_time: '11:00' }] }];
     payload = component.payload();
     expect(payload).toEqual(jasmine.objectContaining({
       slot_step_minutes: 30, durations: [60, 120], max_persons: 4, note_health_warning: false,
       rules: [{ weekday: 1, start_time: '10:00', end_time: '12:00' }, { weekday: 2, start_time: '10:00', end_time: '12:00' }],
-      exceptions: [{ date: '2026-12-31', closed: false, note: null, rules: [{ start_time: '10:00', end_time: '11:00' }] }],
+      exceptions: [{ date: '2099-12-31', closed: false, note: null, rules: [{ start_time: '10:00', end_time: '11:00' }] }],
     }));
     component.draft.durations = 'x';
     expect(component.payload()['durations']).toEqual([]);
@@ -559,7 +559,7 @@ describe('EventDetailComponent', () => {
       slot_step_minutes: null, durations: '', notice_value: -1, max_days_ahead: 0, allow_client_cancel: true, cancel_value: null,
       max_active_per_email: 101, limit_ip: true, max_active_per_ip: 0,
     });
-    component.exceptions = [{ date: '2026-12-31', closed: false, rules: [], note: '' }];
+    component.exceptions = [{ date: '2099-12-31', closed: false, rules: [], note: '' }];
     expect(Object.keys(component.validate()).sort()).toEqual([
       'cancel', 'capacity', 'days_ahead', 'durations', 'exception_0', 'max_active_per_email', 'max_active_per_ip', 'max_persons', 'name', 'notice', 'slot_step_minutes', 'slug',
     ].map(k => k === 'days_ahead' ? 'max_days_ahead' : k).sort());

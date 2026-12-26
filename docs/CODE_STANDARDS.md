@@ -486,6 +486,8 @@ Bezpečnostní nález HIGH / CRITICAL se hlásí hned a opravuje se před jakouk
 | Core vs aplikace | testovací aplikace, nikdy skutečná (§4 pravidlo 3) | `requiresApps()` |
 
 - Testy jsou nezávislé: žádné pořadí, žádný sdílený stav, žádná síť, žádné skutečné hodiny.
+- Test nezapisuje do `api/storage` aplikace (jsou tam texty a jazyky vývojáře) a nespoléhá na ně:
+  vlastní složku dá `$this->app->useStoragePath()`, jazyky e-shopu `ShopFixtures::shopLanguages()`.
 - Pomocná metoda testu se nesmí jmenovat jako finální metoda `TestCase` PHPUnitu.
 - OnPush ve specech: změny vyvolávej přes DOM nebo metodu, která komponentu označí ke kontrole.
 
