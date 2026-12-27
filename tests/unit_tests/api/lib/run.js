@@ -40,6 +40,8 @@ const API = path.join(REPO, 'api');
 const REPORT_DIR = process.env.UNIT_TESTS_REPORT_DIR || path.resolve(__dirname, '../report');
 const TMP_DIR = path.join(REPORT_DIR, '.tmp');
 const COVERAGE_DIR = path.join(REPORT_DIR, 'coverage');
+/** Memory of PHPUnit with coverage: it keeps the lines of every test until the end (about 2 GB, 12/2026). */
+const COVERAGE_MEMORY = '4G';
 
 /**
  * @description Parses --group, --command, --suite and --no-coverage from the command line.
@@ -272,6 +274,7 @@ function main() {
       fs.rmSync(COVERAGE_DIR, { recursive: true, force: true });
       args.push('--configuration', writeCoverageConfig(suite ? suite.toLowerCase() : null),
         '--coverage-clover', clover, '--coverage-html', COVERAGE_DIR);
+      phpArgs.push('-d', `memory_limit=${COVERAGE_MEMORY}`);
       if (driver === 'pcov') phpArgs.push('-d', 'pcov.enabled=1', '-d', `pcov.directory=${path.join(API, 'app')}`);
       else env.XDEBUG_MODE = 'coverage';
     }
@@ -283,6 +286,7 @@ function main() {
 
   const log = fs.existsSync(junit) ? fs.readFileSync(junit, 'utf8') : '';
   const tests = log.trim() ? parseJunit(log) : crashErrors(output);
+  if (!log.trim()) console.error(`PHPUnit ended without a result: ${tests[0].message}`);
   if (log.trim() && r.status !== 0 && !tests.some(t => t.status === 'failed')) tests.push(...crashErrors(output));
   if (args.includes('--coverage-clover')) {
     coverageEntry = summarizeCoverage(clover)

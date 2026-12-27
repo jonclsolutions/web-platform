@@ -52,6 +52,10 @@ abstract class TestCase extends BaseTestCase
     {
         parent::setUp();
 
+        // A request that raises its own limit (import of products: 300 s) would set it for all the
+        // tests after it - they share one process.
+        set_time_limit(0);
+
         $connection = DB::connection();
         if ($connection->getDriverName() !== 'sqlite' || $connection->getConfig('database') !== ':memory:') {
             throw new RuntimeException(

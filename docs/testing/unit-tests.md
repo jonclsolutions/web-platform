@@ -151,6 +151,8 @@ počítá, když proběhly všechny její řádky) po souborech, s čísly nepok
   log portálu) a **Other** = každý soubor `api/app`, který není v žádné z nich (i JS Creator, JS Servery,
   Rezervace a Dotazníky – jejich pokrytí ukáže celý běh `run_all_api.sh`).
   `run_integration.sh` a `run_all_api.sh` měří celé `api/app`.
+- PHPUnit si při měření drží řádky všech testů v paměti (celý běh asi 2 GB), runner mu proto dá
+  `memory_limit=4G` bez ohledu na nastavení PHP. S měřením trvá celý běh api asi čtvrt hodiny.
 - Runner zapíše dočasnou kopii `api/phpunit.xml`, jejíž `<source>` obsahuje jen soubory sekce,
   takže `coverage/index.html` ukazuje přesně měřené soubory.
 - Soubor, jehož kód žádný test nevykonal, je uvedený jako **not loaded by any test – 0 %**; soubory
@@ -171,8 +173,12 @@ pro vynucení chyby databáze.
 
 ### Současný stav
 
-Počty testů k 27. 12. 2026 (všechny prošly). Pokrytí kódu se naposledy celé měřilo 31. 10. 2026
-(erp 99,5 % řádků, api 100 %), cíl je **100 %**; nové měření spustíš přes `./dev.sh test`.
+Celý běh 27. 12. 2026 (`./dev.sh test`), všechny testy prošly. Cíl pokrytí je **100 %**.
+
+| | Řádky | Ostatní | Soubory, které žádný test nespustil |
+|---|---|---|---|
+| erp | 95,61 % | příkazy 93,7 %, větve 84,4 %, funkce 93,65 % | 7 |
+| api | 90,95 % | metody 89,61 % | 82 |
 
 | Část | Testů |
 |---|---|
