@@ -1,0 +1,75 @@
+/*
+    @file: about-why.component.css
+    @path: /src/app/apps/web/public/about-us/about-why/about-why.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Why work with us on the About page: a card with the layers of the system beside the list of reasons.
+    @usage: section.why > h2.why-title + .why-grid > .why-main (.why-layers) + ul.why-list
+    @dependencies: apps/web/public/shared-styles/theme.css (tokens)
+*/
+
+:host { display: block; }
+
+.why {
+  position: relative;
+  z-index: 1;
+  max-width: calc(var(--max-w) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: 0 var(--gutter) var(--section-y);
+  box-sizing: border-box;
+}
+.why ul { margin: 0; padding: 0; list-style: none; }
+.why-title { margin: 0 0 var(--head-gap); text-align: center; font: 600 var(--fs-h2)/1.25 var(--ff-heading); color: var(--heading); }
+.why-grid { display: grid; grid-template-columns: minmax(0, 1.02fr) minmax(0, 1fr); gap: 32px; }
+
+.why-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 34px 36px 0;
+  overflow: hidden;
+  border: 1px solid rgba(198, 242, 78, 0.4);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.why-main-title { margin: 0; font: 600 1.55rem/1.3 var(--ff-heading); color: var(--heading); }
+/* paragraphs of the text are divided by an empty line */
+.why-main-text { margin: 12px 0 0; white-space: pre-line; font: 400 var(--fs-text)/1.65 var(--ff-text); color: var(--text-soft); text-wrap: pretty; }
+
+.why-layers { display: grid; justify-items: center; }
+.why-layers li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 76px;
+  padding: 0 12px;
+  border: 1px solid var(--border-mid);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  text-align: center;
+  font: 600 1rem/1.2 var(--ff-heading);
+  color: var(--text);
+}
+.why-layers li:nth-child(1) { width: 62%; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.why-layers li:nth-child(2) { width: 81%; background: #2a3514; border-color: rgba(198, 242, 78, 0.45); }
+.why-layers li:nth-child(3) { width: 100%; background: var(--surface-2); }
+
+.why-list { display: grid; }
+.why-list li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 18px; align-content: center; padding: 20px 4px; border-top: 1px solid var(--border-mid); }
+.why-list li:last-child { border-bottom: 1px solid var(--border-mid); }
+.why-icon { margin-top: 2px; color: var(--accent); }
+.why-name { margin: 0; font: 600 var(--fs-h3-card)/1.35 var(--ff-heading); color: var(--heading); }
+.why-text { margin: 4px 0 0; font: 400 1rem/1.6 var(--ff-text); color: var(--text-soft); text-wrap: pretty; }
+
+@media (max-width: 860px) {
+  .why-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 600px) {
+  .why { --gutter: 16px; --section-y: 64px; --head-gap: 32px; }
+  .why-main { padding: 26px 22px 0; }
+  .why-main-title { font-size: 1.35rem; }
+  .why-layers li { height: 58px; }
+}

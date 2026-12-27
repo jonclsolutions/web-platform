@@ -59,7 +59,7 @@
         "hero_eyebrow": "Portfolio & realizace",
         "hero_sub": "Weby a systémy, které jsme postavili pro klienty. V detailu zjistíte, co umí a na čem běží.",
         "stat_1_num": "3",
-        "stat_1_label": "projekty pro klienty",
+        "stat_1_label": "hotové projekty",
         "stat_2_num": "4",
         "stat_2_label": "roky ve vývoji",
         "stat_3_num": "4",
@@ -298,12 +298,31 @@
                 "quotes": []
             },
             "prices": {
-                "header": "Orientační cena a doba realizace",
-                "lead": "Konkrétní cenu vždy určíme po konzultaci podle rozsahu.",
-                "from": "od",
-                "time": "obvykle",
-                "pay_title": "Jak se platí",
-                "pay_steps": []
+                "pay_title": "Pevná cena.\nŽádná záloha.",
+                "pay_lead": "Cenu znáte před podpisem a za domluvené zadání se nemění. Platíte až ve chvíli, kdy je hotovo.",
+                "pay_steps": [
+                    {
+                        "amount": "0 Kč",
+                        "title": "Domluvíme zadání",
+                        "text": "Rozsah, termín a pevnou cenu zapíšeme do smlouvy."
+                    },
+                    {
+                        "amount": "0 Kč",
+                        "title": "Vyvíjíme",
+                        "text": "Průběh sledujete v projektovém portálu."
+                    },
+                    {
+                        "amount": "0 Kč",
+                        "title": "Předáme a zaškolíme",
+                        "text": "Systém si projdete a ukážeme vám, jak s ním pracovat."
+                    },
+                    {
+                        "amount": "Celá cena",
+                        "title": "Zaplatíte po dokončení",
+                        "text": "Přesně tolik, kolik je ve smlouvě."
+                    }
+                ],
+                "pay_note": "Práci nad rámec zadání naceníme zvlášť a začneme s ní, až cenu odsouhlasíte. Když spolupráci ukončíte dřív, zaplatíte jen poměrnou část ceny za hotovou práci. Server se platí zvlášť, u malého webu zhruba 1 452 Kč ročně s DPH."
             },
             "care": {
                 "header": "Monitoring a údržba",
@@ -321,7 +340,32 @@
             },
             "faq": {
                 "header": "Časté otázky ke spolupráci",
-                "items": []
+                "items": [
+                    {
+                        "q": "Může se cena během projektu změnit?",
+                        "a": "Za domluvené zadání ne, cena ve smlouvě je pevná. Práci nad rámec zadání rádi přidáme. Naceníme ji zvlášť a začneme, až cenu odsouhlasíte."
+                    },
+                    {
+                        "q": "Co když budu chtít spolupráci ukončit dřív?",
+                        "a": "Zaplatíte jen poměrnou část ceny za hotovou práci. Je-li hotová třetina projektu, zaplatíte třetinu."
+                    },
+                    {
+                        "q": "Musíme se potkat osobně?",
+                        "a": "Nemusíme. Většinu věcí vyřešíme po telefonu nebo přes Google Meet. Osobně se sejdeme, když to projekt vyžaduje."
+                    },
+                    {
+                        "q": "Jak poznám, jak projekt pokračuje?",
+                        "a": "V projektovém portálu vidíte, co je hotové, co se právě dělá a co čeká na vaše rozhodnutí. Můžete nám tam i napsat."
+                    },
+                    {
+                        "q": "Co na konci dostanu?",
+                        "a": "Hotový systém, zdrojový kód, data, technickou dokumentaci a návod. Ukážeme vám také, jak se systémem pracovat."
+                    },
+                    {
+                        "q": "Co když po spuštění najdu chybu?",
+                        "a": "Chyby v našem kódu opravíme zdarma a bez časového omezení. Neplatí to pro chyby, které vznikly zásahem někoho jiného."
+                    }
+                ]
             },
             "team": {
                 "header": "Kdo a na čem váš projekt staví",
@@ -338,6 +382,25 @@
                 "count_tech": "technologií",
                 "count_layers": "vrstev",
                 "own": "vlastní řešení"
+            },
+            "portal": {
+                "header": "Takhle uvidíte svůj projekt",
+                "text": "Po podpisu smlouvy dostanete přístup do projektového portálu. Nemusíte se ptát, jak to vypadá.",
+                "points": [
+                    {
+                        "title": "Kolik je hotovo",
+                        "text": "Hotové kroky, zbývající práce a termín dokončení."
+                    },
+                    {
+                        "title": "Co čeká na vás",
+                        "text": "Návrhy ke schválení a zprávy, na které jsme se ptali."
+                    },
+                    {
+                        "title": "Co je nového",
+                        "text": "Každý hotový krok, zpráva a novinka i s datem."
+                    }
+                ],
+                "alt": "Přehled projektu v projektovém portálu: hotová polovina kroků, jedna věc ke schválení a seznam novinek"
             }
         },
         "info_header": "Software podle toho, jak pracujete",
@@ -369,7 +432,7 @@
         "pricing": {
             "eyebrow": "Co projekt zahrnuje",
             "header": "Co je součástí projektu",
-            "subheader": "Tabulka ukazuje, co jednotlivé typy projektů obvykle obsahují. Rozsah a pevnou cenu domluvíme podle vašich požadavků. Pro představu: vývoj webové prezentace začíná na 12 099 Kč s DPH. Server pro malý web stojí zhruba 1 452 Kč ročně s DPH.",
+            "subheader": "Tabulka ukazuje, co jednotlivé typy projektů obvykle obsahují. Rozsah a pevnou cenu domluvíme podle vašich požadavků.",
             "note": "Tabulka je orientační. Přesný rozsah i cena jsou vždy ve smlouvě.",
             "packages": [
                 {
@@ -666,8 +729,8 @@
             "cta_secondary": "Naše služby",
             "stat_1_num": "Od 2022",
             "stat_1_label": "vyvíjíme software",
-            "stat_2_num": "6",
-            "stat_2_label": "vlastních aplikací"
+            "stat_2_num": "0 Kč",
+            "stat_2_label": "zálohy předem"
         },
         "faq": {
             "heading": "Než napíšete, možná už tu je odpověď",
@@ -709,6 +772,26 @@
                 "text": "Napište nám, co potřebujete. Úvodní konzultace je zdarma.",
                 "btn": "Poslat poptávku"
             }
+        },
+        "offer": {
+            "heading": "Co pro vás postavíme",
+            "vat": "s DPH",
+            "link": "Všechny služby",
+            "web": {
+                "name": "Web",
+                "text": "Firemní prezentace, kterou si pak upravujete sami.",
+                "price": "od 12 099 Kč"
+            },
+            "eshop": {
+                "name": "E-shop",
+                "text": "Prodej se skladem, platbami a fakturami.",
+                "price": "od 24 200 Kč"
+            },
+            "system": {
+                "name": "Systém na míru",
+                "text": "CRM, ERP nebo evidence podle toho, jak pracujete.",
+                "price": "od 36 300 Kč"
+            }
         }
     },
     "about_us": {
@@ -716,8 +799,8 @@
         "hero_sub": "V Joncl Solutions vyvíjíme software pro jednotlivce, malé a střední firmy. Tady se dočtete, jak jsme začali, co děláme a pro koho.",
         "story": {
             "heading": "Jak to začalo",
-            "p1": "Za Joncl Solutions stojí vývojář Jonáš Bučina. Programovat začal pro zábavu a od roku 2022 vyvíjel software na zakázku ve firmě, kde tehdy působil. V roce 2025 se pustil do vlastní administrace. Stala se společným jádrem, na kterém postupně vzniklo šest dalších aplikací.",
-            "p2": "Prvním předaným projektem byl web pro kavárnu a prodejnu zdravých produktů. Dnes na projektech pracuje celý tým a vedle zakázek rozvíjíme i vlastní aplikace, například e-shop, projektový portál a monitoring serverů. Co se na nich osvědčí, použijeme i u klientů."
+            "p1": "Za Joncl Solutions stojí vývojář Jonáš Bučina. Programovat začal pro zábavu a od roku 2022 vyvíjel software na zakázku ve firmě, kde tehdy působil. V roce 2025 se pustil do vlastní administrace. Stala se společným jádrem, na kterém dnes stavíme weby a systémy pro klienty.",
+            "p2": "Prvním předaným projektem byl web pro kavárnu a prodejnu zdravých produktů. Dnes na projektech pracuje celý tým a vedle zakázek dál rozvíjíme vlastní jádro. Co se na něm osvědčí, použijeme i u klientů."
         },
         "stats": {
             "heading": "Joncl Solutions v číslech",
@@ -727,11 +810,11 @@
             },
             "s2": {
                 "num": "3",
-                "label": "projekty pro klienty"
+                "label": "hotové projekty"
             },
             "s3": {
-                "num": "6",
-                "label": "vlastních aplikací"
+                "num": "0",
+                "label": "cizích šablon"
             }
         },
         "services": {
@@ -789,8 +872,8 @@
             },
             "m2": {
                 "year": "2025",
-                "title": "Vlastní jádro a aplikace",
-                "text": "Začal vývoj administrace, na které postupně vzniklo šest dalších aplikací."
+                "title": "Vlastní jádro",
+                "text": "Začal vývoj administrace, která je dnes základem našich webů a systémů."
             },
             "m3": {
                 "year": "2026",
@@ -808,6 +891,30 @@
             "ref_btn": "Prohlédnout projekty",
             "contact_text": "Napište nám, co potřebujete. Úvodní konzultace je zdarma.",
             "contact_btn": "Poslat poptávku"
+        },
+        "why": {
+            "heading": "Proč pracovat s námi",
+            "main_title": "Všechno jsme vyvinuli sami",
+            "main_text": "Nepoužíváme žádné šablony ani cizí redakční systém. Základ systému, administraci i vzhled každého webu navrhujeme a programujeme my. Proto víme, co je uvnitř, a umíme změnit cokoli.\n\nZáklad je hotový a vyzkoušený: přihlašování, oprávnění, záznam změn i ochrana proti útokům. Na projektu se proto věnujeme hlavně tomu, co je jiné právě u vás.",
+            "layer_1": "Váš systém",
+            "layer_2": "Administrace",
+            "layer_3": "Vlastní jádro",
+            "r1": {
+                "title": "Pevná cena ve smlouvě",
+                "text": "Víte předem, kolik zaplatíte. Rozsah, termín i cenu zapíšeme do smlouvy a za domluvené zadání se cena nemění. Když budete chtít něco navíc, naceníme to zvlášť a začneme, až cenu odsouhlasíte."
+            },
+            "r2": {
+                "title": "Žádná záloha",
+                "text": "Během vývoje neplatíte nic, celou cenu uhradíte až po dokončení. Vidíte tak hotový systém dřív, než za něj zaplatíte. Kdybyste spolupráci ukončili dřív, zaplatíte jen poměrnou část za hotovou práci."
+            },
+            "r3": {
+                "title": "Opravy našich chyb zdarma",
+                "text": "Systém se postupně aktualizuje a občas se při tom může něco pokazit. Když v našem kódu najdete chybu, stačí ji nahlásit a opravíme ji zdarma. Platí to bez časového omezení, i když se objeví až po letech."
+            },
+            "r4": {
+                "title": "Systém je váš",
+                "text": "Po dokončení vám předáme kód, data i dokumentaci a ukážeme vám, jak se systémem pracovat. Pokračovat můžete s námi nebo s kýmkoli jiným. Díky dokumentaci se v něm vyzná i další programátor."
+            }
         }
     },
     "jobs": {
@@ -815,9 +922,9 @@
         "list_header_1": "Kariéra",
         "list_hero_sub": "Hledáme lidi ke spolupráci na IČO. Pracujete z domova a čas si rozvrhnete sami.",
         "list_section_label": "Otevřené pozice",
-        "list_cta_eyebrow": "Nenašli jste shodu?",
-        "list_write_us_prompt": "Napište nám",
-        "list_cta_sub": "Zasílejte spontánní přihlášky — vždy rádi poznáme výjimečné lidi.",
+        "list_cta_eyebrow": "Nenašli jste svou pozici?",
+        "list_write_us_prompt": "Napsat nám",
+        "list_cta_sub": "Napište nám, co umíte a co byste chtěli dělat. Když se pro vás najde práce, ozveme se.",
         "list_cta_email_btn": "Napsat e-mail",
         "back_link": "Zpět na výpis pozic",
         "not_found": "Pozice nebyla nalezena",
@@ -864,7 +971,40 @@
         "form_email_limit": "Pro tuto e-mailovou adresu jsme v poslední době přijali už několik přihlášek. Další můžete odeslat později, případně nás kontaktujte e-mailem.",
         "form_check_fields": "Zkontrolujte prosím zvýrazněná pole a odešlete přihlášku znovu.",
         "form_position_closed": "Tato pozice už není otevřená. Podívejte se prosím na ostatní pozice.",
-        "form_message_max_error": "Zpráva nesmí mít více než 5 000 znaků."
+        "form_message_max_error": "Zpráva nesmí mít více než 5 000 znaků.",
+        "how": {
+            "heading": "Jak spolupráce vypadá",
+            "expect_title": "Co můžete čekat",
+            "start_title": "Jak začneme",
+            "e1": {
+                "title": "Na IČO.",
+                "text": "Spolupracujeme na základě smlouvy, nejde o zaměstnání."
+            },
+            "e2": {
+                "title": "Z domova.",
+                "text": "Domlouváme se po telefonu, přes Google Meet a písemně."
+            },
+            "e3": {
+                "title": "Čas si řídíte sami.",
+                "text": "Důležitý je domluvený termín, ne pracovní doba."
+            },
+            "e4": {
+                "title": "Na čem děláme.",
+                "text": "Weby, e-shopy a firemní systémy na vlastním jádru. Stavíme je hlavně v Angularu a Laravelu."
+            },
+            "s1": {
+                "title": "Pošlete přihlášku",
+                "text": "Stačí životopis a pár vět o tom, co umíte."
+            },
+            "s2": {
+                "title": "Zavoláme si",
+                "text": "Projdeme vaše zkušenosti a řekneme vám, na čem pracujeme."
+            },
+            "s3": {
+                "title": "Domluvíme první zakázku",
+                "text": "Před začátkem je jasný rozsah, termín i odměna."
+            }
+        }
     },
     "contact": {
         "attachment_uploader": {
@@ -886,7 +1026,7 @@
             "form": "Napsat zprávu"
         },
         "brand_headline": "Popište nám\nsvůj projekt.",
-        "brand_sub": "Stačí pár vět o tom, co potřebujete vyvinout, čeho se to týká a do kdy to má být. Odpovíme do 48 hodin.",
+        "brand_sub": "Stačí pár vět. Odpovíme do 48 hodin.",
         "form_title": "Poptávkový formulář",
         "card_title": "Napište nám",
         "attachment_add": "Přidat přílohu",
@@ -937,6 +1077,23 @@
         "thank_you": {
             "title": "Děkujeme!",
             "text": "Vaši zprávu jsme dostali. Ozveme se vám do 48 hodin."
+        },
+        "brief": {
+            "title": "Co nám pomůže vědět",
+            "items": [
+                "Co potřebujete: web, e-shop nebo systém",
+                "K čemu to má sloužit a kdo to bude používat",
+                "Do kdy to má být hotové",
+                "Přibližný rozpočet, pokud ho máte",
+                "Odkazy na weby, které se vám líbí"
+            ],
+            "note": "Nemusíte mít všechno. Zbytek doplníme společně."
+        },
+        "call": {
+            "title": "Raději si promluvíte?",
+            "text": "Úvodní konzultace trvá 15 až 20 minut, je zdarma a k ničemu vás nezavazuje. Spojíme se po telefonu nebo přes Google Meet.",
+            "button": "Domluvit konzultaci",
+            "message": "Chci si domluvit úvodní konzultaci. Hodí se mi: "
         }
     },
     "not_found": {

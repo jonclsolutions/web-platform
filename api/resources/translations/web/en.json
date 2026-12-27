@@ -58,7 +58,7 @@
         "more_button_link_text": "Full list here",
         "hero_eyebrow": "Portfolio & work",
         "hero_sub": "An overview of projects we have worked on. Every project is both a challenge and a story for us.",
-        "stat_1_num": "10+",
+        "stat_1_num": "3",
         "stat_1_label": "completed projects",
         "stat_2_num": "4",
         "stat_2_label": "years in development",
@@ -298,12 +298,31 @@
                 "quotes": []
             },
             "prices": {
-                "header": "Indicative price and timeline",
-                "lead": "We always set the exact price after a consultation, based on the scope.",
-                "from": "from",
-                "time": "usually",
-                "pay_title": "How payments work",
-                "pay_steps": []
+                "pay_title": "Fixed price.\nNo deposit.",
+                "pay_lead": "You know the price before you sign and it does not change for the agreed scope. You pay only when the work is done.",
+                "pay_steps": [
+                    {
+                        "amount": "CZK 0",
+                        "title": "We agree the scope",
+                        "text": "The scope, the deadline and the fixed price go into the contract."
+                    },
+                    {
+                        "amount": "CZK 0",
+                        "title": "We develop",
+                        "text": "You follow the progress in the project portal."
+                    },
+                    {
+                        "amount": "CZK 0",
+                        "title": "We hand over and train",
+                        "text": "You go through the system and we show you how to work with it."
+                    },
+                    {
+                        "amount": "Full price",
+                        "title": "You pay on completion",
+                        "text": "Exactly as much as the contract says."
+                    }
+                ],
+                "pay_note": "Work beyond the agreed scope is priced separately and starts only after you approve the price. If you end the cooperation early, you pay only a proportional part of the price for the finished work. The server is paid separately, about CZK 1,452 a year incl. VAT for a small website."
             },
             "care": {
                 "header": "Monitoring and maintenance",
@@ -321,7 +340,32 @@
             },
             "faq": {
                 "header": "Questions about working together",
-                "items": []
+                "items": [
+                    {
+                        "q": "Can the price change during the project?",
+                        "a": "Not for the agreed scope, the price in the contract is fixed. We are happy to add work beyond the scope. We price it separately and start after you approve the price."
+                    },
+                    {
+                        "q": "What if I want to end the cooperation early?",
+                        "a": "You pay only a proportional part of the price for the finished work. If a third of the project is done, you pay a third."
+                    },
+                    {
+                        "q": "Do we have to meet in person?",
+                        "a": "No. We settle most things over the phone or on Google Meet. We meet in person when the project requires it."
+                    },
+                    {
+                        "q": "How will I know how the project is going?",
+                        "a": "In the project portal you see what is done, what is being worked on and what is waiting for your decision. You can also write to us there."
+                    },
+                    {
+                        "q": "What do I get at the end?",
+                        "a": "A finished system, the source code, the data, the technical documentation and a manual. We also show you how to work with the system."
+                    },
+                    {
+                        "q": "What if I find an error after the launch?",
+                        "a": "We fix errors in our code free of charge and without a time limit. It does not apply to errors caused by someone else's changes."
+                    }
+                ]
             },
             "team": {
                 "header": "Who you work with and on what",
@@ -338,6 +382,25 @@
                 "count_tech": "technologies",
                 "count_layers": "layers",
                 "own": "own solution"
+            },
+            "portal": {
+                "header": "This is how you will see your project",
+                "text": "After signing the contract you get access to the project portal. You do not have to ask how things are going.",
+                "points": [
+                    {
+                        "title": "How much is done",
+                        "text": "Finished steps, the remaining work and the completion date."
+                    },
+                    {
+                        "title": "What is waiting for you",
+                        "text": "Designs to approve and messages with our questions."
+                    },
+                    {
+                        "title": "What is new",
+                        "text": "Every finished step, message and update with its date."
+                    }
+                ],
+                "alt": "Overview of a project in the project portal: half of the steps finished, one item to approve and a list of news"
             }
         },
         "info_header": "Software that fits your business",
@@ -664,10 +727,10 @@
             "lead": "We design, develop and deploy web, desktop and mobile applications – from the first idea to live operation.",
             "cta_primary": "Contact",
             "cta_secondary": "Our services",
-            "stat_1_num": "4 years",
-            "stat_1_label": "on the market",
-            "stat_2_num": "10+",
-            "stat_2_label": "completed projects"
+            "stat_1_num": "Since 2022",
+            "stat_1_label": "building software",
+            "stat_2_num": "CZK 0",
+            "stat_2_label": "deposit in advance"
         },
         "faq": {
             "heading": "Before you write, the answer may already be here",
@@ -709,6 +772,26 @@
                 "text": "Contact us and we'll discuss your project for free.",
                 "btn": "Contact us"
             }
+        },
+        "offer": {
+            "heading": "What we build for you",
+            "vat": "incl. VAT",
+            "link": "All services",
+            "web": {
+                "name": "Website",
+                "text": "A company website that you then edit yourself.",
+                "price": "from CZK 12,099"
+            },
+            "eshop": {
+                "name": "E-shop",
+                "text": "Sales with stock, payments and invoices.",
+                "price": "from CZK 24,200"
+            },
+            "system": {
+                "name": "Custom system",
+                "text": "CRM, ERP or records that follow the way you work.",
+                "price": "from CZK 36,300"
+            }
         }
     },
     "about_us": {
@@ -722,16 +805,16 @@
         "stats": {
             "heading": "JonclSolutions in numbers",
             "s1": {
-                "num": "4",
-                "label": "years on the market"
+                "num": "2022",
+                "label": "start of custom development"
             },
             "s2": {
                 "num": "3",
                 "label": "completed projects"
             },
             "s3": {
-                "num": "6",
-                "label": "in-house applications"
+                "num": "0",
+                "label": "third-party templates"
             }
         },
         "services": {
@@ -808,6 +891,30 @@
             "ref_btn": "Our work",
             "contact_text": "Contact us and we'll discuss your project for free.",
             "contact_btn": "Contact us"
+        },
+        "why": {
+            "heading": "Why work with us",
+            "main_title": "We developed everything ourselves",
+            "main_text": "We use no templates and no third-party content management system. We design and program the core of the system, the administration and the look of every website. That is why we know what is inside and can change anything.\n\nThe core is ready and tested: sign-in, permissions, a record of changes and protection against attacks. On your project we can therefore focus on what is different about you.",
+            "layer_1": "Your system",
+            "layer_2": "Administration",
+            "layer_3": "Our own core",
+            "r1": {
+                "title": "A fixed price in the contract",
+                "text": "You know in advance how much you will pay. The scope, the deadline and the price go into the contract, and the price does not change for the agreed scope. If you want something extra, we price it separately and start after you approve it."
+            },
+            "r2": {
+                "title": "No deposit",
+                "text": "You pay nothing during development, the whole price is due only on completion. You see the finished system before you pay for it. If you end the cooperation early, you pay only a proportional part for the finished work."
+            },
+            "r3": {
+                "title": "Our errors fixed free of charge",
+                "text": "The system is updated over time and now and then something can break. When you find an error in our code, just report it and we fix it free of charge. There is no time limit, even if it shows up years later."
+            },
+            "r4": {
+                "title": "The system is yours",
+                "text": "When the work is finished, we hand over the code, the data and the documentation and show you how to work with the system. You can continue with us or with anyone else. Thanks to the documentation another programmer will find their way around too."
+            }
         }
     },
     "jobs": {
@@ -815,9 +922,9 @@
         "list_header_1": "Careers",
         "list_hero_sub": "We're looking for enthusiastic people who want to create products they'll be proud of.",
         "list_section_label": "Open positions",
-        "list_cta_eyebrow": "Didn't find a match?",
+        "list_cta_eyebrow": "Did not find your position?",
         "list_write_us_prompt": "Write to us",
-        "list_cta_sub": "Send us an unsolicited application — we're always happy to meet exceptional people.",
+        "list_cta_sub": "Write to us what you can do and what you would like to do. If there is work for you, we will get in touch.",
         "list_cta_email_btn": "Send an e-mail",
         "back_link": "Back to job listings",
         "not_found": "Position not found",
@@ -864,7 +971,40 @@
         "form_email_limit": "We have recently received several applications from this e-mail address. You can send another one later, or contact us by e-mail.",
         "form_check_fields": "Please check the highlighted fields and send the application again.",
         "form_position_closed": "This position is not open any more. Please have a look at the other positions.",
-        "form_message_max_error": "The message may not be longer than 5,000 characters."
+        "form_message_max_error": "The message may not be longer than 5,000 characters.",
+        "how": {
+            "heading": "What working with us looks like",
+            "expect_title": "What to expect",
+            "start_title": "How we start",
+            "e1": {
+                "title": "As a freelancer.",
+                "text": "We work together under a contract, it is not employment."
+            },
+            "e2": {
+                "title": "From home.",
+                "text": "We communicate by phone, on Google Meet and in writing."
+            },
+            "e3": {
+                "title": "You manage your time.",
+                "text": "The agreed deadline matters, not the working hours."
+            },
+            "e4": {
+                "title": "What we work on.",
+                "text": "Websites, e-shops and company systems on our own core. We build them mainly in Angular and Laravel."
+            },
+            "s1": {
+                "title": "Send an application",
+                "text": "A CV and a few sentences about what you can do are enough."
+            },
+            "s2": {
+                "title": "We have a call",
+                "text": "We go through your experience and tell you what we are working on."
+            },
+            "s3": {
+                "title": "We agree the first job",
+                "text": "The scope, the deadline and the pay are clear before the start."
+            }
+        }
     },
     "contact": {
         "attachment_uploader": {
@@ -886,7 +1026,7 @@
             "form": "Write to us"
         },
         "brand_headline": "Let's\nwork together.",
-        "brand_sub": "We'd love to hear your idea — from the first call to the product launch.",
+        "brand_sub": "A few sentences are enough. We reply within 48 hours.",
         "form_title": "Enquiry form",
         "card_title": "Write to us",
         "attachment_add": "Add attachment",
@@ -937,6 +1077,23 @@
         "thank_you": {
             "title": "Thank you!",
             "text": "We have received your message. We usually reply within 48 hours — at the latest on the next business day."
+        },
+        "brief": {
+            "title": "What helps us to know",
+            "items": [
+                "What you need: a website, an e-shop or a system",
+                "What it is for and who will use it",
+                "When it should be finished",
+                "An approximate budget, if you have one",
+                "Links to websites you like"
+            ],
+            "note": "You do not need to have everything. We will fill in the rest together."
+        },
+        "call": {
+            "title": "Would you rather talk?",
+            "text": "The first consultation takes 15 to 20 minutes, it is free and does not commit you to anything. We connect over the phone or on Google Meet.",
+            "button": "Arrange a consultation",
+            "message": "I would like to arrange a first consultation. It suits me: "
         }
     },
     "not_found": {

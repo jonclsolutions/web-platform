@@ -14,12 +14,14 @@
  *   - a failed submit shows its reason above the button (no toast over the navigation) and a
  *     successful one clears it (VP-19).
  *   Layout (design A, 2026-12): the form sits in one card - topic as chips (radio buttons), labels
- *   inside the field boxes, attachments behind a link.
+ *   inside the field boxes, attachments behind a link. Beside it a list of what helps us to know,
+ *   under it the free consultation (its button prepares the message). `?type=` chooses the topic.
  * @dependencies CaptchaComponent, MultiFileUploadComponent, UploadRulesService, public-form-errors,
  *   phone-number
  */
 import { Component, ChangeDetectionStrategy, ViewChild, signal, inject } from '@angular/core';
-import { RouterModule } from '@angular/router';
+import { DOCUMENT } from '@angular/common';
+import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { MultiFileUploadComponent } from '../../../../shared/components/multi-file-upload/multi-file-upload.component';
@@ -33,12 +35,13 @@ import * as Web from '../web-providers';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ContactNetworkComponent, NetworkItem } from './contact-network/contact-network.component';
+import { WebIconComponent } from '../components/web-icon/web-icon.component';
 import { companyDisplayName } from '../../../../shared/utils/company-name';
 
 @Component({
 selector: 'app-contact',
 standalone: true,
-imports: [RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective, ContactNetworkComponent],
+imports: [RouterModule, ReactiveFormsModule, MultiFileUploadComponent, CaptchaComponent, RevealDirective, RevealTextDirective, ContactNetworkComponent, WebIconComponent],
 templateUrl: './contact.component.html',
 styleUrls: ['../shared-styles/form-fields.css', './contact.component.css', './contact-network-frame.css'],
 changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +51,8 @@ export class ContactComponent extends BasePublicComponent {
   /** Attachment rules of the API (allowed types, limits) - null until loaded / when unavailable. */
   attachmentRules: UploadRule | null = null;
   private uploadRules = inject(UploadRulesService);
+  private readonly route = inject(ActivatedRoute, { optional: true });
+  private readonly document = inject(DOCUMENT);
 protected readonly translationKey = 'contact';
 protected override readonly loadSiteSettings = true;
 
@@ -66,6 +71,8 @@ readonly topics = ['new_project', 'support', 'careers', 'other'] as const;
 /** The attachment uploader is shown (opened by the "Add attachment" link; stays open). */
 attachmentsOpen = false;
 stats: { value: string; label: string }[] = [];
+/** What helps us to know - the list beside the form (texts `contact.brief.items`). */
+briefItems: string[] = [];
 
 /** Invisible bot protection (Turnstile + honeypot) - supplies the token on submit. */
 @ViewChild(CaptchaComponent) captcha!: CaptchaComponent;
@@ -91,6 +98,8 @@ this.currentLanguage$
 
 // Hook called after the translations are loaded
 protected override onTranslationsLoaded(translations: any): void {
+const brief = this.t?.brief?.items;
+this.briefItems = Array.isArray(brief) ? brief.filter(item => typeof item === 'string' && item.trim()) : [];
 // Extract the 'home' data for the statistics
 const h = translations.home;
 if (h) {
@@ -107,12 +116,36 @@ this.stats = [
    */
   private initForm(): void {
 this.contactForm = this.fb.group({
-subject: ['new_project', Validators.required],
+subject: [this.topicFromAddress(), Validators.required],
 email: ['', [Validators.required, Validators.email]],
 phone: ['', [phoneNumberValidator, Validators.maxLength(PHONE_MAX_LENGTH)]],
 message: ['', [Validators.required, Validators.minLength(10), Validators.maxLength(10000)]],
 gdpr: [false, Validators.requiredTrue],
     });
+  }
+
+  /**
+   * @description Topic of the address (`/contact?type=careers`): the links of the other pages choose
+   *   it. Anything that is not a topic of the form is a new project.
+   * @returns One of `topics`.
+   */
+  private topicFromAddress(): string {
+    const type = this.route?.snapshot?.queryParamMap?.get('type') ?? '';
+    return (this.topics as readonly string[]).includes(type) ? type : 'new_project';
+  }
+
+  /**
+   * @description "Arrange a consultation": a new project with a prepared message (a message the
+   *   visitor already wrote stays) and the cursor at its end, so only the time has to be added.
+   */
+  arrangeCall(): void {
+    const message = this.contactForm.get('message');
+    this.contactForm.patchValue({ subject: 'new_project' });
+    if (!message?.value?.trim()) message?.setValue(this.t?.call?.message ?? '');
+    const field = this.document.getElementById('message') as HTMLTextAreaElement | null;
+    field?.focus();
+    field?.setSelectionRange(field.value.length, field.value.length);
+    this.cdr.markForCheck();
   }
 
 get btnText(): string {

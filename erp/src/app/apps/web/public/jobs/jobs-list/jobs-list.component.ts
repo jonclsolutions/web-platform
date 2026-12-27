@@ -5,7 +5,7 @@
  * @author JS
  * @created 2025
  * @description Careers page: the list of the open positions (title, short description) linking
- * to their detail. The positions come from the database (admin: web/edit-website, tab Jobs) in all
+ * to their detail, how the cooperation works and a call for those who found no position. The positions come from the database (admin: web/edit-website, tab Jobs) in all
  * languages; the static texts of the page from the `jobs` translations.
  * @note A text missing in the current language shows 'Cannot load text' (WebContentService).
  * @dependencies
@@ -38,6 +38,9 @@ export class JobsListComponent extends BasePublicComponent {
   protected override readonly loadSiteSettings = true;
 
   availableJobs: JobItem[] = [];
+  /** Texts of "What to expect" and "How we start" (jobs.how), in order. */
+  readonly expectKeys = ['e1', 'e2', 'e3', 'e4'] as const;
+  readonly startKeys = ['s1', 's2', 's3'] as const;
 
   private readonly webContent = inject(WebContentService);
 

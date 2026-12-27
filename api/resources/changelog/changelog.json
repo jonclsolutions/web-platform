@@ -1,6 +1,36 @@
 {
     "unreleased": [
         {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Home page: what we build (website, e-shop, custom system) with the starting prices. About us: why work with us. Projects: a way on after the last project."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Services page: how the payments go (fixed price, no deposit), a picture of the project portal and questions about the cooperation."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Contact: what to write in the enquiry and a free consultation that prepares the message; links choose the topic of the form. Careers: how the cooperation works and a call for those who found no position."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Home page and About us: new figures (no deposit, no third-party templates) and updated texts about our own core."
+        },
+        {
+            "type": "fixed",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Client portal: the chosen section of the menu and the main buttons are readable in the light mode (their text was black on black)."
+        },
+        {
             "type": "changed",
             "area": "web",
             "part": "public",

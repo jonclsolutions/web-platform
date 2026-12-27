@@ -1,0 +1,63 @@
+/*
+    @file: home-offer.component.css
+    @path: /src/app/apps/web/public/home/home-offer/home-offer.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: What we build on the home page: three columns, on phones rows with the picture on the left.
+    @usage: section.offer > h2.offer-title + .offer-row > a.offer-item (.offer-pic, .offer-name, .offer-text, .offer-price) + .offer-more
+    @dependencies: apps/web/public/shared-styles/theme.css (tokens)
+*/
+
+:host { display: block; }
+
+.offer {
+  position: relative;
+  z-index: 1;
+  max-width: calc(var(--max-w) + var(--gutter) * 2);
+  margin: 0 auto;
+  padding: calc(var(--section-y) / 2) var(--gutter);
+  box-sizing: border-box;
+}
+.offer-title { margin: 0; text-align: center; font: 600 var(--fs-h2)/1.25 var(--ff-heading); color: var(--heading); }
+.offer-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--head-gap); }
+.offer-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0 28px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+}
+.offer-item + .offer-item { border-left: 1px solid var(--border); }
+.offer-pic { display: grid; place-items: end center; height: 156px; margin-bottom: 22px; }
+.offer-pic img { display: block; width: auto; height: 150px; transition: transform 0.35s var(--ease-out); }
+.offer-name { font: 600 var(--fs-h3-card)/1.35 var(--ff-heading); color: var(--heading); }
+.offer-text { max-width: 280px; margin-top: 8px; font: 400 var(--fs-text)/1.6 var(--ff-text); color: var(--text-soft); text-wrap: balance; }
+.offer-price { margin-top: auto; padding-top: 14px; font: 600 1.3rem/1.2 var(--ff-heading); color: var(--heading); }
+.offer-price small { font: 400 0.9rem/1.3 var(--ff-text); color: var(--text-soft); }
+.offer-item:hover img { transform: translateY(-4px); }
+.offer-item:hover .offer-name { color: var(--accent); }
+.offer-item:focus-visible, .offer-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+
+.offer-more { display: flex; justify-content: center; margin: 28px 0 0; }
+.offer-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: 600 0.98rem/1.2 var(--ff-text); color: var(--accent); text-decoration: none; }
+.offer-link:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .offer-row { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+  .offer-item { display: grid; grid-template-columns: 92px minmax(0, 1fr); justify-items: start; column-gap: 20px; padding: 22px 0; text-align: left; }
+  .offer-item + .offer-item { border-left: 0; border-top: 1px solid var(--border); }
+  .offer-pic { grid-row: 1 / span 3; height: auto; margin: 0; place-items: start; }
+  .offer-pic img { width: 92px; height: auto; }
+  .offer-text { margin-top: 4px; }
+  .offer-price { margin: 0; padding-top: 8px; font-size: 1.15rem; }
+  .offer-more { margin-top: 12px; }
+}
+@media (max-width: 600px) {
+  .offer { --gutter: 16px; --section-y: 64px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-pic img { transition: none; }
+}

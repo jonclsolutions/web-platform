@@ -159,6 +159,13 @@
 
 .info-link:hover { color: var(--clr-accent); text-decoration: underline; }
 
+/* What helps us to know: a list with ticks */
+.brief-title { margin: 0; font: 600 1.15rem/1.35 'Poppins', var(--ff-display); color: var(--clr-text); }
+.brief-list { display: grid; gap: 12px; margin: 18px 0 0; padding: 0; list-style: none; }
+.brief-list li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 14px; font: 400 1.02rem/1.45 var(--ff-display); color: #e4e4e7; }
+.brief-list app-web-icon { margin-top: 3px; color: var(--clr-accent); }
+.brief-note { margin: 18px 0 0; font: 400 1rem/1.5 var(--ff-display); color: #b4b4b5; }
+
 /* Social networks */
 .social-row {
   display: flex;
@@ -187,6 +194,8 @@
 .panel-right {
   grid-column: 3;
   display: flex;
+  flex-direction: column;
+  gap: 8px;
   align-items: center;
   justify-content: center;
   padding: var(--hero-top) 0 var(--section-y) var(--panel-pad);
@@ -202,6 +211,39 @@
   width: 100%;
   max-width: 640px;
   padding: 40px 44px 34px;
+}
+
+/* The free consultation under the form: as wide as the fields of the form */
+.call-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px 24px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 552px;
+  padding: 24px 26px;
+  border: 1px solid rgba(198, 242, 78, 0.4);
+  border-radius: 18px;
+  background: #141416;
+}
+.call-title { margin: 0; font: 600 1.15rem/1.35 'Poppins', var(--ff-display); color: var(--clr-text); }
+.call-text { margin: 8px 0 0; font: 400 1rem/1.55 var(--ff-display); color: #b4b4b5; }
+.call-btn {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--clr-accent);
+  border-radius: 999px;
+  background: var(--clr-accent);
+  color: var(--on-accent, #0b0b0c);
+  font: 600 0.92rem/1.2 'Poppins', var(--ff-display);
+  cursor: pointer;
+  transition: background var(--transition);
+}
+.call-btn:hover { background: #d4f76a; }
+.call-btn:focus-visible { outline: 2px solid var(--clr-accent); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .call-card { grid-template-columns: minmax(0, 1fr); padding: 22px 18px; }
 }
 
 .card-head { margin-bottom: 26px; }

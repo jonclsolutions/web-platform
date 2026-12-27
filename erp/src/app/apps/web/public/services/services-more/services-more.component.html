@@ -5,7 +5,7 @@
     @author: JS
     @created: 2026
     @description: The added blocks of the Services page - one per `block`: proof (highlighted projects +
-        quotes), prices (orientation + payments), care (monitoring and maintenance), faq (questions
+        quotes), prices (how the payments go), portal (the project portal with its picture), care (monitoring and maintenance), faq (questions
         with answers) and team (About us + technologies). A block or an item without its texts is
         not rendered (ServicesMoreComponent).
 -->
@@ -59,39 +59,64 @@
   }
 
   @case ('prices') {
-    @if (prices.length) {
-      <section class="more" aria-labelledby="more-prices">
-        <div class="more-head">
-          <h2 class="more-title" id="more-prices" [appRevealText]="m['prices']?.header"></h2>
-          <p class="more-lead" appReveal>{{ m['prices']?.lead }}</p>
-        </div>
-        <div class="more-grid more-grid--4" appReveal="group">
-          @for (price of prices; track price.name) {
-            <div class="more-card more-price">
-              <h3 class="more-card-title">{{ price.name }}</h3>
-              @if (price.from) {
-                <p class="more-price-value">{{ m['prices']?.from }} {{ price.from }}</p>
-              }
-              @if (price.weeks) {
-                <p class="more-price-time">
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"
-                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-                  {{ m['prices']?.time }} {{ price.weeks }}
-                </p>
-              }
-            </div>
-          }
-        </div>
-        @if (paySteps.length) {
-          <div class="more-card more-pay" appReveal>
-            <p class="more-pay-title">{{ m['prices']?.pay_title }}</p>
-            <ol class="more-pay-steps">
-              @for (step of paySteps; track step; let i = $index) {
-                <li [style.--i]="i">{{ step }}</li>
-              }
-            </ol>
+    <!-- how the payments go: nothing until the work is done, the whole price at the end -->
+    @if (paySteps.length) {
+      <section class="more" aria-labelledby="more-pay">
+        <div class="more-card more-pay" appReveal>
+          <div class="more-pay-head">
+            <h2 class="more-pay-title" id="more-pay">{{ m['prices']?.pay_title }}</h2>
+            <p class="more-pay-lead">{{ m['prices']?.pay_lead }}</p>
           </div>
-        }
+          <ol class="more-pay-steps" [style.--count]="paySteps.length">
+            @for (step of paySteps; track step.title; let last = $last) {
+              <li [class.more-pay-step--last]="last">
+                <p class="more-pay-amount">{{ step.amount }}</p>
+                <span class="more-pay-dot" aria-hidden="true"></span>
+                <h3 class="more-card-title">{{ step.title }}</h3>
+                <p class="more-pay-text">{{ step.text }}</p>
+              </li>
+            }
+          </ol>
+          <p class="more-pay-note">{{ m['prices']?.pay_note }}</p>
+        </div>
+      </section>
+    }
+  }
+
+  @case ('portal') {
+    @if (portalPoints.length) {
+      <section class="more more-portal" aria-labelledby="more-portal">
+        <div>
+          <h2 class="more-title" id="more-portal" [appRevealText]="m['portal']?.header"></h2>
+          <p class="more-portal-lead" appReveal>{{ m['portal']?.text }}</p>
+          <ol class="more-portal-points" appReveal="group">
+            @for (point of portalPoints; track point.title; let i = $index) {
+              <li>
+                <span class="more-portal-num" aria-hidden="true">{{ i + 1 }}</span>
+                <div>
+                  <h3 class="more-portal-name">{{ point.title }}</h3>
+                  <p class="more-portal-text">{{ point.text }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+        <div class="more-portal-shot" appReveal>
+          <div class="more-portal-frame">
+            <div class="more-portal-window">
+              <div class="more-portal-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+              <picture>
+                <source media="(max-width: 640px)" srcset="assets/images/services/portal/portal-phone.webp" width="780" height="1520">
+                <img src="assets/images/services/portal/portal-desktop.webp" width="2048" height="1146" [alt]="m['portal']?.alt ?? ''"
+                     loading="lazy" decoding="async">
+              </picture>
+            </div>
+            <!-- the numbers of the points beside their places in the picture (wide screens only) -->
+            @for (mark of portalMarks; track $index) {
+              <span class="more-portal-num more-portal-mark" aria-hidden="true" [style.left.%]="mark.x" [style.top.%]="mark.y">{{ $index + 1 }}</span>
+            }
+          </div>
+        </div>
       </section>
     }
   }
@@ -134,19 +159,20 @@
         </div>
         <div class="more-faq" appReveal="group">
           @for (item of questions; track item.q; let i = $index) {
-            <div class="more-card more-faq-item" [class.more-faq-item--open]="item.open">
+            <div class="more-faq-item" [class.more-faq-item--open]="item.open">
               <h3 class="more-faq-q">
                 <button type="button" [id]="'more-faq-q-' + i" [attr.aria-expanded]="item.open"
                         [attr.aria-controls]="'more-faq-a-' + i" (click)="toggle(item)">
-                  <span>{{ item.q }}</span>
-                  <span class="more-faq-plus" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
-                         stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                  <span class="more-faq-num" aria-hidden="true">{{ (i + 1).toString().padStart(2, '0') }}</span>
+                  <span class="more-faq-text">{{ item.q }}</span>
+                  <span class="more-faq-chevron" aria-hidden="true">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                      <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
                   </span>
                 </button>
               </h3>
-              <div class="more-faq-a" role="region" [id]="'more-faq-a-' + i" [attr.aria-labelledby]="'more-faq-q-' + i"
-                   [hidden]="!item.open">
+              <div class="more-faq-a" role="region" [id]="'more-faq-a-' + i" [attr.aria-labelledby]="'more-faq-q-' + i">
                 <p>{{ item.a }}</p>
               </div>
             </div>

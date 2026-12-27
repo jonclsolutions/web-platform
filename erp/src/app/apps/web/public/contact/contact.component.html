@@ -26,6 +26,19 @@
   [target]="formCard"
   [bound]="panelLeft"></app-contact-network>
 
+<!-- What to write in the enquiry -->
+@if (briefItems.length) {
+<div class="brief">
+<h2 class="brief-title">{{ t.brief?.title }}</h2>
+<ul class="brief-list">
+@for (item of briefItems; track item) {
+<li><app-web-icon name="check" [size]="18"></app-web-icon><span>{{ item }}</span></li>
+}
+</ul>
+<p class="brief-note">{{ t.brief?.note }}</p>
+</div>
+}
+
 <div class="social-row">
 @for (link of socialLinks; track link.id) {
 <a [href]="link.url" target="_blank" rel="noopener" class="social-link" [attr.aria-label]="link.name">
@@ -182,6 +195,17 @@
 
 }
 </div>
+
+<!-- The free consultation: the button prepares the message of the form above -->
+@if (!isSubmitted() && t.call?.title) {
+<section class="call-card" appReveal aria-labelledby="contact-call-title">
+<div>
+<h2 class="call-title" id="contact-call-title">{{ t.call?.title }}</h2>
+<p class="call-text">{{ t.call?.text }}</p>
+</div>
+<button type="button" class="call-btn" (click)="arrangeCall()">{{ t.call?.button }}</button>
+</section>
+}
 
 </main>
 

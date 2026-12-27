@@ -106,4 +106,15 @@ describe('ReferencesComponent', () => {
       }
     }
   });
+
+  /**
+   * @description After the last project the page leads on to Services and to the contact form.
+   * @input The page.
+   * @output Links of the call: /services, /contact.
+   */
+  it('leads on after the last project', () => {
+    create();
+    const links = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.ref-cta a'));
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/services', '/contact']);
+  });
 });

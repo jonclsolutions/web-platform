@@ -1,0 +1,30 @@
+<!--
+    @file: home-offer.component.html
+    @path: /src/app/apps/web/public/home/home-offer/home-offer.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: What we build: three links to Services divided by thin lines (picture, name, sentence,
+        starting price incl. VAT) and the link to all services.
+-->
+@if (items.length) {
+  <section class="offer" aria-labelledby="home-offer-title">
+    <h2 class="offer-title" id="home-offer-title" [appRevealText]="t['heading']"></h2>
+    <div class="offer-row" appReveal="group">
+      @for (item of items; track item.key) {
+        <a class="offer-item" routerLink="/services">
+          <span class="offer-pic"><img [src]="item.image" [attr.width]="item.width" [attr.height]="item.height" alt="" loading="lazy" decoding="async"></span>
+          <span class="offer-name">{{ item.name }}</span>
+          <span class="offer-text">{{ item.text }}</span>
+          <span class="offer-price">{{ item.price }} <small>{{ t['vat'] }}</small></span>
+        </a>
+      }
+    </div>
+    <p class="offer-more" appReveal>
+      <a class="offer-link" routerLink="/services">{{ t['link'] }}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </p>
+  </section>
+}

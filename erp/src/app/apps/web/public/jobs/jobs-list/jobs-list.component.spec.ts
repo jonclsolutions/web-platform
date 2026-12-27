@@ -70,4 +70,27 @@ describe('JobsListComponent', () => {
     create(throwError(() => new Error('down')));
     expect(fixture.componentInstance.availableJobs).toEqual([]);
   });
+
+  /**
+   * @description How the cooperation works (4 + 3 points) and the call for those who found no
+   *   position, leading to the contact form with the topic of careers; without its texts the first
+   *   part is hidden.
+   * @input jobs.how and list_cta_* filled; the default texts of the other tests.
+   * @output 4 expectations, 3 steps, link /contact?type=careers; then no .jobs-how.
+   */
+  it('shows how the cooperation works and the call', () => {
+    const point = (title: string) => ({ title, text: 'x' });
+    ctx = createPublicPageContext({ translations: { jobs: { list_cta_eyebrow: 'No match?', list_write_us_prompt: 'Write', how: { heading: 'How', e1: point('a'), e2: point('b'), e3: point('c'), e4: point('d'), s1: point('1'), s2: point('2'), s3: point('3') } } }, settings: { settings: {} } });
+    ctx.publicData.get.and.returnValue(of([]));
+    TestBed.configureTestingModule({ imports: [JobsListComponent], providers: ctx.providers });
+    fixture = TestBed.createComponent(JobsListComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(Array.from(el.querySelectorAll('.jobs-expect strong')).map(n => n.textContent)).toEqual(['a', 'b', 'c', 'd']);
+    expect(Array.from(el.querySelectorAll('.jobs-start-name')).map(n => n.textContent)).toEqual(['1', '2', '3']);
+    expect(el.querySelector('.jobs-cta-btn')!.getAttribute('href')).toBe('/contact?type=careers');
+    TestBed.resetTestingModule();
+    create();
+    expect(fixture.nativeElement.querySelector('.jobs-how')).toBeNull();
+  });
 });

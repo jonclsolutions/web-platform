@@ -58,7 +58,7 @@
         "more_button_link_text": "Vollständige Liste hier",
         "hero_eyebrow": "Portfolio & Referenzen",
         "hero_sub": "Ein Überblick über Projekte, an denen wir gearbeitet haben. Jedes Projekt ist für uns Herausforderung und Geschichte zugleich.",
-        "stat_1_num": "10+",
+        "stat_1_num": "3",
         "stat_1_label": "abgeschlossene Projekte",
         "stat_2_num": "4",
         "stat_2_label": "Jahre Entwicklung",
@@ -140,10 +140,6 @@
                 "quotes": []
             },
             "prices": {
-                "header": "Richtpreis und Projektdauer",
-                "lead": "Den genauen Preis legen wir immer nach einer Beratung anhand des Umfangs fest.",
-                "from": "ab",
-                "time": "in der Regel",
                 "pay_title": "So wird bezahlt",
                 "pay_steps": []
             },
@@ -508,8 +504,8 @@
             "cta_secondary": "Unsere Leistungen",
             "stat_1_num": "4 Jahre",
             "stat_1_label": "am Markt",
-            "stat_2_num": "10+",
-            "stat_2_label": "abgeschlossene Projekte"
+            "stat_2_num": "0 CZK",
+            "stat_2_label": "Anzahlung"
         },
         "faq": {
             "heading": "Bevor Sie schreiben – vielleicht steht die Antwort schon hier",
@@ -572,8 +568,8 @@
                 "label": "abgeschlossene Projekte"
             },
             "s3": {
-                "num": "6",
-                "label": "eigene Anwendungen"
+                "num": "0",
+                "label": "fremde Vorlagen"
             }
         },
         "services": {

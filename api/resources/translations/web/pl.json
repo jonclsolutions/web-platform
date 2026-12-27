@@ -58,7 +58,7 @@
         "more_button_link_text": "Pełna lista tutaj",
         "hero_eyebrow": "Portfolio i realizacje",
         "hero_sub": "Przegląd projektów, nad którymi pracowaliśmy. Każdy projekt jest dla nas wyzwaniem i historią.",
-        "stat_1_num": "10+",
+        "stat_1_num": "3",
         "stat_1_label": "zrealizowanych projektów",
         "stat_2_num": "4",
         "stat_2_label": "lata w branży",
@@ -98,7 +98,7 @@
         "group_company": "Firma",
         "group_support": "Wsparcie",
         "ico_label": "Nr identyfikacyjny (IČO)",
-        "dic_label": "NIP \/ VAT",
+        "dic_label": "NIP / VAT",
         "contact_header": "Kontakt",
         "copyright_text": "© {year} Wszelkie prawa zastrzeżone.",
         "language_label": "Język"
@@ -140,10 +140,6 @@
                 "quotes": []
             },
             "prices": {
-                "header": "Orientacyjna cena i czas realizacji",
-                "lead": "Dokładną cenę zawsze ustalamy po konsultacji, w zależności od zakresu.",
-                "from": "od",
-                "time": "zwykle",
                 "pay_title": "Jak wygląda płatność",
                 "pay_steps": []
             },
@@ -508,8 +504,8 @@
             "cta_secondary": "Nasze usługi",
             "stat_1_num": "4 lata",
             "stat_1_label": "na rynku",
-            "stat_2_num": "10+",
-            "stat_2_label": "zrealizowanych projektów"
+            "stat_2_num": "0 CZK",
+            "stat_2_label": "zaliczki"
         },
         "faq": {
             "heading": "Zanim napiszesz, być może odpowiedź już tu jest",
@@ -572,8 +568,8 @@
                 "label": "zrealizowane projekty"
             },
             "s3": {
-                "num": "6",
-                "label": "własnych aplikacji"
+                "num": "0",
+                "label": "obcych szablonów"
             }
         },
         "services": {

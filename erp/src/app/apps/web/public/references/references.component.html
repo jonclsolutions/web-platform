@@ -59,5 +59,20 @@
     </ul>
   </div>
 
+  <!-- Way on after the last project (the same as under a case study) -->
+  <section class="ref-cta">
+    <div class="cta-row">
+      <div class="cta-block" appReveal>
+        <p class="cta-text">{{ t.cta_1_text }}</p>
+        <a routerLink="/services" class="cta-btn">{{ t.cta_1_btn }}</a>
+      </div>
+      <div class="cta-divider" aria-hidden="true" appScrollEffect="draw-y"></div>
+      <div class="cta-block" appReveal [revealDelay]="0.14">
+        <p class="cta-text">{{ t.cta_2_text }}</p>
+        <a routerLink="/contact" class="cta-btn cta-btn--accent">{{ t.cta_2_btn }}</a>
+      </div>
+    </div>
+  </section>
+
 </div>
 }

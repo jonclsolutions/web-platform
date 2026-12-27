@@ -32,6 +32,7 @@ import { WebMotionService } from '../motion/web-motion.service';
 import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
+import { HomeOfferComponent } from './home-offer/home-offer.component';
 import { SystemMapComponent } from './system-map/system-map.component';
 import { MediaSlotDirective } from '../../../../public/media/media-slot.directive';
 import { PublicMediaService } from '../../../../public/media/public-media.service';
@@ -110,7 +111,7 @@ interface TileFlight {
   templateUrl: './home.component.html',
   styleUrls: ['../shared-styles/theme.css', './home.component.css'],
   standalone: true,
-  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, SystemMapComponent],
+  imports: [RouterLink, RevealDirective, RevealTextDirective, ScrollEffectDirective, MediaSlotDirective, SystemMapComponent, HomeOfferComponent],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class HomeComponent extends BasePublicComponent {

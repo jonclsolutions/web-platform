@@ -105,6 +105,8 @@
 -->
 <app-scroll-steps id="svc-cooperation" [steps]="cooperationSteps" chapter="01" [heading]="t.colab?.colab_procces_header ?? ''"
   [lead]="t.colab?.lead ?? ''" [next]="t.colab?.next_hint ?? ''"></app-scroll-steps>
+<!-- the project portal the cooperation ends in (its picture with sample data) -->
+<app-services-more block="portal" [texts]="t"></app-services-more>
 <app-scroll-steps [steps]="steps" chapter="02" [heading]="t.info_header_2 ?? ''" [lead]="t.steps?.lead ?? ''"
   [connectTop]="true"></app-scroll-steps>
       </div>
@@ -112,7 +114,7 @@
     </div>
   </section>
 
-  <!-- added blocks (ServicesMoreComponent): proof and price orientation before the scope table;
+  <!-- added blocks (ServicesMoreComponent): proof and how the payments go before the scope table;
        a block without its texts is not shown -->
   <app-services-more block="proof" [texts]="t"></app-services-more>
   <app-services-more block="prices" [texts]="t"></app-services-more>

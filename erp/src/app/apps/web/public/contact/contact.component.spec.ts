@@ -19,6 +19,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 
 import { By } from '@angular/platform-browser';
+import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { ContactComponent } from './contact.component';
 import { MultiFileUploadComponent } from '../../../../shared/components/multi-file-upload/multi-file-upload.component';
 import { AlertDialogService } from '../../../../core/services/alert-dialog.service';
@@ -80,6 +81,52 @@ describe('ContactComponent', () => {
     expect(component.attachmentUploaderTexts).toEqual({});
     component.t = null;
     expect(component.btnText).toBe('...');
+  });
+
+  /**
+   * @description What to write (only filled items) and the free consultation: its button chooses a
+   *   new project, prepares the message and puts the cursor into it; a written message stays; after
+   *   sending the card is gone.
+   * @input brief.items ['What', '']; call texts; topic 'other'; click; then own message + click; sent.
+   * @output 1 item; message 'Call me: ', topic 'new_project', the message focused; own message
+   *   kept; no card.
+   */
+  it('helps with the enquiry and arranges a consultation', () => {
+    expect(fixture.nativeElement.querySelector('.brief, .call-card')).toBeNull();
+    ctx.setTranslations({ contact: { ...contact, brief: { title: 'Tell us', items: ['What', ''], note: 'Rest later' }, call: { title: 'Talk?', text: 'Free', button: 'Arrange', message: 'Call me: ' } } });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    expect(Array.from(el.querySelectorAll('.brief-list li')).map(li => li.textContent?.trim())).toEqual(['What']);
+    component.contactForm.get('subject')!.setValue('other');
+    const button = el.querySelector('.call-btn') as HTMLButtonElement;
+    button.click();
+    expect(component.contactForm.get('message')!.value).toBe('Call me: ');
+    expect(component.contactForm.get('subject')!.value).toBe('new_project');
+    expect(document.activeElement?.id).toBe('message');
+    component.contactForm.get('message')!.setValue('My own text');
+    button.click();
+    expect(component.contactForm.get('message')!.value).toBe('My own text');
+    component.isSubmitted.set(true);
+    fixture.detectChanges();
+    expect(el.querySelector('.call-card')).toBeNull();
+  });
+
+  /**
+   * @description The topic of the address is chosen, anything else is a new project.
+   * @input ?type=careers; ?type=audit.
+   * @output 'careers'; 'new_project'.
+   */
+  it('chooses the topic of the address', () => {
+    for (const [type, topic] of [['careers', 'careers'], ['audit', 'new_project']]) {
+      TestBed.resetTestingModule();
+      const page = createPublicPageContext({ translations: { contact, home }, settings: { settings: {} } });
+      const route = { snapshot: { queryParamMap: convertToParamMap({ type }) } };
+      TestBed.configureTestingModule({ imports: [ContactComponent], providers: [...page.providers, { provide: ActivatedRoute, useValue: route }] });
+      const other = TestBed.createComponent(ContactComponent);
+      other.detectChanges();
+      expect(other.componentInstance.contactForm.get('subject')!.value).toBe(topic);
+    }
   });
 
   /**

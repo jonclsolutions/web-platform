@@ -124,6 +124,26 @@ describe('PortalLayoutComponent', () => {
   }));
 
   /**
+   * @description The chosen section of the menu is readable: white text on the dark pill of the
+   *   light mode (it was black on black).
+   * @input The page with the shared colours --color-white / --color-zinc-900 set.
+   * @output Text rgb(255, 255, 255) on rgb(24, 24, 27).
+   */
+  it('writes the chosen section in a readable colour', fakeAsync(() => {
+    const root = document.documentElement.style;
+    root.setProperty('--color-white', '#ffffff');
+    root.setProperty('--color-zinc-900', '#18181b');
+    open('/projects/tok/overview');
+    const item = el().querySelector('.pp-nav-item.active') as HTMLElement;
+    item.style.transition = 'none';
+    expect(getComputedStyle(item).color).toBe('rgb(255, 255, 255)');
+    expect(getComputedStyle(item).backgroundColor).toBe('rgb(24, 24, 27)');
+    root.removeProperty('--color-white');
+    root.removeProperty('--color-zinc-900');
+    finish();
+  }));
+
+  /**
    * @description The colour mode of the client account applies while the portal is shown: dark
    *   from the first frame for an account that chose it, it follows a change of the account, and
    *   the page is light again when the portal is left.

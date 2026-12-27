@@ -58,7 +58,7 @@
         "more_button_link_text": "Liste complète ici",
         "hero_eyebrow": "Portfolio & réalisations",
         "hero_sub": "Un aperçu des projets sur lesquels nous avons travaillé. Chaque projet est pour nous à la fois un défi et une histoire.",
-        "stat_1_num": "10+",
+        "stat_1_num": "3",
         "stat_1_label": "projets réalisés",
         "stat_2_num": "4",
         "stat_2_label": "ans de développement",
@@ -140,10 +140,6 @@
                 "quotes": []
             },
             "prices": {
-                "header": "Prix indicatif et durée de réalisation",
-                "lead": "Nous fixons toujours le prix exact après une consultation, selon le périmètre.",
-                "from": "à partir de",
-                "time": "en général",
                 "pay_title": "Comment se passent les paiements",
                 "pay_steps": []
             },
@@ -508,8 +504,8 @@
             "cta_secondary": "Nos services",
             "stat_1_num": "4 ans",
             "stat_1_label": "sur le marché",
-            "stat_2_num": "10+",
-            "stat_2_label": "projets réalisés"
+            "stat_2_num": "0 CZK",
+            "stat_2_label": "d'acompte"
         },
         "faq": {
             "heading": "Avant de nous écrire, la réponse est peut-être déjà ici",
@@ -572,8 +568,8 @@
                 "label": "projets réalisés"
             },
             "s3": {
-                "num": "6",
-                "label": "applications maison"
+                "num": "0",
+                "label": "modèle externe"
             }
         },
         "services": {

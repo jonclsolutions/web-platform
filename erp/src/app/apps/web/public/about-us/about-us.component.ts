@@ -10,7 +10,7 @@
  *   lists below only fix the order of their keys.
  * @dependencies BasePublicComponent, RouterModule, MediaSlotDirective, RevealDirective,
  *   RevealTextDirective, ScrollEffectDirective, CountUpDirective (public web motion),
- *   AudienceBentoComponent, GrowthPathComponent, ServiceCircuitComponent (the circuit of "What we do")
+ *   AudienceBentoComponent, AboutWhyComponent, GrowthPathComponent, ServiceCircuitComponent (the circuit of "What we do")
  */
 
 import { Component, ChangeDetectionStrategy } from '@angular/core';
@@ -21,6 +21,7 @@ import { RevealDirective } from '../motion/reveal.directive';
 import { RevealTextDirective } from '../motion/reveal-text.directive';
 import { ScrollEffectDirective } from '../motion/scroll-effect.directive';
 import { CountUpDirective } from '../motion/count-up.directive';
+import { AboutWhyComponent } from './about-why/about-why.component';
 import { AudienceBentoComponent } from './audience-bento/audience-bento.component';
 import { ServiceCircuitComponent } from './service-circuit/service-circuit.component';
 import { GrowthPathComponent } from './growth-path/growth-path.component';
@@ -36,7 +37,7 @@ interface ServiceRow {
 @Component({
   selector: 'app-about-us',
   standalone: true,
-  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective, AudienceBentoComponent, GrowthPathComponent, ServiceCircuitComponent],
+  imports: [RouterModule, MediaSlotDirective, RevealDirective, RevealTextDirective, ScrollEffectDirective, CountUpDirective, AudienceBentoComponent, AboutWhyComponent, GrowthPathComponent, ServiceCircuitComponent],
   templateUrl: './about-us.component.html',
   styleUrls: ['../shared-styles/theme.css', '../shared-styles/cta.css', '../../../../shared/styles/base.css', '../shared-styles/content-page.css', './about-us.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush

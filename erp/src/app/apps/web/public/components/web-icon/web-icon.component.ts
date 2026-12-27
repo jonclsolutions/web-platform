@@ -16,7 +16,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 /** Names of the icons. */
 export type WebIconName = 'person' | 'team' | 'refresh' | 'globe' | 'layers' | 'box'
   | 'chat' | 'doc' | 'calendar' | 'pen' | 'key' | 'mail' | 'phone'
-  | 'shield' | 'list' | 'layout' | 'plug' | 'devices' | 'lifebuoy' | 'monitor' | 'search' | 'smartphone';
+  | 'shield' | 'list' | 'layout' | 'plug' | 'devices' | 'lifebuoy' | 'monitor' | 'search' | 'smartphone' | 'card' | 'check' | 'clock';
 
 /** Path data of every icon (circles and rectangles written as paths, stroke only). */
 const ICONS: Record<WebIconName, readonly string[]> = {
@@ -52,6 +52,9 @@ const ICONS: Record<WebIconName, readonly string[]> = {
   monitor: ['M3 4.5h18v12H3z', 'M8.5 20.5h7M12 16.5v4'],
   smartphone: ['M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5z', 'M10.5 18.5h3'],
   search: ['M4 11a7 7 0 1 0 14 0a7 7 0 1 0 -14 0', 'M16.2 16.2L21 21', 'M8.5 11l1.8 1.8 3.4-3.6'],
+  card: ['M5.5 6h13a2.5 2.5 0 0 1 2.5 2.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5v-8A2.5 2.5 0 0 1 5.5 6z', 'M3 10.5h18M7 15h3'],
+  check: ['M20 6L9 17l-5-5'],
+  clock: ['M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0', 'M12 7v5l3 2'],
   lifebuoy: [
     'M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0',
     'M8.5 12a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0 -7 0',

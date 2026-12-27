@@ -1,0 +1,39 @@
+<!--
+    @file: about-why.component.html
+    @path: /src/app/apps/web/public/about-us/about-why/about-why.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Why work with us: the card of the main reason with the layers of the system and the list of
+        four reasons.
+-->
+@if (shown) {
+  <section class="why" aria-labelledby="about-why-heading">
+    <h2 class="why-title" id="about-why-heading" [appRevealText]="texts?.['heading']"></h2>
+    <div class="why-grid">
+      <div class="why-main" appReveal>
+        <div>
+          <h3 class="why-main-title">{{ texts?.['main_title'] }}</h3>
+          <p class="why-main-text">{{ texts?.['main_text'] }}</p>
+        </div>
+        <!-- the layers of a system, from the project down to our own core -->
+        <ul class="why-layers">
+          <li>{{ texts?.['layer_1'] }}</li>
+          <li>{{ texts?.['layer_2'] }}</li>
+          <li>{{ texts?.['layer_3'] }}</li>
+        </ul>
+      </div>
+      <ul class="why-list" appReveal="group">
+        @for (reason of reasons; track reason.key) {
+          <li>
+            <app-web-icon class="why-icon" [name]="reason.icon" [size]="26"></app-web-icon>
+            <div>
+              <h3 class="why-name">{{ texts?.[reason.key]?.title }}</h3>
+              <p class="why-text">{{ texts?.[reason.key]?.text }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </div>
+  </section>
+}

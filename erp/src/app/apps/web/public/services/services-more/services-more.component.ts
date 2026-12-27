@@ -5,8 +5,8 @@
  * @author JS
  * @created 2026
  * @description The added blocks of the Services page (design 2026-12): proof (the references
- *   highlighted in the admin, at most 3, + client quotes), price and time (orientation per project type +
- *   how the payments go), monitoring and maintenance (one offer: the application connected to
+ *   highlighted in the admin, at most 3, + client quotes), how the payments go (fixed price, no
+ *   deposit; the prices themselves are on the shelf of the page), the project portal (its picture with sample data and three points), monitoring and maintenance (one offer: the application connected to
  *   our JS Servers monitoring), questions about the cooperation (accordion) and team and
  *   technologies. One component, the page places each block by `block`.
  * @note Nothing is invented on the website: a block (or an item) whose texts are empty in the
@@ -64,7 +64,7 @@ interface TechLayer {
   items: TechChip[];
 }
 
-export type ServicesMoreBlock = 'proof' | 'prices' | 'care' | 'faq' | 'team';
+export type ServicesMoreBlock = 'proof' | 'prices' | 'portal' | 'care' | 'faq' | 'team';
 
 /** One project card of the proof block. */
 interface ProjectCard {
@@ -82,11 +82,17 @@ interface Quote {
   author: string;
 }
 
-/** Price orientation of one project type. */
-interface PriceCard {
-  name: string;
-  from: string;
-  weeks: string;
+/** One step of the payments: what is paid in it and what happens (texts services.more.prices.pay_steps). */
+interface PayStep {
+  amount: string;
+  title: string;
+  text: string;
+}
+
+/** One point beside the picture of the project portal (texts services.more.portal.points). */
+interface PortalPoint {
+  title: string;
+  text: string;
 }
 
 /** One question of the accordion (shown only with an answer). */
@@ -120,8 +126,10 @@ export class ServicesMoreComponent implements OnInit {
   t: Record<string, any> = {};
   projects: ProjectCard[] = [];
   quotes: Quote[] = [];
-  prices: PriceCard[] = [];
-  paySteps: string[] = [];
+  paySteps: PayStep[] = [];
+  portalPoints: PortalPoint[] = [];
+  /** Places of the numbers 1-3 on the picture of the portal (% of the window; progress, waiting, news). */
+  readonly portalMarks = [{ x: 22.4, y: 32.5 }, { x: 42.1, y: 19.5 }, { x: 22.4, y: 62.5 }];
   carePoints: string[] = [];
   questions: Question[] = [];
   /** Technologies by layer (team block): those with a logo in the tech-stack config + our products. */
@@ -172,13 +180,11 @@ export class ServicesMoreComponent implements OnInit {
   }
 
   /**
-   * @description Opens / closes a question (one open at a time).
+   * @description Opens / closes a question (each on its own, like on the home page).
    * @param item The question.
    */
   toggle(item: Question): void {
-    const open = !item.open;
-    this.questions.forEach(question => question.open = false);
-    item.open = open;
+    item.open = !item.open;
     this.cdr.markForCheck();
   }
 
@@ -190,12 +196,12 @@ export class ServicesMoreComponent implements OnInit {
     this.quotes = list(m['proof']?.quotes)
       .map(item => ({ text: text(item?.text), author: text(item?.author) }))
       .filter(item => item.text && item.author);
-    const packages = list(this.t?.['pricing']?.packages);
-    const ranges = m['prices']?.items ?? {};
-    this.prices = packages
-      .map(pkg => ({ name: text(pkg?.name), from: text(ranges[pkg?.id]?.from), weeks: text(ranges[pkg?.id]?.weeks) }))
-      .filter(item => item.name && (item.from || item.weeks));
-    this.paySteps = list(m['prices']?.pay_steps).map(text).filter(Boolean);
+    this.paySteps = list(m['prices']?.pay_steps)
+      .map(step => ({ amount: text(step?.amount), title: text(step?.title), text: text(step?.text) }))
+      .filter(step => step.amount && step.title);
+    this.portalPoints = list(m['portal']?.points)
+      .map(point => ({ title: text(point?.title), text: text(point?.text) }))
+      .filter(point => point.title);
     this.carePoints = list(m['care']?.points).map(text).filter(Boolean);
     this.questions = list(m['faq']?.items)
       .map(item => ({ q: text(item?.q), a: text(item?.a), open: false }))

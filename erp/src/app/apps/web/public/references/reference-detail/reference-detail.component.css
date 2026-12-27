@@ -123,44 +123,7 @@
 .case-fact dt { font: 400 0.8rem/1.3 var(--ff-text); color: var(--text-lead); }
 .case-fact dd { margin: 0; font: 400 0.95rem/1.5 var(--ff-text); color: var(--text); }
 
-.case-cta {
-  position: relative;
-  z-index: 1;
-  max-width: calc(var(--max-w) + var(--gutter) * 2);
-  margin: 0 auto;
-  padding: 0 var(--gutter) calc(var(--section-y) / 2);
-}
-
 .case-missing { position: relative; z-index: 1; gap: 18px; padding-bottom: var(--section-y); }
-
-/* call to action (the same look as About us: two blocks split by a drawn line) */
-.cta-block {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 20px;
-  padding: 48px 40px;
-}
-.cta-text { margin: 0; font-size: 1rem; color: var(--text-muted); line-height: 1.6; max-width: 260px; }
-.cta-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border: 1px solid var(--border-mid);
-  border-radius: 999px;
-  color: var(--text);
-  font-size: 0.92rem;
-  font-weight: 600;
-  font-family: var(--ff-heading);
-  text-decoration: none;
-  transition: background var(--ease), border-color var(--ease);
-}
-.cta-btn:hover { border-color: var(--accent); }
-.cta-btn--accent { background: var(--accent-dark); border-color: var(--accent); color: var(--on-accent, #0b0b0c); }
-.cta-btn--accent:hover { background: #d4f76a; color: var(--on-accent, #0b0b0c); }
 
 @media (max-width: 960px) {
   .case-body { grid-template-columns: minmax(0, 1fr); gap: 40px; }
@@ -174,7 +137,4 @@
     --hero-top:    110px;
   }
   .case-features { grid-template-columns: minmax(0, 1fr); }
-  .cta-row { flex-direction: column; }
-  .cta-divider { width: 120px; height: 1px; }
-  .cta-block { padding: 32px 28px; }
 }

@@ -46,7 +46,7 @@
 - **Ceny v textech** se uvádějí orientačně a vždy s DPH (web oslovuje i spotřebitele); na stránce Služby a ve FAQ jen s DPH
   (částku bez DPH ze Služeb odebrala i z upravených textů migrace `2026_12_27_000002_web_services_prices_with_vat`), s pevnou
   mezerou v čísle a před „Kč“. Jsou v `home.faq.a2`, `home.faq.a3`, `services.pricing.subheader`,
-  `services.offer.main.*.facts`, `services.offer.next.audit.facts`, `services.more.care.price`, `services.consultation.audit_text` a ve FAQ (kategorie Vývoj, Ceny a Podpora) – při změně ceny nebo sazby DPH
+  `home.offer.*.price`, `services.more.prices.pay_note`, `services.offer.main.*.facts`, `services.offer.next.audit.facts`, `services.more.care.price`, `services.consultation.audit_text` a ve FAQ (kategorie Vývoj, Ceny a Podpora) – při změně ceny nebo sazby DPH
   uprav všechna místa.
 - **Popis pro vyhledávače** je text `seo.description` (Texty webu → Popis pro vyhledávače); když
   chybí, použije se slogan z údajů firmy (`SeoService`).

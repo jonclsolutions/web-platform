@@ -5,7 +5,7 @@
  * @author JS
  * @created 2026
  * @description Unit tests of ServicesMoreComponent: proof (only the references highlighted in the
- *   admin, at most 3, + filled quotes), prices and FAQ shown only with their texts, the monitoring offer
+ *   admin, at most 3, + filled quotes), payments and FAQ shown only with their texts, the monitoring offer
  *   (points, price only when filled, contact link), team band (About us, counted figures, technologies by layer incl. our own JS Servers, a layer
  *   only with its label).
  * @dependencies WebContentService, PublicDataService, LocalizationService (doubles), provideRouter
@@ -25,7 +25,7 @@ const TEXTS = {
   pricing: { packages: [{ id: 'web-app', name: 'Web app' }, { id: 'mobile', name: 'Mobile' }] },
   more: {
     proof: { header: 'Our work', all: 'All', quotes: [{ text: 'Great', author: 'Jan, Firma' }, { text: '', author: 'X' }] },
-    prices: { header: 'Prices', from: 'from', time: 'usually' },
+    prices: { pay_steps: [] },
     care: { header: 'Care', name: 'Monitoring', text: 'We watch', points: ['Report', '', 'Alerts'], button: 'Arrange' },
     faq: { header: 'FAQ', items: [] },
     team: { header: 'Team', text: 'About', button: 'About us', layers: { ui: 'Interfaces', backend: 'Backend', data: 'Data' } },
@@ -108,26 +108,25 @@ describe('ServicesMoreComponent', () => {
   });
 
   /**
-   * @description Prices and questions appear only with their texts (nothing invented).
-   * @input TEXTS (no price items, no questions); then items for web-app + payment steps + 1
-   *   answered question (+ 1 without an answer).
-   * @output no section; then 1 price card 'from 10' / 'usually 4 weeks', 2 payment steps; 1
-   *   question, opened by its button (aria-expanded, answer shown).
+   * @description Payments and questions appear only with their texts (nothing invented).
+   * @input TEXTS (no payment steps, no questions); then 2 payment steps
+   *   (+ 1 without an amount) + 1 answered question (+ 1 without an answer).
+   * @output no section; then the heading 'Fixed price', 2 payment steps, the last one marked; 1
+   *   question, opened by its button (aria-expanded, open class), its number 01.
    */
-  it('shows prices and questions only when filled', () => {
+  it('shows payments and questions only when filled', () => {
     expect(render('prices').querySelector('section')).toBeNull();
     TestBed.resetTestingModule();
     expect(render('faq').querySelector('section')).toBeNull();
     TestBed.resetTestingModule();
     const filled = JSON.parse(JSON.stringify(TEXTS));
-    filled.more.prices.items = { 'web-app': { from: '10', weeks: '4 weeks' } };
-    filled.more.prices.pay_steps = ['Deposit', 'Handover'];
+    filled.more.prices.pay_title = 'Fixed price';
+    filled.more.prices.pay_steps = [{ amount: '0', title: 'Contract', text: 'Scope' }, { amount: 'Full', title: 'Pay', text: 'At the end' }, { title: 'No amount' }];
     filled.more.faq.items = [{ q: 'Who owns the code?', a: 'You do.' }, { q: 'Empty?', a: '' }];
     const prices = render('prices', filled);
-    expect(prices.querySelectorAll('.more-price').length).toBe(1);
-    expect(prices.querySelector('.more-price-value')!.textContent?.trim()).toBe('from 10');
-    expect(prices.querySelector('.more-price-time')!.textContent?.trim()).toBe('usually 4 weeks');
-    expect(prices.querySelectorAll('.more-pay-steps li').length).toBe(2);
+    expect(prices.querySelector('h2')!.textContent).toBe('Fixed price');
+    expect(Array.from(prices.querySelectorAll('.more-pay-amount')).map(n => n.textContent)).toEqual(['0', 'Full']);
+    expect(prices.querySelector('.more-pay-step--last .more-card-title')!.textContent).toBe('Pay');
     TestBed.resetTestingModule();
     const faq = render('faq', filled);
     const buttons = faq.querySelectorAll<HTMLButtonElement>('.more-faq-q button');
@@ -136,8 +135,27 @@ describe('ServicesMoreComponent', () => {
     buttons[0].click();
     last.detectChanges();
     expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
-    expect(faq.querySelector<HTMLElement>('.more-faq-a')!.hidden).toBeFalse();
+    expect(faq.querySelector('.more-faq-item')!.classList).toContain('more-faq-item--open');
+    expect(faq.querySelector('.more-faq-num')!.textContent).toBe('01');
     expect(faq.querySelector('.more-faq-a p')!.textContent?.trim()).toBe('You do.');
+  });
+
+  /**
+   * @description Project portal: the points with their numbers and the picture (a phone picture on
+   *   narrow screens) with its description; hidden without the points.
+   * @input TEXTS (no portal); then 2 points (+ 1 without a title), alt.
+   * @output no section; then 2 points, alt 'Overview', a phone source; 3 decorative marks.
+   */
+  it('shows the project portal with its points', () => {
+    expect(render('portal').querySelector('section')).toBeNull();
+    TestBed.resetTestingModule();
+    const texts = JSON.parse(JSON.stringify(TEXTS));
+    texts.more.portal = { header: 'Portal', points: [{ title: 'Done', text: 'Steps' }, { title: 'Waiting', text: 'You' }, { text: 'x' }], alt: 'Overview' };
+    const el = render('portal', texts);
+    expect(Array.from(el.querySelectorAll('.more-portal-name')).map(n => n.textContent)).toEqual(['Done', 'Waiting']);
+    expect(el.querySelector('.more-portal-window img')!.getAttribute('alt')).toBe('Overview');
+    expect(el.querySelector('.more-portal-window source')!.getAttribute('srcset')).toContain('portal-phone.webp');
+    expect(Array.from(el.querySelectorAll('.more-portal-mark')).every(mark => mark.getAttribute('aria-hidden') === 'true')).toBeTrue();
   });
 
   /**

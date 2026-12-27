@@ -28,5 +28,48 @@
       }
     </div>
   </div>
+
+  <!-- How the cooperation works (texts jobs.how) and the call for those who found no position -->
+  @if (t?.how?.heading) {
+    <section class="jobs-how" aria-labelledby="jobs-how-title">
+      <h2 class="jobs-how-title" id="jobs-how-title" [appRevealText]="t.how.heading"></h2>
+      <div class="jobs-how-grid">
+        <div>
+          <h3 class="jobs-how-sub">{{ t.how.expect_title }}</h3>
+          <ul class="jobs-expect" appReveal="group">
+            @for (key of expectKeys; track key) {
+              <li><strong>{{ t.how[key]?.title }}</strong> {{ t.how[key]?.text }}</li>
+            }
+          </ul>
+        </div>
+        <div>
+          <h3 class="jobs-how-sub">{{ t.how.start_title }}</h3>
+          <ol class="jobs-start" appReveal="group">
+            @for (key of startKeys; track key; let i = $index) {
+              <li>
+                <span class="jobs-start-num" aria-hidden="true">{{ i + 1 }}</span>
+                <div>
+                  <h4 class="jobs-start-name">{{ t.how[key]?.title }}</h4>
+                  <p class="jobs-start-text">{{ t.how[key]?.text }}</p>
+                </div>
+              </li>
+            }
+          </ol>
+        </div>
+      </div>
+    </section>
+  }
+  <section class="jobs-cta">
+    <div class="jobs-cta-card" appReveal>
+      <div>
+        <h2 class="jobs-cta-title">{{ t?.list_cta_eyebrow }}</h2>
+        <p class="jobs-cta-text">{{ t?.list_cta_sub }}</p>
+      </div>
+      <a class="jobs-cta-btn" routerLink="/contact" [queryParams]="{ type: 'careers' }">{{ t?.list_write_us_prompt }}
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+    </div>
+  </section>
 </div>
 }

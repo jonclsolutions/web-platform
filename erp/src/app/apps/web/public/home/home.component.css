@@ -641,6 +641,23 @@
     pointer-events: none;
 }
 
+/* Fading dots right under the hero: they belong to the top of the sheet, whichever section is first */
+.sheet::after {
+    content: '';
+    position: absolute;
+    top: 40px;
+    left: 0;
+    right: 0;
+    z-index: 0;
+    height: 400px;
+    background-image: radial-gradient(rgba(198, 242, 78, 0.14) 1px, transparent 1px);
+    background-size: 26px 26px;
+    background-position: 50% 0;
+    -webkit-mask-image: radial-gradient(ellipse 700px 400px at 50% 0%, black, transparent 70%);
+    mask-image: radial-gradient(ellipse 700px 400px at 50% 0%, black, transparent 70%);
+    pointer-events: none;
+}
+
 @media (max-width: 905px) {
     .sheet { border-radius: 32px 32px 0 0; padding-top: 12px; }
 }
@@ -755,18 +772,6 @@
      this section was removed (2026-12, palette B): no glow outside the hero (design.md). */
   overflow-x: clip;
   overflow-y: visible;
-}
-
-/* subtle dot-grid + glow as a signature element */
-.about-section::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(198,242,78,0.14) 1px, transparent 1px);
-  background-size: 26px 26px;
-  mask-image: radial-gradient(ellipse 700px 400px at 50% 0%, black, transparent 70%);
-  pointer-events: none;
-  z-index: -1;
 }
 
 .about-heading {
