@@ -15,7 +15,7 @@
 #   db         MariaDB                                       127.0.0.1:3307 (from the host)
 #   mailpit    catches every e-mail                          http://127.0.0.1:8025
 #   phpmyadmin                                               http://127.0.0.1:8080
-# (ports from the root .env). First run ./init-workspace.sh once.
+# (ports from dev/.env). First run ./init-workspace.sh once.
 #
 # @note WHY NOT CRON (unchanged): the queue and the scheduler run only while the environment
 #   runs - nothing is written to crontab or systemd. Production: the containers queue and
@@ -53,7 +53,7 @@
 #                                    manual update - nothing is committed (deploy/dependencies.sh)
 #   ./dev.sh db-import <file.sql>    import an SQL dump into the app database (DB_DATABASE of api/.env)
 #   ./dev.sh db-dump [file.sql]      dump the app database (default temp/<db>-<date>.sql)
-#   ./dev.sh rebuild                 rebuild the dev image (after changing PHP / Node.js / UID in .env)
+#   ./dev.sh rebuild                 rebuild the dev image (after changing PHP / Node.js / UID in dev/.env)
 #   ./dev.sh help
 # =============================================================================
 
@@ -146,19 +146,21 @@ stop_log_writers() {
     done
 }
 
-# @description Whether something listens on 127.0.0.1:<port> (bash /dev/tcp, no extra tools).
-port_in_use() { (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; }
-
 # -----------------------------------------------------------------------------
-# @description Waits until a service answers on its port; stops at once when its container is
-# no longer running and prints the end of its log file.
-# @param $1 display name, $2 host port, $3 timeout in seconds, $4 service
+# @description Waits until a service answers a request; stops at once when its container is no
+# longer running and prints the end of its log file. Asked inside the container: the published
+# port on the host is open as soon as the container starts, long before ng serve is built.
+# @param $1 display name, $2 host port (shown only), $3 timeout in seconds, $4 service,
+#   $5 URL inside the container (any HTTP answer counts)
 # @return 0 ready, 1 failed / timed out (reported)
 # -----------------------------------------------------------------------------
 wait_for_service() {
-    local name="$1" port="$2" timeout="$3" svc="$4" i
-    for ((i = 0; i < timeout; i++)); do
-        port_in_use "$port" && { ok "$name is ready on :$port"; return 0; }
+    local name="$1" port="$2" timeout="$3" svc="$4" url="$5" end=$((SECONDS + $3))
+    while ((SECONDS < end)); do
+        if dc exec -T "$svc" curl -ksS -o /dev/null --max-time 10 "$url" >/dev/null 2>&1; then
+            ok "$name is ready on :$port"
+            return 0
+        fi
         if ! dc ps --status running --services 2>/dev/null | grep -qx "$svc"; then
             warn "$name ($svc) is not running – end of dev/logs/$svc.log:"
             tail -n 20 "$LOG_DIR/$svc.log" 2>/dev/null | sed 's/^/        /' >&2
@@ -210,7 +212,7 @@ preflight() {
         || die "the dev certificate of ng serve (erp/ssl/localhost.*) is missing – run ./init-workspace.sh"
 }
 
-# @description Prints the URLs of the environment (ports from the root .env).
+# @description Prints the URLs of the environment (ports from dev/.env).
 print_urls() {
     local e="$DOCKER_ENV"
     cat <<EOF
@@ -259,8 +261,8 @@ cmd_up() {
 
     if [[ "$detach" == "1" ]]; then
         local failed=0
-        wait_for_service "API" "$(env_value "$e" API_PORT 8000)" 90 api || failed=1
-        wait_for_service "ERP" "$(env_value "$e" ERP_PORT 4200)" 240 erp || failed=1
+        wait_for_service "API" "$(env_value "$e" API_PORT 8000)" 90 api http://127.0.0.1:8000/up || failed=1
+        wait_for_service "ERP" "$(env_value "$e" ERP_PORT 4200)" 240 erp https://127.0.0.1:4200/ || failed=1
         print_urls
         [[ "$failed" == "0" ]] || die "a service did not start – fix it, then ./dev.sh up -d again (./dev.sh stop to stop the rest)"
         ok "running in the background – ./dev.sh logs [service] | ./dev.sh stop"

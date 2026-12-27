@@ -147,7 +147,7 @@ s oprávněním logu aplikace.
 | project-portal | `operation` | `changes`, `log_entries`, `errors` | `project-portal-view-logs` |
 | booking | `reservations` | `reservations` (vytvoření, filtr `source`), `visits` (probíhající podle `starts_at`), `persons` (`sum: persons`), `cancellations` (`cancelled_at`, up_bad), `no_shows` (up_bad) | `booking-reservations-view` |
 | booking | `operation` | `changes`, `log_entries`, `errors` | `booking-view-logs` |
-| shop | `sales` | `revenue` (součet `final_amount` zaplacených, nezrušených a nevrácených objednávek, EUR), `orders` (filtr `order_status`), `avg_order` (EUR, odvozená), `lost_orders` (zrušené a vrácené, up_bad) | `shop-orders-view` |
+| shop | `sales` | `revenue` (přijaté peníze zaplacených, nezrušených a nevrácených objednávek po odečtení vrácených částek, ve výchozí měně e-shopu), `revenue_<měna>` (totéž pro každou další měnu, ve které se prodalo – měny se nesčítají), `orders` (filtr `order_status`), `avg_order` (výchozí měna, odvozená), `lost_orders` (zrušené a vrácené, up_bad) | `shop-orders-view` |
 | shop | `customers` | `customers` (+ `total`) | `shop-customers-view` |
 | shop | `operation` | `changes`, `log_entries`, `errors` | `shop-view-logs` |
 
@@ -156,7 +156,7 @@ s oprávněním logu aplikace.
 | web | `inquiries_new`, `job_applications_new` (předvolby `new`), `texts_missing` (chybějící texty, titulky a obsah webu; `web-edit-website-update`, info), `errors_recent` |
 | project-portal | `waiting` (danger), `approvals_pending`, `checkpoints_overdue`, `projects_overdue`, `leads_follow_up`, `orders_without_project` (info), `errors_recent` (PP-18) |
 | booking | `unresolved` (předvolba `unresolved`), `paused` (globální pauza, `countable: false`; `booking-settings-view`), `errors_recent` |
-| shop | `orders_open` (předvolba `open`), `orders_held_unpaid` (předvolba `held_unpaid`), `orders_to_settle` (předvolba `to_settle`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
+| shop | `orders_open` (předvolba `open`), `orders_held_unpaid` (předvolba `held_unpaid`), `orders_sent_unpaid` (předvolba `sent_unpaid`), `orders_to_settle` (předvolba `to_settle`), `low_stock` (předvolba `low_stock`), `texts_missing` (`shop-edit-eshop-update`, info), `errors_recent` |
 
 **Změny dat aplikace.** Log, který zapisuje vlastní typy akcí, přepíše `static changeEvents()`
 (výchozí `AuditLog::CHANGE_EVENTS`) a přidá je ke sdíleným: rezervace `BookingLog::BOOKING_CHANGE_EVENTS`
@@ -205,7 +205,8 @@ Pro vizuální kontrolu na **lokální** instalaci (`APP_ENV=local`, jinde pří
 | `php artisan demo:web` | poptávky, přihlášky, log webu | předmět / pozice / popis `[demo] ` |
 | `php artisan demo:project-portal` | leady, objednávky, soukromé projekty s kroky a vlákny, log portálu | `[demo] ` v předmětu, klientovi, názvu projektu, popisu |
 | `php artisan demo:booking` | 2 archivované události jen na odkaz, rezervace (minulé, dnešní, příští týden), log | název události / popis `[demo] ` |
-| `php artisan demo:shop` | všechny tabulky e-shopu ([setup.md](../setup.md#ukázková-data)); zboží je v prodeji, `--parts` zapne všechny části | `DEMO-` kód a číslo, `(demo)` v názvu, `demo-zakaznik-` e-mail, `[demo] ` |
+| `php artisan demo:shop` | všechny tabulky e-shopu ([setup.md](../setup.md#ukázková-data)); zboží je v prodeji, `--parts` zapne všechny části | `DEMO…` kód a číslo, `(demo)` v názvu, `demo-zakaznik-` e-mail, `[demo] ` |
+| `php artisan demo:surveys` | 3 dotazníky jen na odkaz (zveřejněný, uzavřený, koncept), odpovědi, log | český název dotazníku / popis `[demo] ` |
 
 Všechny mají `--days=180` (7–365) a `--remove`; nový běh nejdřív smaže data předchozího.
 Všechny příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` (prostředí, `--days`, odstranění,

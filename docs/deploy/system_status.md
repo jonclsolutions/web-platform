@@ -67,7 +67,7 @@ neskrývá, a proto tam některé neprojdou:
 | Plánovač – Chyba | lokálně je ve výchozím stavu vypnutý; zapne ho `./dev.sh up --with-scheduler` |
 | HTTPS certifikát – Varování | adresa není HTTPS, nebo se na ni z kontejneru nejde připojit |
 | Prostředí – Varování | `APP_ENV=local` |
-| Odesílání e-mailů – Varování | mailer `log` |
+| Odesílání e-mailů – Varování | jen s mailerem `log`; `./dev.sh` posílá do Mailpitu, takže je v pořádku |
 | Verze – Varování | `dev` (lokální kopie není sestavená jako vydání) |
 | Stav serveru – Varování | `host.json` píše jen `deploy.sh` na serveru; zálohy, kontejnery a aktualizace jsou proto „Netýká se“ |
 
@@ -229,7 +229,7 @@ konfiguraci.
 | Selhané úlohy / e-maily | Core → Logy, `docker compose exec app php artisan queue:failed` |
 | Kontroly neběží | kontejner plánovače: `docker compose ps scheduler` |
 | Zálohy – žádná / stará | `./deploy.sh status`, `tail -n 50 logs/backup.log`; ruční záloha `./deploy.sh backup manual` |
-| Zálohy – kopie mimo server | `tail -n 50 logs/backup.log` (rclone / `BACKUP_REMOTE`) |
+| Zálohy – kopie mimo server | `tail -n 50 logs/backup.log` (`rsync` / `BACKUP_REMOTE`) |
 | Kontejnery – služba stojí | `docker compose ps -a`, `docker compose logs --tail 100 <služba>`, `docker compose up -d` |
 | Aktualizace systému | jako root: `systemctl status unattended-upgrades`, `apt list --upgradable`; restart v klidné chvíli `reboot` |
 | Stav serveru chybí / je starý | `./deploy.sh install-cron`, `./deploy.sh check`, `systemctl status cron` |

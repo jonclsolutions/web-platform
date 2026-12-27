@@ -37,7 +37,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 | Dokument | Obsah |
 |---|---|
 | [api/response-format.md](api/response-format.md) | jeden formát odpovědí API (`data`, `meta`, chyby) a jak ho čte frontend |
-| [api/public-translations.md](api/public-translations.md) | texty veřejného webu, e-shopu a rezervací – seed v `api/resources/translations`, runtime texty, `translations:sync` |
+| [api/public-translations.md](api/public-translations.md) | texty veřejného webu, e-shopu, rezervací a dotazníků – seed v `api/resources/translations`, runtime texty, `translations:sync` |
 | [api/dashboard.md](api/dashboard.md) | data nástěnek modulů – `core/dashboard/trends` a `attention`, období a úseky v zóně uživatele, `DashboardSource` aplikace, peníze, `AppLogMetrics`, ukázková data `demo:*` |
 | [api/knowledge-base.md](api/knowledge-base.md) | manuál administrace (knowledge base) – soubory, oprávnění, odkazy, hledání, tlačítko nápovědy |
 
@@ -55,7 +55,7 @@ jen krátký úvod s rychlým startem a odkazy sem.
 | [deploy/production.md](deploy/production.md) | produkce na VPS s Dockerem: stack, changelog, vydání, `verify`, stav systému, kontrola `.env` |
 | [deploy/release-history.md](deploy/release-history.md) | historie jednorázových kroků vydání (jen pro převod starší instalace) |
 | [deploy/setup_hosting.md](deploy/setup_hosting.md) | FORPSI: doména, e-mail, SPF / DKIM / DMARC, VPS, SSH, `bootstrap.sh`, `/srv/app/.env`, Turnstile, DNS |
-| [deploy/deploy_workflow.md](deploy/deploy_workflow.md) | GitHub Actions → VPS: deploy klíč, první vydání, zálohy, vydání, rollback, nový klient, Redis, `verify.sh` |
+| [deploy/deploy_workflow.md](deploy/deploy_workflow.md) | GitHub Actions → VPS: deploy klíč, první vydání, zálohy, vydání, rollback, nový klient, Redis, `verify.sh`, okamžité aktualizace |
 | [deploy/system_status.md](deploy/system_status.md) | Core → Stav systému: kontroly, e-maily, přidání kontroly, řešení problémů |
 | [deploy/js_servers.md](deploy/js_servers.md) | JS Servery na centrální instalaci: přidání serveru, protokol hlášení, bezpečnost |
 | [deploy/security_monitoring.md](deploy/security_monitoring.md) | bezpečnostní monitoring: zaznamenané pokusy, síť IP adresy, vzorky požadavků, GDPR |
@@ -69,11 +69,12 @@ s ní.
 | Dokument | Obsah |
 |---|---|
 | [apps/web/README.md](apps/web/README.md) | **Web** – veřejný web, poptávky, žádosti o práci, texty a média |
-| [apps/shop/README.md](apps/shop/README.md) | **E-shop** – katalog, košík a pokladna, objednávky, zákazníci, kupóny |
+| [apps/shop/README.md](apps/shop/README.md) | **E-shop** – katalog, košík a pokladna, objednávky, sklad, faktury, reklamace, zákazníci, kupóny |
 | [apps/project-portal/README.md](apps/project-portal/README.md) | **Projektový portál** – příležitosti, objednávky, projekty, klientský portál |
 | [apps/js-creator/README.md](apps/js-creator/README.md) | **JS Creator** – grafika příspěvků z vlastních šablon |
 | [apps/js-servers/README.md](apps/js-servers/README.md) | **JS Servery** – servery klientů na centrální instalaci (jen sysadmin) |
 | [apps/booking/README.md](apps/booking/README.md) | **JS Rezervace** – rezervační události, veřejné stránky, rezervace |
+| [apps/surveys/README.md](apps/surveys/README.md) | **JS Dotazníky** – dotazníky, veřejné stránky, anonymní odpovědi a výsledky |
 | [apps/web/content.md](apps/web/content.md) | obsah veřejného webu – FAQ a volné pozice v administraci |
 | [apps/web/design.md](apps/web/design.md) | design veřejného webu – rozměry, barvy, typografie, komponenty, pohyb, přístupnost |
 | [apps/js-creator/assets.md](apps/js-creator/assets.md) | JS Creator – sada písem a ikon, licence, přidání písma |

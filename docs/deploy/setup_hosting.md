@@ -72,7 +72,8 @@ Obsah:
 - Repozitář platformy (soubory `deploy/vps/bootstrap.sh`, `deploy/compose.prod.yaml`,
   `deploy/production.docker.env.example`).
 
-Cena (bez DPH, orientačně): doména .cz ≈ 199 Kč / rok (.com 295 Kč), E-mail k doméně 144 Kč / rok,
+Cena (bez DPH, orientačně, domény ověřené 12/2026): doména .cz 199 Kč / rok (.com 340 Kč, první roky
+bývají v akci levnější), E-mail k doméně 144 Kč / rok,
 VPS Linux 2-4 135 Kč / měsíc → **≈ 1 970 Kč / rok** za instalaci.
 
 ---

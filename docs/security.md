@@ -125,13 +125,13 @@
 - **Auditní logy nikdy neobsahují tajemství**: `LogsActivity` z `context_data` zahodí každý klíč,
   který pojmenovává tajemství (`App\Support\Audit\Secrets` – hesla, tokeny, API a soukromé klíče; i vnořený).
 - **Ochrana veřejných formulářů před boty** (kontakt, objednávkový formulář, žádost o práci,
-  rezervace) – pro návštěvníky neviditelná, nic se neklikne (`PublicFormGuard`, `CaptchaComponent`):
+  rezervace, dotazníky, pokladna a odstoupení od smlouvy) – pro návštěvníky neviditelná, nic se neklikne (`PublicFormGuard`, `CaptchaComponent`):
   - Cloudflare Turnstile v režimu `interaction-only` – kontroluje se na pozadí, widget se ukáže jen
     u podezřelého provozu; server ověří token každého odeslání (při chybě odmítne). Lokální vývoj
     používá testovací klíče Cloudflare, které přijmou jakýkoli token.
   - Pole honeypotu – vyplněné znamená bota: tiše se zahodí (204), nic se neuloží.
   - Limity, nikdy sdílené mezi návštěvníky: 5 / minutu a 50 / den na IP a formulář; 3 / hodinu
-    a 10 / den úspěšných odeslání na e-mail příjemce (formuláře na něj posílají potvrzení).
+    a 10 / den úspěšných odeslání na e-mail příjemce (formuláře na něj posílají potvrzení; dotazník e-mail nemá).
   - Administrace vytváří stejné záznamy přes přihlášené routy – bez captchy, bez limitů formulářů.
   - Bezpečnostní události: `form_captcha_failed`, `form_captcha_service_error`, `form_honeypot`,
     `throttle_exceeded`. Lokální reset limitů: `./dev.sh artisan cache:clear`.

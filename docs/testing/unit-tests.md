@@ -148,7 +148,8 @@ počítá, když proběhly všechny její řádky) po souborech, s čísly nepok
   platby, katalog, objednávky, zákazníci, kupóny, způsoby dopravy / platby, import od dodavatele,
   log e-shopu, údržba), **ProjectPortal** (`api/app/Apps/ProjectPortal`: obchodní příležitosti,
   objednávky a objednávkový formulář, zákaznické projekty, klientský portál, šablony, nastavení,
-  log portálu) a **Other** = každý soubor `api/app`, který není v žádné z nich.
+  log portálu) a **Other** = každý soubor `api/app`, který není v žádné z nich (i JS Creator, JS Servery,
+  Rezervace a Dotazníky – jejich pokrytí ukáže celý běh `run_all_api.sh`).
   `run_integration.sh` a `run_all_api.sh` měří celé `api/app`.
 - Runner zapíše dočasnou kopii `api/phpunit.xml`, jejíž `<source>` obsahuje jen soubory sekce,
   takže `coverage/index.html` ukazuje přesně měřené soubory.
@@ -170,21 +171,23 @@ pro vynucení chyby databáze.
 
 ### Současný stav
 
-Cíl **100 %**. Počty po sekcích níže jsou z posledního úplného měření; součty byly aktualizované
-31. 10. 2026. Spustíš je přes `./dev.sh test` (Docker).
+Počty testů k 27. 12. 2026 (všechny prošly). Pokrytí kódu se naposledy celé měřilo 31. 10. 2026
+(erp 99,5 % řádků, api 100 %), cíl je **100 %**; nové měření spustíš přes `./dev.sh test`.
 
-| Skript | Pokrytí |
+| Část | Testů |
 |---|---|
-| `erp/run_web_admin.sh` | 100 % (příkazy, větve, funkce, řádky) |
-| `erp/run_shop_admin.sh` | 100 % |
-| `erp/run_admin_core.sh` | 99 % řádků / 98 % příkazů – 430 testů (zbytek: stahování přes `window.location`, callbacky ResizeObserveru) |
-| `erp/run_web_public.sh` + `run_shop_public.sh` | 99,6 % řádků |
-| `erp/run_all_erp.sh` | 99,5 % řádků / 99 % příkazů (poslední měření pokrytí) – 1158 testů 31. 10. 2026 (core 100 %, shared ≥ 99,6 % na soubor) |
-| `api/run_core.sh` | 100 % (řádky, metody) – 186 testů |
-| `api/run_web.sh` | 100 % (řádky, metody) – 107 testů |
-| `api/run_shop.sh` | 100 % (řádky, metody) – 64 testů |
-| `api/run_other.sh` | 100 % (řádky, metody) – 28 testů |
-| `api/run_all_api.sh` | 100 % (řádky, metody) celého `api/app` – 434 testů 31. 10. 2026 |
+| **erp** – `erp/run_all_erp.sh` | **2862** |
+| **api** – `api/run_all_api.sh` | **1688** |
+| api, sada Core | 585 |
+| api, sada Web | 120 |
+| api, sada Shop | 410 |
+| api, sada ProjectPortal | 135 |
+| api, sada JsCreator | 113 |
+| api, sada JsServers | 55 |
+| api, sada Booking | 85 |
+| api, sada Surveys | 28 |
+| api, sada Other | 38 |
+| api, sada Integration | 119 |
 
 Kód, který nikdy nemůže proběhnout (např. větev pro tlačítko, které stránka nemá), se odstraní,
 místo aby se vyjímal z pokrytí.

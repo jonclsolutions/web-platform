@@ -51,6 +51,23 @@ def fill(text):
         text = text.replace(key, value)
     return text
 
+# Where the application is registered: file, anchor, text put in front of it.
+# (config/apps.php: the end of the list `apps`; apps.registry.ts: the end of the first list, APPS)
+registries = [
+    ('api/config/apps.php', r"\n    \],\n\n    'enabled'", f"\n        App\\Apps\\{studly}\\{studly}App::class,"),
+    ('api/phpunit.xml', r'        <testsuite name="Other">',
+     f'        <testsuite name="{studly}">\n            <directory>tests/Apps/{studly}</directory>\n        </testsuite>\n'),
+    ('erp/src/app/apps/apps.registry.ts', r"\n\nexport type \{ AppId, AppManifest \}",
+     f"\nimport {{ {const}_APP }} from './{app_id}/{app_id}.app';"),
+    ('erp/src/app/apps/apps.registry.ts', r"\n\];", f"\n  {const}_APP,"),
+    ('erp/src/app/apps/app-manifest.ts', r";\n\n/\*\* Manifest of one application", f" | '{app_id}'"),
+]
+# Checked before anything is written, so a failure never leaves a half-created application.
+for path, anchor, _ in registries:
+    with open(os.path.join(repo, path), encoding='utf8') as f:
+        if not re.search(anchor, f.read(), re.S):
+            sys.exit(f'Nothing was created: anchor {anchor!r} not found in {path}')
+
 # 1. Files of the template (api/, erp/, docs/) into the repository.
 created = []
 for part in ('api', 'erp', 'docs'):
@@ -65,25 +82,15 @@ for part in ('api', 'erp', 'docs'):
                 f.write(content)
             created.append(os.path.relpath(dst, repo))
 
-def insert(path, anchor, text, before=True):
-    full = os.path.join(repo, path)
-    content = open(full, encoding='utf8').read()
-    match = re.search(anchor, content, re.S)
-    if not match:
-        sys.exit(f'Anchor {anchor!r} not found in {path}')
-    pos = match.start() if before else match.end()
-    open(full, 'w', encoding='utf8').write(content[:pos] + text + content[pos:])
-    created.append(path + ' (registered)')
-
 # 2. Registries.
-# before the end of the list `apps` (followed by the switches `enabled`)
-insert('api/config/apps.php', r"\n    \],\n\n    'enabled'", f"\n        App\\Apps\\{studly}\\{studly}App::class,")
-insert('api/phpunit.xml', r'        <testsuite name="Other">',
-       f'        <testsuite name="{studly}">\n            <directory>tests/Apps/{studly}</directory>\n        </testsuite>\n')
-insert('erp/src/app/apps/apps.registry.ts', r"\n\nexport type \{ AppId, AppManifest \}",
-       f"\nimport {{ {const}_APP }} from './{app_id}/{app_id}.app';")
-insert('erp/src/app/apps/apps.registry.ts', r"\n\];\n\n/\*\* Ids of the installed applications", f"\n  {const}_APP,")
-insert('erp/src/app/apps/app-manifest.ts', r";\n\n/\*\* Manifest of one application", f" | '{app_id}'")
+for path, anchor, text in registries:
+    full = os.path.join(repo, path)
+    with open(full, encoding='utf8') as f:
+        content = f.read()
+    pos = re.search(anchor, content, re.S).start()
+    with open(full, 'w', encoding='utf8') as f:
+        f.write(content[:pos] + text + content[pos:])
+    created.append(path + ' (registered)')
 
 # 3. Unit test runners (erp admin, api suite) - copies of the project portal ones.
 for kind, src_name, dst_name, old, new in [

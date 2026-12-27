@@ -12,7 +12,7 @@
 
 Každá instalace běží na vlastním VPS (jeden klient = jeden repozitář = jeden VPS) jako stack
 Dockeru z `deploy/compose.prod.yaml`: Caddy (HTTPS s Let's Encrypt, Angular, `/api`), PHP-FPM +
-Laravel, fronta, plánovač, MariaDB a **Redis** (cache Laravelu – limity požadavků, zámky
+Laravel, fronta, plánovač, okamžité aktualizace (`realtime`, Laravel Reverb), MariaDB a **Redis** (cache Laravelu – limity požadavků, zámky
 přihlášení, prodlevy e-mailů, zámky; jen v paměti, interní síť, `REDIS_PASSWORD`; od veřejného
 auditu 2026-11, viz [release-history.md](release-history.md)). Lokální vývoj si drží souborovou / databázovou cache – Redis není
 potřeba. Image se sestaví jednou za vydání v GitHub Actions a slouží všem klientům – nastavení

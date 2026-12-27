@@ -17,8 +17,11 @@ a `project-portal` a kterou jde zase odebrat, aniž by se sáhlo na core.
 
 ```bash
 bash templates/app/new-app.sh my-crm "Moje CRM"
-cd api && php artisan migrate && php artisan db:seed --class=BaseDataSeeder
+./dev.sh artisan migrate && ./dev.sh artisan db:seed --class=BaseDataSeeder
 ```
+
+Skript potřebuje `python3` (spouští se na počítači, ne v kontejneru). Nejdřív ověří registry, do
+kterých zapisuje; když jim nerozumí, skončí a nevytvoří nic (hlídá `NewAppTemplateTest`).
 
 Nová aplikace má jednu stránku administrace – svůj **auditní log** – a vše kolem: oprávnění
 záložky, položku v menu, texty administrace (cz / en), stránku manuálu, testy a spouštěče unit

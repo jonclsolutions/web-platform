@@ -14,11 +14,12 @@
   MissingTranslations
 -->
 
-# Texty veřejného webu a e-shopu
+# Texty veřejných stránek (web, e-shop, rezervace, dotazníky)
 
-Texty, které návštěvníci vidí na veřejném webu a v e-shopu (tlačítka, nadpisy, hlášky pokladny …),
+Texty, které návštěvníci vidí na veřejných stránkách aplikací (tlačítka, nadpisy, hlášky pokladny …),
 nejsou zkompilované do frontendu. Jsou to JSON soubory načítané za běhu, které klient upravuje
-v administraci (**Web → Texty webu**, **E-shop → Texty e-shopu**, **JS Rezervace → Texty rezervací**).
+v administraci (**Web → Texty webu**, **E-shop → Texty e-shopu**, **JS Rezervace → Texty rezervací**,
+**JS Dotazníky → Texty dotazníků**).
 
 ```
 api/resources/translations/
@@ -159,4 +160,4 @@ samotné češtiny). Neaktivní jazyky se nepočítají (návštěvníci se na n
   jazyky klienta, poškozené soubory, texty repozitáře se čistě sloučí). Checkout bez runtime textů
   (CI, nový klon) dostane `api/resources/translations` zkopírované přes `tests/TestCase.php`.
 - Provozní manuál: [docs/deploy/deploy_workflow.md](../deploy/deploy_workflow.md), kapitola 11
-  (Texty webu a e-shopu).
+  (Texty veřejných stránek).

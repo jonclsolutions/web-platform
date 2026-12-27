@@ -39,6 +39,7 @@ Obsah:
 15. [Když něco nejde](#15-když-něco-nejde)
 16. [Redis a ochrana proti zahlcení (audit 2026-11)](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)
 17. [Kontrola serveru – verify.sh](#17-kontrola-serveru--verifysh)
+18. [Okamžité aktualizace – realtime (WebSocket)](#18-okamžité-aktualizace--realtime-websocket)
 
 ---
 
@@ -74,8 +75,8 @@ Obsah:
 Výpadek API při vydání: desítky sekund (stránky běží dál, volání API vrací 502).
 
 Kontejnery na serveru (`deploy/compose.prod.yaml`): `proxy` (Caddy), `app` (PHP-FPM + Laravel),
-`queue`, `scheduler`, `db` (MariaDB) a od vydání s auditem veřejné části (2026-11) **`redis`** –
-cache Laravelu ([kapitola 16](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)).
+`queue`, `scheduler`, `realtime` (okamžité aktualizace, [kapitola 18](#18-okamžité-aktualizace--realtime-websocket)),
+`db` (MariaDB) a `redis` – cache Laravelu ([kapitola 16](#16-redis-a-ochrana-proti-zahlcení-audit-2026-11)).
 
 ---
 
@@ -197,13 +198,13 @@ Repozitář → **Settings → Environments → New environment** → název `pr
 3. GitHub → **Actions → Release** – sleduj *Tests* → *Images* → *Deploy* (schválení, pokud jsi
    nastavil reviewers).
 4. První vydání: prázdná databáze → migrace vytvoří celé schéma, seed základní data,
-   výchozí překlady webu / shopu se nakopírují do úložiště (`translations:sync`, viz kapitola 11).
+   výchozí texty veřejných stránek se nakopírují do úložiště (`translations:sync`, viz kapitola 11).
 
 ✔ Ověření:
 ```bash
 ssh klient-vps '/srv/app/deploy.sh status'
 ```
-`running: v2026.11.1`, kontejnery `proxy app queue scheduler db redis` *Up (healthy)*.
+`running: v2026.11.1`, kontejnery `proxy app queue scheduler realtime db redis` *Up (healthy)*.
 Konec logu v Actions: `Release v2026.11.1 is live`.
 
 Smoke test zkouší aplikaci uvnitř serveru, takže první vydání projde i **před přepnutím DNS**.
@@ -392,8 +393,8 @@ znovu. Nic se neopravuje ani necommituje samo.
 Lokálně po sloučení PR: `git pull`, pak `./dev.sh composer install` (změnil se `api/composer.lock`)
 a `./dev.sh npm ci` (změnil se `erp/package-lock.json`) a `./dev.sh test`.
 
-**Texty webu a e-shopu (překlady).** V repozitáři jsou výchozí texty
-(`api/resources/translations/{web,shop}/cz.json` – součást kódu, mění se jen commitem), každá
+**Texty veřejných stránek (překlady).** V repozitáři jsou výchozí texty
+(`api/resources/translations/{web,shop,booking,surveys}/` – součást kódu, mění se jen commitem), každá
 instalace má vlastní texty upravované v adminu (`api/storage/app/public/translations`, mimo git –
 lokálně i na serveru). Při startu každého vydání je kontejner `app` sloučí (`php artisan
 translations:sync`, výpis v `docker compose logs app`); lokálně totéž udělá `./dev.sh up` a
@@ -439,7 +440,7 @@ Podrobně pro vývojáře (přidání / přejmenování / smazání klíče): `d
 /srv/app/deploy.sh check                     # .env + naplánované úlohy + stav hostitele
 /srv/app/deploy.sh install-cron              # noční záloha + stav hostitele (dělá i každé vydání)
 ssh -t klient-vps /srv/app/deploy.sh report-to   # připojit k JS Servery (docs/deploy/js_servers.md)
-cd /srv/app && docker compose logs -f --tail=100 app   # logy (proxy, app, queue, scheduler, db)
+cd /srv/app && docker compose logs -f --tail=100 app   # logy (proxy, app, queue, scheduler, realtime, db, redis)
 ```
 
 Rollback potřebuje image předchozí verze na serveru – skript drží poslední 3 vydání.

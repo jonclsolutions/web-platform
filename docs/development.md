@@ -17,12 +17,12 @@ Vše se spouští a zastavuje jedním příkazem z kořene repozitáře:
 ./dev.sh up -d                 # start in the background – keeps running after the terminal is closed
 ./dev.sh stop                  # stop the containers (data kept)
 ./dev.sh status                # what is running + URLs
-./dev.sh logs [service]        # follow dev/logs/<service>.log (api, queue, erp, db, mailpit, laravel, …)
+./dev.sh logs [service]        # follow dev/logs/<service>.log (api, queue, realtime, erp, db, mailpit, laravel, …)
 ./dev.sh up --with-scheduler   # also run the Laravel scheduler (without it a leftover scheduler is stopped)
 ```
 
-Každá služba píše vlastní log **`dev/logs/<služba>.log`** (api, queue, erp, db, mailpit,
-phpmyadmin, scheduler – prostý text s časy, vyprázdněný při každém startu, ignorovaný gitem);
+Každá služba píše vlastní log **`dev/logs/<služba>.log`** (api, queue, realtime, erp, db,
+mailpit, phpmyadmin, scheduler – prostý text s časy, vyprázdněný při každém startu, ignorovaný gitem);
 konzole `./dev.sh` ukazuje všechny dohromady. `./dev.sh up -d` počká, až API a ERP odpoví,
 a vypíše konec logu služby, která selhala.
 
@@ -51,7 +51,7 @@ Nástroje projektu běží ve vývojovém kontejneru – na hostiteli není pot�
 ./dev.sh deps-audit               # known vulnerabilities of the production npm / Composer packages (also weekly in CI: dependencies.yml)
 ./dev.sh deps-fix                 # update only the vulnerable packages within the allowed versions + all tests (no commit)
 ./dev.sh shell                    # bash in the dev container   (./dev.sh shell api – in the running API)
-./dev.sh rebuild                  # rebuild the image after changing PHP_VERSION / NODE_VERSION in .env
+./dev.sh rebuild                  # rebuild the image after changing PHP_VERSION / NODE_VERSION in dev/.env
 ./dev.sh help                     # everything else
 ```
 
@@ -59,15 +59,17 @@ Repozitář je do kontejnerů připojený, takže změny v editoru platí hned (
 API odpoví novým kódem). Soubory, které kontejnery vytvoří (`vendor/`, `node_modules/`, `build/`,
 logy), patří tvému uživateli. Testy popisuje [docs/testing/unit-tests.md](testing/unit-tests.md).
 
-## Úlohy na pozadí (fronta a plánovač)
+## Úlohy na pozadí (fronta, plánovač, okamžité aktualizace)
 
 | | Lokální vývoj | Produkce |
 |---|---|---|
-| Fronta | kontejner `queue` (`queue:listen`), běží s `./dev.sh` | `queue:work` pod Supervisorem / systemd |
-| Plánovač | ve výchozím stavu vypnutý, `./dev.sh up --with-scheduler` nebo `./dev.sh artisan schedule:test` | systémový cron: `* * * * * php artisan schedule:run` |
+| Fronta | kontejner `queue` (`queue:listen`), běží s `./dev.sh` | kontejner `queue` (`queue:work`) |
+| Plánovač | ve výchozím stavu vypnutý, `./dev.sh up --with-scheduler` nebo `./dev.sh artisan schedule:test` | kontejner `scheduler` (`schedule:work`) |
+| Okamžité aktualizace | kontejner `realtime` (Laravel Reverb), běží s `./dev.sh`; prohlížeč se připojuje přes `ng serve` na `/realtime` | kontejner `realtime` ([deploy_workflow.md](deploy/deploy_workflow.md), kapitola 18) |
 
 Worker fronty (a volitelně plánovač) běží jen, dokud běží prostředí. `dev.sh` ani
-`init-workspace.sh` nikdy nepřidávají ani neodebírají úlohy cronu. Plánovač drží noční úklidy
+`init-workspace.sh` nikdy nepřidávají ani neodebírají úlohy cronu; na serveru je v cronu jen noční
+záloha a stav hostitele (`deploy.sh install-cron`). Plánovač drží noční úklidy
 GDPR, kontroly systému každých 10 minut a vlastní známku života každou minutu (viz
 `api/routes/console.php` a [docs/deploy/system_status.md](deploy/system_status.md)). Stav
 systému je nástroj pro produkci a lokální kopii kontroluje stejně – lokálně plánovač (vypnutý),

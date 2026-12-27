@@ -26,6 +26,7 @@ Zveřejněný dotazník už nejde měnit (odpovědi by ztratily smysl) – lze h
 | API | `api/app/Apps/Surveys` (manifest `SurveysApp.php`, `routes.php`, `config.php`) |
 | Frontend | `erp/src/app/apps/surveys` (manifest `surveys.app.ts`, `admin/`, `public/`) |
 | Testy | `api/tests/Apps/Surveys` (`php artisan test --testsuite Surveys`), specy vedle kódu |
+| Manuál administrace | `api/app/Apps/Surveys/Resources/knowledge-base` |
 
 ## Stránky
 

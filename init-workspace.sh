@@ -37,7 +37,7 @@
 #                        the seeders: base data + the local test account sysadmin@sysadmin.sysadmin
 #   8. Angular         – npm ci, local SSL certificate for `ng serve`
 #   9. Repository      – .gitignore entries, executable scripts, git remote check
-#  10. Shell aliases   – <app>, <app>-dev, <app>-build in your shell profile
+#  10. Shell aliases   – <app>, <app>-dev in your shell profile
 #  11. Summary         – result + the manual step: review api/.env
 #
 # @note THE DATABASE IS CREATED BY THIS SCRIPT (step 7): `db:create-if-missing`, `migrate`,
@@ -192,7 +192,7 @@ env_set() {
     rm -f "$tmp"
 }
 
-# @description docker compose of this repository (from the root, with the root .env).
+# @description docker compose of this repository (from the root, with dev/.env).
 dc() { docker compose -f "$ROOT_DIR/dev/compose.yaml" "$@"; }
 
 # @description Runs a command in a new dev container (removed afterwards), without the database.
@@ -814,7 +814,7 @@ setup_repository() {
 # -----------------------------------------------------------------------------
 setup_aliases() {
     step "Shell aliases"
-    local names="$APP_SLUG, $APP_SLUG-dev, $APP_SLUG-build"
+    local names="$APP_SLUG, $APP_SLUG-dev"
     if [[ "$WITH_ALIASES" == "0" ]]; then skip "aliases (--no-aliases)"; return 0; fi
 
     local rc
@@ -884,7 +884,7 @@ LAST STEP – BY HAND
        e-mail:   sysadmin@sysadmin.sysadmin
        password: 123456Ab.
        2FA code: in Mailpit – http://127.0.0.1:$(env_get MAILPIT_PORT "$DOCKER_ENV") (sysadmin always needs 2FA)
-       test roles: read-only-core, read-only-web, read-only-shop, full-web-core, full-shop-core, all-permissions
+       test roles: read-only-core, read-only-<app>, full-<app>-core (web, shop, booking, …), all-permissions
 
   COMING FROM XAMPP? Your old database is not moved automatically:
        /opt/lampp/bin/mysqldump -uroot <database> > temp/xampp.sql

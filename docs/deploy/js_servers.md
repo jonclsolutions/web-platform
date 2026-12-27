@@ -287,14 +287,14 @@ jeho serveru. Existující `api/.env` nemění. Pro odeslání hlášení na lok
 ```bash
 # api/.env
 JS_SERVERS_ENABLED=true
-STATUS_REPORT_URL=http://localhost:8000/api/js-servers/report   # HTTP jen pro localhost
+STATUS_REPORT_URL=http://api:8000/api/js-servers/report         # kontejner API; HTTP jen v lokální síti
 STATUS_REPORT_ID=…                                              # z okna „Klíč serveru“
 STATUS_REPORT_KEY=…
 ```
 
-1. `php artisan migrate`, přihlas se jako sysadmin, JS Servery → Přidat server (`localhost.test`
-   nebo jakákoli doména), tři řádky do `api/.env`, restart `php artisan serve`.
-2. `php artisan system:check` pošle hlášení; `php artisan js-servers:alerts` vyhodnotí e-maily
-   (lokálně `MAIL_MAILER=log` – e-mail je v `storage/logs`).
-3. Testy: `php artisan test --testsuite=JsServers` (phpunit má `JS_SERVERS_ENABLED=true`),
-   admin `npx ng test --include='src/app/apps/js-servers/**/*.spec.ts'`.
+1. `./dev.sh up -d`, přihlas se jako sysadmin, JS Servery → Přidat server (`localhost.test`
+   nebo jakákoli doména), tři řádky do `api/.env`, pak `./dev.sh stop` a `./dev.sh up -d`.
+2. `./dev.sh artisan system:check` pošle hlášení; `./dev.sh artisan js-servers:alerts` vyhodnotí e-maily
+   (zachytí je Mailpit, http://127.0.0.1:8025).
+3. Testy: `./dev.sh artisan test --testsuite=JsServers` (phpunit má `JS_SERVERS_ENABLED=true`),
+   admin `./dev.sh npx ng test --include='src/app/apps/js-servers/**/*.spec.ts'`.

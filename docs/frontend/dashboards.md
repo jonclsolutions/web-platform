@@ -146,7 +146,7 @@ Lokálně je naplníš ukázkovými daty: `php artisan demo:core`, `demo:web`, `
 | web | `apps/web/admin/dashboard` – `appId="web"` | – |
 | projektový portál | `apps/project-portal/admin/dashboard` – `appId="project-portal"` | – |
 | rezervace | `apps/booking/admin/dashboard` – `appId="booking"` | `[dashboardTop]` dnešní rezervace (`<app-dashboard-list>`, `booking/dashboard/today` – jen zobrazené sloupce a počet všech; předchozí požadavek se zruší); signál `booking.reservations.changed` → `reload()` |
-| e-shop | `apps/shop/admin/dashboard` – `appId="shop"` | `[dashboardBottom]` poslední objednávky (`shop/dashboard/recent-orders` – bez kontaktu kupujícího, částky EUR) |
+| e-shop | `apps/shop/admin/dashboard` – `appId="shop"` | `[dashboardBottom]` poslední objednávky (`shop/dashboard/recent-orders` – bez kontaktu kupujícího, částky v měně objednávky) |
 
 Co přesně ukazují, popisuje [api/dashboard.md](../api/dashboard.md) a manuál (KB `*-dashboard`).
 

@@ -200,7 +200,7 @@ snake_case (`project_portal_`).
 | Trait | schopnost: `…s…` / `Has…` / `With…` | `LogsActivity`, `RespondsWithData`, `HasHistory`, `WithAuthorship` |
 | Metoda, proměnná | camelCase, sloveso pro akce, podstatné jméno pro hodnoty | `freeSlug()`, `withUpcomingCount()`, `$perPage` |
 | Konstanta | UPPER_SNAKE; sada hodnot jako konstanty `X_…` + seznam | `STATUS_CONFIRMED`, `STATUSES`, `AUDIT_MASKED` |
-| Tabulka | `<modul>_<entity>` snake_case v množném čísle (`core_`, `legal_`, `web_`, `shop_`, `project_portal_`, `js_creator_`, `js_servers_`, `booking_`) | `booking_reservations`, `core_record_history` |
+| Tabulka | `<modul>_<entity>` snake_case v množném čísle (`core_`, `legal_`, `web_`, `shop_`, `project_portal_`, `js_creator_`, `js_servers_`, `booking_`, `surveys_` / `survey_`) | `booking_reservations`, `core_record_history` |
 | Sloupec | snake_case; cizí klíč `<entita>_id`; čas `…_at` (UTC); text po jazycích `…_i18n` (JSON); příznak `is_…` / `show_…` / `has_…`; otisk `…_hash` | `starts_at`, `name_i18n`, `show_footer_copyright`, `cancel_token_hash` |
 | Migrace | `YYYY_MM_DD_NNNNNN_<sloveso>_<co>.php` | `2026_12_06_000006_add_show_footer_copyright_to_booking_settings.php` |
 | Routa (administrace) | `<modul>/<zdroje>[/{id}[/<akce>]]`, kebab-case, množné číslo | `booking/events/{id}/link`, `booking/events/bulk-delete` |
@@ -232,7 +232,7 @@ snake_case (`project_portal_`).
 ## 4. Architektura a hranice modulů
 
 Platforma je **core** s **aplikacemi** (`web`, `shop`, `project-portal`, `js-creator`,
-`js-servers`, `booking`) – viz [docs/architecture.md](architecture.md).
+`js-servers`, `booking`, `surveys`) – viz [docs/architecture.md](architecture.md).
 
 ```
 api/app/…                      core (účty, role, nastavení, právní dokumenty, logy, média, KB, …)
@@ -563,21 +563,21 @@ Změny UI se navíc kontrolují v prohlížeči (screenshoty desktop a telefon).
 
 ## Příloha B – známé odchylky
 
-Stav repozitáře po auditu standardů 2026-12-07.
+Stav repozitáře po auditu standardů 2026-12-07, počty přepočítané 2026-12-27 (dokumentace metod je z auditu).
 Soubor dej do pořádku, až ho budeš měnit; kvůli těmto bodům samostatné změny neotvírej.
 
 | Odchylka | Kde |
 |---|---|
-| Hlavička bez `@dependencies` (povinné v TS / HTML / CSS) | ~300 souborů v `erp/src` |
+| Hlavička bez `@dependencies` (povinné v TS / HTML / CSS) | ~360 souborů v `erp/src` |
 | Dokumentace metod | ~360 netriviálních metod TS (hlavně `products`, `orders` e-shopu, `table-builder`, `graph-builder`, `administrators`) a ~90 PHP bez bloku `@description` |
-| Komponenty bez `ChangeDetectionStrategy.OnPush` | 29 (veřejný e-shop a web, buildery formuláře / filtru / detailu, přihlášení, role) – přepnout jen s testy vykreslení |
-| Injekce v konstruktoru místo `inject()` | 72 souborů |
+| Komponenty bez `ChangeDetectionStrategy.OnPush` | 32 (veřejný e-shop a web, buildery formuláře / filtru / detailu, přihlášení, role) – přepnout jen s testy vykreslení |
+| Injekce v konstruktoru místo `inject()` | 85 souborů |
 | Stránky core v `admin-routing.module.ts` přes `component:` místo `loadComponent` | 20 rout |
-| Validace `$request->validate()` v controlleru místo FormRequestu | 92 míst v 53 controllerech |
-| Migrace bez `hasTable` / `hasColumn` (vydané migrace se nemění) | 17 × `Schema::create`, 22 × přidání sloupce |
+| Validace `$request->validate()` v controlleru místo FormRequestu | 135 míst v 72 souborech |
+| Migrace bez `hasTable` / `hasColumn` (vydané migrace se nemění) | 61 × `Schema::create`, 43 migrací přidávajících sloupec |
 | URI API se snake_case | 85 rout (`sales_leads`, `sales_orders`, `job_applications`, `raw_request_commissions`, `shipping_methods`, `payment_methods`, `external_links`, `security_events`, `retention_settings`, `security_settings`, `save_translations`) |
 | Modely a controllery bez prefixu aplikace | JS Creator (`Creator…` modely, controllery bez prefixu), projektový portál (`Project…`, `Sales…`), controllery JS Serverů |
-| Selektor komponenty aplikace bez id aplikace | 75 (`app-jc-…` JS Creatoru, `app-public-…` webu, e-shop, portál) |
-| `any` | ~650 výskytů ve 130 souborech (hlavně buildery a e-shop) |
-| Třídy ve stylu Tailwindu `container mx-auto p-4` (nic nedělají – Tailwind tu není) | 16 šablon administrace |
+| Selektor komponenty aplikace bez id aplikace | 140 (e-shop 50, web 32, JS Creator 23 `app-jc-…`, portál 22, dotazníky 10, JS Servery 3) |
+| `any` | ~720 výskytů ve 150 souborech (hlavně buildery a e-shop) |
+| Třídy ve stylu Tailwindu `container mx-auto p-4` (nic nedělají – Tailwind tu není) | 19 šablon administrace |
 | Zároveň dekorátory `@Input()` i signály `input()` | drž styl komponenty, kterou měníš |

@@ -11,7 +11,7 @@
 # První nastavení
 
 **Vše běží v Dockeru** – počítač potřebuje jen **Docker** (Engine + pluginy Compose a buildx)
-a **git**. PHP 8.5 (stejná verze jako hosting FORPSI), Composer, Node.js 24, Chromium (unit testy),
+a **git**. PHP 8.5 (stejná verze jako produkční image), Composer, Node.js 24, Chromium (unit testy),
 MariaDB, Mailpit a phpMyAdmin jsou kontejnery, takže aplikace je na každém počítači stejná a nikdy
 se nestřetne s balíčky systému. Na každé platformě platí **clone → init → dev**:
 
@@ -59,7 +59,7 @@ se přeskočí a nic existujícího se nepřepíše.
 | Databáze | spustí kontejner MariaDB, **vytvoří databázi** (`DB_DATABASE`, `utf8mb4_unicode_ci`), spustí migrace a seedery – základní data a s `APP_ENV=local` i testovací účet a testovací role (viz [Lokální testovací přihlášení](#lokální-testovací-přihlášení)); existující databázi nikdy nesmaže ani nepřepíše |
 | Angular | `npm ci`, lokální SSL certifikát `erp/ssl/localhost.{crt,key}` pro `ng serve` (prohlížeč mu důvěřuje, je-li na hostiteli `mkcert`; pro každého vývojáře, ignorovaný gitem) |
 | Repozitář | potřebná pravidla `.gitignore`, spustitelné skripty, varuje, když nová aplikace ještě pushuje do web-platform |
-| Aliasy shellu | `<app>` (cd), `<app>-dev`, `<app>-build` v `~/.zshrc` / `~/.bashrc` – jeden blok na aplikaci |
+| Aliasy shellu | `<app>` (cd) a `<app>-dev` v `~/.zshrc` / `~/.bashrc` – jeden blok na aplikaci |
 
 Každý příkaz PHP / Composeru / Node.js skriptu běží v kontejneru – na hostiteli se kromě Dockeru
 nic neinstaluje (nejdřív se zeptá). Nikdy nesahá na uživatelský crontab; vše, co zapíše, patří
@@ -84,7 +84,7 @@ tuto aplikaci nejsou potřeba (nech si je, pokud je používají jiné projekty)
 |---|---|
 | `COMPOSE_PROJECT_NAME` | prefix kontejnerů a volume této aplikace (= název složky) |
 | `HOST_UID`, `HOST_GID` | tvůj uživatel – aktuální je drží `init-workspace.sh` |
-| `PHP_VERSION`, `NODE_VERSION`, `MARIADB_VERSION` | PHP a MariaDB drž **stejné jako hosting** (FORPSI: PHP do 8.5; verzi databáze ukáže phpMyAdmin hostingu); po změně: `./dev.sh rebuild` |
+| `PHP_VERSION`, `NODE_VERSION`, `MARIADB_VERSION` | drž **stejné jako produkce** (PHP a Node.js `deploy/docker/*.Dockerfile`, MariaDB `deploy/compose.prod.yaml`); po změně: `./dev.sh rebuild` |
 | `API_PORT`, `ERP_PORT`, `DB_PORT`, `MAILPIT_PORT`, `PMA_PORT`, `BIND_IP` | porty na tvém počítači, zveřejněné jen na 127.0.0.1 (Angular aplikace volá API na `http://127.0.0.1:8000` – měň obojí spolu) |
 | `DB_ROOT_PASSWORD` | náhodné heslo roota kontejneru **lokální** databáze (přihlášení do phpMyAdmin: `root` + toto heslo) |
 
@@ -139,7 +139,7 @@ Data žijí ve volume Dockeru `<app>_db-data` – `./dev.sh stop` / `down` je za
   kontaktní stránka a FAQ) s neutrálním výchozím logem, **anglické šablony právních dokumentů**
   (zásady ochrany osobních údajů, obchodní podmínky, zásady cookies – zástupné texty jako
   `[Company name]`, `[Contact e-mail]`), **platební metody e-shopu** (8 pevných metod – administrace
-  je upravuje, ale nemůže žádnou přidat ani smazat; aktivní je jen „Platba při osobním odběru“,
+  je upravuje, ale nemůže žádnou přidat ani smazat; aktivní je jen „Hotovost při osobním odběru“,
   ostatní nejdřív potřebují bankovní údaje / klíče brány), **výchozí způsob dopravy „Osobní odběr na
   prodejně“** (zdarma) a výchozí soubory, na které odkazují (logo, vlajka vestavěného jazyka,
   neutrální ikony plateb – `storage/` není v gitu). Běží při každém `./dev.sh up` a každém vydání
