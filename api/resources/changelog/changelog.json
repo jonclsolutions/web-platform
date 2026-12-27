@@ -1,6 +1,18 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "surveys",
+            "part": "public",
+            "text": "Whoever comes through a secret link finds the survey in the list too (logo, All surveys) while the page is open. Nobody else sees it."
+        },
+        {
+            "type": "changed",
+            "area": "booking",
+            "part": "public",
+            "text": "Whoever comes through a secret link finds the event in the list too (logo, All bookings) while the page is open. Nobody else sees it."
+        },
+        {
             "type": "added",
             "area": "web",
             "part": "public",

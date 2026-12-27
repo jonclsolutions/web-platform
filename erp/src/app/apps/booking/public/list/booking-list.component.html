@@ -5,7 +5,8 @@
     @author: JS
     @created: 2026
     @description: Template of the list of the reservation events: heading, lead, cards of the
-        events (paused mark, place, description, link), empty list, loading and error states.
+        events (paused mark, place, description, link; first the event of the secret link opened in
+        this tab), empty list, loading and error states.
     @dependencies: BookingListComponent
 -->
 <section class="bk-page">
@@ -19,26 +20,38 @@
     </div>
   } @else if (events === null) {
     <div class="bk-spinner" role="status" [attr.aria-label]="t?.loading"></div>
-  } @else if (events.length === 0) {
+  } @else if (events.length === 0 && !linked) {
     <p class="bk-card bl-empty">{{ t?.empty }}</p>
-  } @else {
+  }
+  @if (linked || events?.length) {
     <ul class="bl-grid">
+      @if (linked) {
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: linked, linked: true }" />
+      }
       @for (event of events; track event.ref) {
-        <li class="bk-card bl-card">
-          @if (!event.accepting) {
-            <span class="bl-badge">{{ t?.paused_badge }}</span>
-          }
-          <h2 class="bk-card-title bl-name">{{ event.name }}</h2>
-          @if (event.location) {
-            <p class="bl-location"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>{{ event.location }}</span></p>
-          }
-          @if (event.description) {
-            <p class="bl-description">{{ event.description }}</p>
-          }
-          <!-- a paused event takes no reservation now: a quieter button that only shows it (audit A2) -->
-          <a class="bk-btn bl-select" [class.bk-btn--ghost]="!event.accepting" [routerLink]="[paths.base, event.ref]" [state]="fromListState">{{ event.accepting ? t?.select : t?.view }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
-        </li>
+        <ng-container *ngTemplateOutlet="card; context: { $implicit: event, linked: false }" />
       }
     </ul>
   }
 </section>
+
+<!-- A card: a public event, or the event of the secret link opened in this tab (marked, leads back to the link) -->
+<ng-template #card let-event let-linked="linked">
+  <li class="bk-card bl-card" [class.bl-card--linked]="linked">
+    @if (linked) {
+      <p class="bl-linked">{{ t?.linked }}</p>
+    }
+    @if (!event.accepting) {
+      <span class="bl-badge">{{ t?.paused_badge }}</span>
+    }
+    <h2 class="bk-card-title bl-name">{{ event.name }}</h2>
+    @if (event.location) {
+      <p class="bl-location"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 6-9 12-9 12s-9-6-9-12a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg><span>{{ event.location }}</span></p>
+    }
+    @if (event.description) {
+      <p class="bl-description">{{ event.description }}</p>
+    }
+    <!-- a paused event takes no reservation now: a quieter button that only shows it (audit A2) -->
+    <a class="bk-btn bl-select" [class.bk-btn--ghost]="!event.accepting" [routerLink]="linked ? ['/booking/link', event.ref] : [paths.base, event.ref]" [state]="fromListState">{{ event.accepting ? t?.select : t?.view }}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></a>
+  </li>
+</ng-template>

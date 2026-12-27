@@ -56,7 +56,7 @@ describe('BookingEventComponent', () => {
   const EVENT: PublicBookingEvent = {
     ref: 'kurz', name: 'Kurz', description: 'Popis', location: 'Praha', accepting: true, mode: 'duration', capacity_unit: 'persons',
     max_persons: 3, durations: [60, 90], fields: { phone: 'required', note: 'optional' }, note_health_warning: true,
-    allow_client_cancel: true, first_day: '2026-12-04', last_day: '2027-01-20', max_range_days: 31, zone: 'Europe/Prague',
+    allow_client_cancel: true, public_ref: null, first_day: '2026-12-04', last_day: '2027-01-20', max_range_days: 31, zone: 'Europe/Prague',
     paused: null, pause_message: null,
   };
 

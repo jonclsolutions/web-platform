@@ -628,6 +628,7 @@
       "language_label": "Popisek jazyka",
       "copyright_text": "Copyright",
       "paused_badge": "Štítek pozastavené události",
+      "linked": "Štítek události z odkazu",
       "select": "Tlačítko výběru termínu",
       "view": "Tlačítko pozastavené události",
       "loading": "Načítání",

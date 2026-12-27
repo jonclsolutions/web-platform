@@ -104,9 +104,9 @@ class BookingPublicTest extends TestCase
         $this->getJson('/api/booking/public/events/konzultace')->assertOk()
             ->assertJsonPath('data.name', 'Konzultace')->assertJsonPath('data.mode', 'slots')
             ->assertJsonPath('data.fields', ['phone' => 'optional', 'note' => 'optional'])
-            ->assertJsonPath('data.accepting', true)->assertJsonPath('data.first_day', '2026-12-04')
+            ->assertJsonPath('data.accepting', true)->assertJsonPath('data.public_ref', 'konzultace')->assertJsonPath('data.first_day', '2026-12-04')
             ->assertJsonPath('data.last_day', '2027-02-02')->assertJsonMissingPath('data.id')->assertJsonMissingPath('data.link_token');
-        $this->getJson("/api/booking/public/events/{$hidden->link_token}")->assertOk()->assertJsonPath('data.name', 'Tajná');
+        $this->getJson("/api/booking/public/events/{$hidden->link_token}")->assertOk()->assertJsonPath('data.name', 'Tajná')->assertJsonPath('data.public_ref', null);
         $this->getJson('/api/booking/public/events/tajna')->assertNotFound();
         $this->getJson("/api/booking/public/events/{$archived->link_token}")->assertNotFound();
         $this->getJson('/api/booking/public/events/neexistuje')->assertNotFound();

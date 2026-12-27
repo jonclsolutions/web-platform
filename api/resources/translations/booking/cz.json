@@ -17,7 +17,8 @@
   "list": {
     "heading": "Rezervace",
     "lead": "Vyberte, co si chcete zarezervovat, a zvolte termín, který vám vyhovuje.",
-    "empty": "Teď tu nejsou žádné události k rezervaci.",
+    "empty": "Teď tu nejsou žádné veřejné události k rezervaci.",
+    "linked": "Událost z vašeho odkazu",
     "paused_badge": "Dočasně nepřijímá rezervace",
     "select": "Vybrat termín",
     "view": "Zobrazit podrobnosti",

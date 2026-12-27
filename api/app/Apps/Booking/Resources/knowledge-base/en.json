@@ -568,7 +568,7 @@
               "cards": [
                 {
                   "title": "List of the events",
-                  "text": "/booking – the public events (active, and paused with a mark and the button View details instead of Choose a time). Link-only events are not listed."
+                  "text": "/booking – the public events (active, and paused with a mark and the button View details instead of Choose a time). Link-only events are not listed. The only exception is a person who came through the secret link: while the page is open, the list shows them their event with the label The event from your link."
                 },
                 {
                   "title": "Event page",

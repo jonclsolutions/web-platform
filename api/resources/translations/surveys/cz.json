@@ -17,8 +17,10 @@
     "list": {
         "heading": "Dotazníky",
         "lead": "Vyberte dotazník a pomozte nám svými odpověďmi.",
-        "empty": "Teď není otevřený žádný dotazník.",
+        "empty": "Teď není otevřený žádný veřejný dotazník.",
         "open": "Vyplnit",
+        "linked": "Dotazník z vašeho odkazu",
+        "continue": "Pokračovat",
         "questions": "{count} otázek",
         "closes": "Otevřený do {date}",
         "loading": "Načítám…",

@@ -110,6 +110,8 @@ class BookingPublicController extends Controller
 
         return $this->respond(array_merge([
             'ref'                 => $ref,
+            // the public list knows a public event by its slug, the page opened by the link only by the token
+            'public_ref'          => $event->visibility === BookingEvent::VISIBILITY_PUBLIC ? $event->slug : null,
             'name'                => (string) $event->text('name', $lang),
             'description'         => $event->text('description', $lang),
             'location'            => $event->text('location', $lang),

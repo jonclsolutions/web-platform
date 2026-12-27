@@ -43,6 +43,8 @@ a rezervace v administraci (vytvoření i nad kapacitu, zrušení, docházka, in
 - Napojení na core (`BookingApp`): údržba a pauza, retence (anonymizace po konci, otisky IP),
   kalendář, upozornění, okamžité aktualizace (`booking.reservations.changed`), historie záznamů,
   texty po jazycích, sitemap a `robotsDisallowed()` (tajné odkazy), vložení do webu (`embeds()`).
+- Tajný odkaz otevřený v záložce si `BookingPublicService` pamatuje jen v paměti stránky: seznam `/booking` pak první
+  ukáže jeho událost (`linkedEvent()`; veřejnou událost pozná podle `public_ref` a neopakuje ji).
 - E-maily administrátorům o nových rezervacích jsou opt-in a ve výchozím stavu vypnuté.
 
 ## Další dokumenty

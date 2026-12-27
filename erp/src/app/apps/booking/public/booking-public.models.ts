@@ -46,6 +46,8 @@ export interface PublicBookingEvent extends PublicBookingEventSummary {
   zone: string;
   /** Why it does not take reservations: the global pause or the pause of the event. */
   paused: 'all' | 'event' | null;
+  /** Slug of a public event (opened by the secret link it is in the list as well); null = link only. */
+  public_ref: string | null;
   /** Own text of the pause in the language of the page; null = the default text of the page. */
   pause_message: string | null;
 }

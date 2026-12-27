@@ -338,7 +338,7 @@
               "cards": [
                 {
                   "title": "List of surveys",
-                  "text": "/survey – the open surveys with a public address. Link-only surveys are not here."
+                  "text": "/survey – the open surveys with a public address. Link-only surveys are not here. The only exception is a person who came through the secret link: while the page is open, the list shows them their survey with the label The survey from your link. It goes once it is sent or the page is reloaded."
                 },
                 {
                   "title": "Survey",

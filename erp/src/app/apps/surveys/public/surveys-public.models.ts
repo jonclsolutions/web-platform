@@ -82,6 +82,11 @@ export interface PublicSurveySummary {
   questions: number;
 }
 
+/** The survey of the secret link opened in this tab (the card at the start of the list). */
+export interface LinkedSurveySummary extends PublicSurveySummary {
+  token: string;
+}
+
 /** Status of the public pages. */
 export interface PublicSurveysStatus {
   is_surveys_active: boolean;

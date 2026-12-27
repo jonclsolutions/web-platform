@@ -17,8 +17,10 @@
     "list": {
         "heading": "Surveys",
         "lead": "Choose a survey and help us with your answers.",
-        "empty": "There is no open survey at the moment.",
+        "empty": "There is no open public survey at the moment.",
         "open": "Fill in",
+        "linked": "The survey from your link",
+        "continue": "Continue",
         "questions": "{count} questions",
         "closes": "Open until {date}",
         "loading": "Loading…",

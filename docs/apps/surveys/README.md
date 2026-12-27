@@ -58,6 +58,8 @@ Zveřejněný dotazník už nejde měnit (odpovědi by ztratily smysl) – lze h
   chybějící texty v jazyce, smazání jazyka, sitemap (otevřené veřejné) a `robotsDisallowed()`
   (tajné odkazy, vkládání), vložení do webu (`embeds()` – `surveys.survey.{id}`).
 - Adresy `link`, `embed`, `preview`, `maintenance`, `privacy-policy` jsou vyhrazené (dotazník je nedostane).
+- Tajný odkaz otevřený v záložce si `SurveysPublicService` pamatuje jen v paměti stránky (nikam se neukládá): seznam
+  `/survey` pak první ukáže jeho dotazník (`linkedSurvey()`), po odeslání, uzavření nebo obnovení stránky zmizí.
 - Texty veřejných stránek: modul překladů `surveys` (`api/resources/translations/surveys`).
 - Ukázková data: `php artisan demo:surveys [--days] [--remove]`.
 - Bez upozornění administrátorům, bez limitu odpovědí a bez omezení na IP / prohlížeč (zadání).

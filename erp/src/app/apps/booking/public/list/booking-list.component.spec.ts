@@ -13,6 +13,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NEVER, of, throwError } from 'rxjs';
 import { BookingListComponent } from './booking-list.component';
+import { BookingPublicService } from '../booking-public.service';
 import { BOOKING_EMBED_PATHS, BOOKING_FROM_LIST_STATE, BOOKING_PATHS } from '../booking-paths';
 import { Router } from '@angular/router';
 import { PublicPageContext, createPublicPageContext, textOf } from '../../../../../testing/public-test-helpers';
@@ -20,7 +21,7 @@ import { BOOKING_PUBLIC_AREA } from '../booking-public.routes';
 
 describe('BookingListComponent', () => {
   const TEXTS = {
-    list: { heading: 'Rezervace', lead: 'Vyberte', empty: 'Nic tu není', paused_badge: 'Pozastaveno', select: 'Vybrat termín', view: 'Zobrazit', error: 'Chyba', retry: 'Znovu', loading: 'Načítám' },
+    list: { heading: 'Rezervace', lead: 'Vyberte', empty: 'Nic tu není', linked: 'Z odkazu', paused_badge: 'Pozastaveno', select: 'Vybrat termín', view: 'Zobrazit', error: 'Chyba', retry: 'Znovu', loading: 'Načítám' },
   };
   let ctx: PublicPageContext;
 
@@ -119,6 +120,45 @@ describe('BookingListComponent', () => {
     expect(failed.nativeElement.querySelector('.bk-alert')).toBeNull();
     expect(failed.componentInstance.failed).toBeFalse();
     expect(failed.nativeElement.querySelectorAll('.bl-card').length).toBe(1);
+  });
+
+  /**
+   * @description The secret link opened in this tab: its event is the first card, marked and
+   *   leading back to the link; a public event opened by its link is not repeated; an event no
+   *   longer available goes.
+   * @input An event of a token (link only) and an empty list; then the same event public with its
+   *   slug in the list; then 404 of the token.
+   * @output 1 marked card with /booking/link/<token>, no "empty"; still 1 card; the empty text.
+   */
+  it('shows the event of the secret link opened in this tab', () => {
+    const token = '0123456789abcdef0123456789abcdef';
+    const event = { ref: token, public_ref: null as string | null, name: 'Tajná', description: null, location: null, accepting: true };
+    let list: unknown[] = [];
+    let gone = false;
+    ctx.publicData.get.and.callFake(((endpoint: string) => endpoint === 'booking/public/events' ? of(list)
+      : gone ? throwError(() => ({ status: 404 })) : of(event)) as any);
+    TestBed.inject(BookingPublicService).event(token).subscribe();
+    const open = () => {
+      const fixture = TestBed.createComponent(BookingListComponent);
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+
+    let el = open();
+    expect(el.querySelectorAll('.bl-card').length).toBe(1);
+    expect(textOf(el, '.bl-card--linked .bl-linked')).toBe('Z odkazu');
+    expect(el.querySelector('.bl-select')!.getAttribute('href')).toContain(`/booking/link/${token}`);
+    expect(el.querySelector('.bl-empty')).toBeNull();
+
+    event.public_ref = 'kurz';
+    list = [{ ref: 'kurz', name: 'Tajná', description: null, location: null, accepting: true }];
+    el = open();
+    expect(el.querySelectorAll('.bl-card').length).toBe(1);
+
+    gone = true;
+    list = [];
+    el = open();
+    expect(textOf(el, '.bl-empty')).toBe('Nic tu není');
   });
 
   /**

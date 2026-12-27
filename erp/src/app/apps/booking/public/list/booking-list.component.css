@@ -17,6 +17,9 @@
 */
 .bl-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; }
 .bl-card { display: flex; flex-direction: column; gap: 10px; margin: 0 !important; }
+/* the event of the secret link opened in this tab */
+.bl-card--linked { border-color: var(--accent); }
+.bl-linked { margin: 0; color: var(--accent); font-size: 0.8rem; font-weight: 600; }
 .bl-name { margin: 0; }
 .bl-location { margin: 0; display: flex; align-items: center; gap: 6px; color: var(--text); font-size: 0.9rem; }
 .bl-location svg { flex-shrink: 0; color: var(--accent); }

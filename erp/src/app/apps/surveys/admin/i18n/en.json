@@ -387,6 +387,8 @@
       "closes": "Open until (date)",
       "closes_note": "Note of the closing date",
       "contact_header": "Contact heading",
+      "continue": "Button of the survey from the link",
+      "linked": "Label of the survey from the link",
       "copyright_text": "Copyright text",
       "date": "Invalid date",
       "dic_label": "VAT ID",

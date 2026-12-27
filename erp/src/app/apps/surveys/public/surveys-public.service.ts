@@ -9,7 +9,9 @@
  *   language of the page (`lang`), never with the admin session (the pages need no sign-in); an
  *   answer 503 (the surveys were switched to maintenance meanwhile) leads to the maintenance page
  *   with the address to come back to (an embedded page shows a notice instead). Also the guard of
- *   the pages and the token telling a page that it is embedded.
+ *   the pages and the token telling a page that it is embedded. The secret link opened in this tab
+ *   is remembered in memory only (never stored, gone with a reload): the list then shows its survey
+ *   too, so whoever came with a link does not read there that no survey is open.
  * @dependencies PublicDataService (SKIP_ADMIN_AUTH_CONTEXT, getFresh), LocalizationService
  *   (language of the page), Router.
  */
@@ -22,7 +24,7 @@ import { AnalyticsService } from '../../../shared/services/analytics.service';
 import { LocalizationService } from '../../../shared/services/localization.service';
 import { SKIP_ADMIN_AUTH_CONTEXT } from '../../../core/interceptors/skip-admin-auth';
 import { stripLanguagePrefix } from '../../../shared/utils/language-url';
-import { PublicSurvey, PublicSurveySummary, PublicSurveysStatus } from './surveys-public.models';
+import { LinkedSurveySummary, PublicSurvey, PublicSurveySummary, PublicSurveysStatus } from './surveys-public.models';
 
 /** Address of the maintenance page of the surveys (outside their layout). */
 export const SURVEYS_MAINTENANCE_URL = '/survey/maintenance';
@@ -59,6 +61,9 @@ export class SurveysPublicService {
   /** The surveys answered "in maintenance" (503) on an embedded page (its layout shows the notice). */
   readonly maintenance = signal(false);
 
+  /** Token of the secret link opened in this tab (null = none, sent or closed meanwhile). */
+  private linkToken: string | null = null;
+
   /** @description Translation code of the language of the page. */
   lang(): string {
     return this.localization.getCurrentLanguage();
@@ -75,7 +80,41 @@ export class SurveysPublicService {
    * @param viaLink The secret link.
    */
   survey(ref: string, viaLink: boolean): Observable<PublicSurvey> {
-    return this.get<PublicSurvey>(this.path(ref, viaLink), { lang: this.lang() });
+    const survey$ = this.get<PublicSurvey>(this.path(ref, viaLink), { lang: this.lang() });
+    if (!viaLink) return survey$;
+    return survey$.pipe(tap({
+      next: survey => survey.closed ? this.forgetLink(ref) : this.linkToken = ref,
+      error: (err: any) => { if (err?.status === 404) this.forgetLink(ref); },
+    }));
+  }
+
+  /**
+   * @description The survey of the secret link opened in this tab, asked again (its language, and
+   *   whether it is still open).
+   * @returns The survey for the list; null = no link opened, the survey closed or not available.
+   */
+  linkedSurvey(): Observable<LinkedSurveySummary | null> {
+    const token = this.linkToken;
+    if (token === null) return of(null);
+    return this.survey(token, true).pipe(
+      map(survey => survey.closed ? null : {
+        token,
+        slug: survey.slug,
+        title: survey.title,
+        description: survey.description ?? '',
+        closes_at: survey.closes_at ?? null,
+        questions: (survey.sections ?? []).reduce((sum, section) => sum + section.questions.length, 0),
+      }),
+      catchError(() => of(null)),
+    );
+  }
+
+  /**
+   * @description Forgets the secret link (another one opened meanwhile stays).
+   * @param token Token of the link.
+   */
+  private forgetLink(token: string): void {
+    if (this.linkToken === token) this.linkToken = null;
   }
 
   /**
@@ -87,7 +126,10 @@ export class SurveysPublicService {
    */
   submit(ref: string, viaLink: boolean, body: Record<string, unknown>): Observable<{ thank_you: string } | null> {
     return this.data.post<{ thank_you: string } | null>(`${this.path(ref, viaLink)}/responses`, { ...body, lang: this.lang() },
-      undefined, SKIP_ADMIN_AUTH_CONTEXT).pipe(this.leaveOnMaintenance());
+      undefined, SKIP_ADMIN_AUTH_CONTEXT).pipe(
+      tap(() => this.forgetLink(ref)), // answered - the list does not offer it again
+      this.leaveOnMaintenance(),
+    );
   }
 
   /**

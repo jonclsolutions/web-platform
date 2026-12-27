@@ -6,17 +6,18 @@
  * @created 2026
  * @description The list of the open public surveys (/<language>/survey): a card per survey with
  *   its introduction, the number of the questions and the closing date, a button to fill it in;
- *   an empty list says so; an error offers a retry. A survey with the secret link only is never
- *   here.
+ *   an empty list says so; an error offers a retry. A survey with the secret link only is here
+ *   for no one but the visitor who opened the link in this tab: its card comes first, marked, and
+ *   leads back to the link (a public survey opened by its link is not repeated below).
  * @dependencies BasePublicComponent (texts `list` of the module surveys), SurveysPublicService.
  */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Subject, catchError, merge, of, switchMap, takeUntil, tap } from 'rxjs';
+import { Subject, catchError, forkJoin, merge, of, switchMap, takeUntil, tap } from 'rxjs';
 import { BasePublicComponent } from '../../../../public/base-public.component';
 import { SurveysPublicService } from '../surveys-public.service';
-import { PublicSurveySummary, fillText, formatMoment, pluralText } from '../surveys-public.models';
+import { LinkedSurveySummary, PublicSurveySummary, fillText, formatMoment, pluralText } from '../surveys-public.models';
 
 @Component({
   selector: 'app-survey-list',
@@ -33,6 +34,8 @@ export class SurveyListComponent extends BasePublicComponent {
 
   /** The surveys (null while loading). */
   items: PublicSurveySummary[] | null = null;
+  /** The survey of the secret link opened in this tab. */
+  linked: LinkedSurveySummary | null = null;
   failed = false;
 
   /** @description Loads the list (again on a change of the language and on a retry). */
@@ -43,20 +46,16 @@ export class SurveyListComponent extends BasePublicComponent {
     ).subscribe();
   }
 
-  /** @description Loads the surveys. */
+  /** @description Loads the surveys and the one of the opened secret link. */
   private load() {
     this.failed = false;
     this.cdr.markForCheck();
-    return this.surveys.list().pipe(
-      tap(items => {
-        this.items = items;
+    return forkJoin({ items: this.surveys.list().pipe(catchError(() => of(null))), linked: this.surveys.linkedSurvey() }).pipe(
+      tap(({ items, linked }) => {
+        this.failed = items === null;
+        this.linked = linked;
+        this.items = (items ?? []).filter(survey => survey.slug !== linked?.slug);
         this.cdr.markForCheck();
-      }),
-      catchError(() => {
-        this.failed = true;
-        this.items = this.items ?? [];
-        this.cdr.markForCheck();
-        return of(null);
       }),
     );
   }

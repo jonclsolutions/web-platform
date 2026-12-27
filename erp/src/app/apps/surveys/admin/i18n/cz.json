@@ -399,6 +399,8 @@
       "closes": "Otevřený do (datum)",
       "closes_note": "Poznámka o datu uzavření",
       "contact_header": "Nadpis kontaktu",
+      "continue": "Tlačítko dotazníku z odkazu",
+      "linked": "Štítek dotazníku z odkazu",
       "copyright_text": "Text copyrightu",
       "date": "Neplatné datum",
       "dic_label": "DIČ",

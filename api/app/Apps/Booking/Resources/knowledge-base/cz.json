@@ -568,7 +568,7 @@
               "cards": [
                 {
                   "title": "Seznam událostí",
-                  "text": "/booking – veřejné události (aktivní i pozastavené s označením a tlačítkem Zobrazit podrobnosti místo Vybrat termín). Události jen s odkazem tu nejsou."
+                  "text": "/booking – veřejné události (aktivní i pozastavené s označením a tlačítkem Zobrazit podrobnosti místo Vybrat termín). Události jen s odkazem tu nejsou. Jedinou výjimkou je člověk, který přišel přes tajný odkaz: dokud má stránku otevřenou, vidí v seznamu svou událost se štítkem Událost z vašeho odkazu."
                 },
                 {
                   "title": "Stránka události",

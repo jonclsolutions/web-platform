@@ -10,7 +10,8 @@
  *   the maintenance page with the address to come back to. Also the guard of the pages: while the
  *   reservations are in maintenance every page of the layout leads there. The list and the events
  *   are remembered per language in memory of the tab, the free times per event (shown at once on the
- *   way back, always refreshed; forgotten when a reservation is sent).
+ *   way back, always refreshed; forgotten when a reservation is sent). The secret link opened in
+ *   the tab is remembered there too: the list then shows its event as well.
  * @dependencies PublicDataService (SKIP_ADMIN_AUTH_CONTEXT, getFresh), LocalizationService
  *   (language of the page), Router.
  */
@@ -23,7 +24,7 @@ import { LocalizationService } from '../../../shared/services/localization.servi
 import { SKIP_ADMIN_AUTH_CONTEXT } from '../../../core/interceptors/skip-admin-auth';
 import { stripLanguagePrefix } from '../../../shared/utils/language-url';
 import {
-  PublicBookingAvailability, PublicBookingCancelInfo, PublicBookingConfirmation, PublicBookingEvent,
+  BOOKING_LINK_TOKEN, PublicBookingAvailability, PublicBookingCancelInfo, PublicBookingConfirmation, PublicBookingEvent,
   PublicBookingEventSummary, PublicBookingStatus,
 } from './booking-public.models';
 
@@ -72,6 +73,9 @@ export class BookingPublicService {
    */
   private readonly memory = new Map<string, unknown>();
 
+  /** Secret link opened in this tab (null = none, or the event is no longer available). */
+  private linkToken: string | null = null;
+
   /** @description Events of the public list, their texts in the language of the page (remembered). */
   events(): Observable<PublicBookingEventSummary[]> {
     const key = this.listKey();
@@ -94,10 +98,31 @@ export class BookingPublicService {
     const key = this.eventKey(ref);
     return this.get<PublicBookingEvent>(`booking/public/events/${encodeURIComponent(ref)}`, { lang: this.lang() }).pipe(
       tap({
-        next: event => this.memory.set(key, event),
-        error: (err: any) => { if (err?.status === 404) this.memory.delete(key); },
+        next: event => {
+          this.memory.set(key, event);
+          if (BOOKING_LINK_TOKEN.test(ref)) this.linkToken = ref;
+        },
+        error: (err: any) => {
+          if (err?.status !== 404) return;
+          this.memory.delete(key);
+          if (this.linkToken === ref) this.linkToken = null;
+        },
       }),
     );
+  }
+
+  /** @description The remembered event of the secret link opened in this tab (null = none). */
+  cachedLinkedEvent(): PublicBookingEvent | null {
+    return this.linkToken ? this.cachedEvent(this.linkToken) : null;
+  }
+
+  /**
+   * @description The event of the secret link opened in this tab, asked again (its language, the
+   *   pause); an error other than 404 keeps the remembered one.
+   */
+  linkedEvent(): Observable<PublicBookingEvent | null> {
+    if (!this.linkToken) return of(null);
+    return this.event(this.linkToken).pipe(catchError(() => of(this.cachedLinkedEvent())));
   }
 
   /**

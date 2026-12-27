@@ -628,6 +628,7 @@
       "language_label": "Language label",
       "copyright_text": "Copyright",
       "paused_badge": "Paused event badge",
+      "linked": "Label of the event from the link",
       "select": "Choose time button",
       "view": "Button of a paused event",
       "loading": "Loading",

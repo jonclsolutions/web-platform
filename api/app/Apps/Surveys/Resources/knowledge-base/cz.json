@@ -338,7 +338,7 @@
               "cards": [
                 {
                   "title": "Seznam dotazníků",
-                  "text": "/survey – otevřené dotazníky s veřejnou adresou. Dotazníky jen s odkazem tu nejsou."
+                  "text": "/survey – otevřené dotazníky s veřejnou adresou. Dotazníky jen s odkazem tu nejsou. Jedinou výjimkou je člověk, který přišel přes tajný odkaz: dokud má stránku otevřenou, vidí v seznamu svůj dotazník se štítkem Dotazník z vašeho odkazu. Po odeslání nebo obnovení stránky zmizí."
                 },
                 {
                   "title": "Dotazník",

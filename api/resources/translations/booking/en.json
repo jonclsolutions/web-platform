@@ -17,7 +17,8 @@
   "list": {
     "heading": "Bookings",
     "lead": "Choose what you would like to book and pick a time that suits you.",
-    "empty": "There is nothing to book at the moment.",
+    "empty": "There are no public events to book at the moment.",
+    "linked": "The event from your link",
     "paused_badge": "Not taking bookings at the moment",
     "select": "Choose a time",
     "view": "View details",
