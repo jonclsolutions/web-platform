@@ -389,6 +389,7 @@
 .modal-detail .das-row {
   display: flex;
   justify-content: space-between;
+  gap: 16px;
   align-items: baseline;
   font-size: 0.82rem;
   color: var(--color-zinc-600);

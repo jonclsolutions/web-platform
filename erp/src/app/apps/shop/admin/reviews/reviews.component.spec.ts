@@ -36,9 +36,9 @@ describe('ReviewsComponent', () => {
     expect(component.toolbarButtons.map(b => b.action)).toEqual(['toggleFilters', 'exportActiveTable']);
   });
 
-  /** @description The stars are written as a text in the list and in the detail (the same mapping). @input rating 4 @output "4 / 5" */
+  /** @description The stars are written as a text in the list, in the detail and in the export (the same mapping). @input rating 4 @output "4 / 5" */
   it('writes the stars', () => {
-    expect((component as any).mapListRow({ rating: 4 }).rating_text).toBe('4 / 5');
+    expect([(component as any).mapListRow({ rating: 4 }), component.exportRowMap({ rating: 4 })].map(row => row.rating_text)).toEqual(['4 / 5', '4 / 5']);
   });
 
   /** @description Actions of the page. @input filters, export @output the panel opened; the export asked for */

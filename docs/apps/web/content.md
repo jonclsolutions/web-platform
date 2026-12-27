@@ -40,18 +40,29 @@
   (`text-updates/2026_12_22_prices.json`).
   Další otázky FAQ a jednu cenu s DPH v odpovědích doplňuje `2026_12_24_000000_web_faq_topics`
   (`text-updates/2026_12_24.json`). Odpověď „Jak nahlásím chybu?“ odkazuje na `/helpdesk` – stránka musí
-  běžet dřív, než se web spustí.
-- **Ceny v textech** se uvádějí orientačně a vždy s DPH (web oslovuje i spotřebitele); ve FAQ jen s DPH, s pevnou
+  běžet dřív, než se web spustí. Cenu monitoringu (300 Kč měsíčně s DPH) v odpovědích mění
+  `2026_12_27_000000_web_monitoring_price` (`text-updates/2026_12_27.json`);
+  `2026_12_27_000001_web_monitoring_price_everywhere` ji vymění i v textech upravených v administraci (`WebMonitoringPrice`).
+- **Ceny v textech** se uvádějí orientačně a vždy s DPH (web oslovuje i spotřebitele); na stránce Služby a ve FAQ jen s DPH
+  (částku bez DPH ze Služeb odebrala i z upravených textů migrace `2026_12_27_000002_web_services_prices_with_vat`), s pevnou
   mezerou v čísle a před „Kč“. Jsou v `home.faq.a2`, `home.faq.a3`, `services.pricing.subheader`,
-  `services.more.care.price`, `services.consultation.audit_text` a ve FAQ (kategorie Vývoj, Ceny a Podpora) – při změně ceny nebo sazby DPH
+  `services.offer.main.*.facts`, `services.offer.next.audit.facts`, `services.more.care.price`, `services.consultation.audit_text` a ve FAQ (kategorie Vývoj, Ceny a Podpora) – při změně ceny nebo sazby DPH
   uprav všechna místa.
 - **Popis pro vyhledávače** je text `seo.description` (Texty webu → Popis pro vyhledávače); když
   chybí, použije se slogan z údajů firmy (`SeoService`).
-- **Strom služeb** (Služby → Co pro vás vyvineme): popis a seznam každého typu projektu jsou
-  `services.offer.details.<typ>.text` a `.includes`. Když je jazyk nemá, použije se krátký popis a řádky
-  tabulky rozsahu (`services.pricing`). Název typu je společný s tabulkou. Audit má vlastní text i seznam
-  v `details.audit` (včetně ceny), kratší text karty Poraďte se s námi je `services.consultation.audit_text`.
-  Odstavce se oddělují prázdným řádkem.
+- **Police služeb** (Služby → Co pro vás vyvineme): čtyři služby s 3D modelem mají texty v
+  `services.offer.main.<služba>` (`web-presentation`, `web-app`, `eshop`, `monitoring`): `name` (název pod
+  modelem), `title`, `text` (dva krátké odstavce: co to je a jak spolupráce nebo provoz vypadá, bez opakování bodů), `includes` (8 hlavních funkcí, které systém
+  opravdu má – nic samozřejmého jako „košík“ nebo „automatické e-maily“), `facts` (cena a doba: `label`, `value`, nepovinně `note`; u ceny patří „s DPH“ do
+  `note`, protože částka je velká) a
+  `button`. Když je jazyk nemá, web a webová aplikace použijí název, popis a řádky tabulky rozsahu
+  (`services.pricing`); e-shop a monitoring se vynechají.
+  Blok pod policí je `services.offer.next`: `title` (nadpis), karty `desktop`, `mobile` a `audit` (`text`,
+  `includes` – ideálně 4 body, `facts`, `button`). Název aplikací je společný s tabulkou rozsahu, název auditu s kartou
+  Poraďte se s námi (`services.consultation.audit_header`). Zmínka, že penetrační testy děláme jen s písemným
+  souhlasem, musí v textech zůstat. Kratší text karty Poraďte se s námi je
+  `services.consultation.audit_text`. Odstavce se oddělují prázdným řádkem. Monitoring nabízíme jen pro systémy, které
+  stavíme (JS Servery hlídají instalace této platformy).
 - **Tabulka rozsahu** (`services.pricing.features`): nový řádek přidej do všech jazyků. Buňka je `true` (ano),
   `false` (ne), nebo krátký text. `translations:sync` porovnává seznam jako celek: když je v administraci
   upravená jediná buňka nebo popisek tabulky, zůstane celá tabulka ve znění serveru a nové řádky se nepřidají.

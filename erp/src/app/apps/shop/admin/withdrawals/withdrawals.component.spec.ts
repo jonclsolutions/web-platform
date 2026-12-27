@@ -53,6 +53,9 @@ describe('WithdrawalsComponent', () => {
     const map = (row: any) => (component as any).mapListRow(row);
     expect(map({ id: 1, status: 'new', scope: null })).toEqual({ id: 1, status: 'new', status_label: 'shop-withdrawals.status_new', scope: 'shop-withdrawals.scope_whole' });
     expect(map({ id: 2, status: 'resolved', scope: '1x mug' }).scope).toBe('1x mug');
+    expect(component.exportRowMap({ id: 1, status: 'new', scope: null } as any).scope).toBe('shop-withdrawals.scope_whole');
+    expect(component.detailsColumns.map(c => c.key)).toContain('status'); // the export tells the state as well
+    expect([component.recordName({ order_number: 'O-1' } as any), component.recordName(null)]).toEqual(['shop-withdrawals.record_heading', '']);
   });
 
   /**

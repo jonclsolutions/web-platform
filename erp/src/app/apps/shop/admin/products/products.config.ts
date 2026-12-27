@@ -125,11 +125,11 @@ export function createProductColumns(i18n: AdminLocalizationService): Core.Colum
     { key: 'primary_image.url', header: i18n.getValue(`${SECTION}.col_image`), type: 'image', exportable: false, mobile: false },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_product`), type: 'text', primary: true },
     { key: 'sku', header: i18n.getValue(`${SECTION}.col_sku`), type: 'text', width: 'fit' },
-    { key: 'category_name', header: i18n.getValue(`${SECTION}.field_category_label`), type: 'text' },
-    // Phone card (`mobile`): the price and the stock are what matters at a glance.
+    { key: 'category_name', header: i18n.getValue(`${SECTION}.field_category_label`), type: 'text', width: 'fit' },
+    // Phone card (`mobile`): the price, the stock and whether it is sold are what matters at a glance.
     { key: 'price_eur', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', currencyCode: 'EUR', mobile: 'meta' },
     { key: 'stock_quantity', header: i18n.getValue(`${SECTION}.col_stock`), type: 'text', mobile: 'meta', width: 'fit' },
-    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
+    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean', mobile: 'meta' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
   ];

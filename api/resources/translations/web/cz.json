@@ -121,76 +121,172 @@
         },
         "offer": {
             "header": "Co pro vás vyvineme",
-            "lead": "Vyberte typ projektu a podívejte se, co obsahuje. Prověříme i systém, který už máte.",
-            "hub": "Naše služby",
-            "more": "Co je součástí projektu",
-            "tags": {
-                "web-presentation": ["Firemní web", "Landing page", "Portfolio"],
-                "web-app": ["E-shop", "CRM a ERP", "Portál", "Interní evidence"],
-                "desktop": ["Windows", "macOS", "Linux"],
-                "mobile": ["iOS", "Android", "Cross-platform"],
-                "audit": ["Ovládání", "Zabezpečení", "Zpráva s doporučeními"]
-            },
-            "details": {
+            "lead": "Vyberte, co potřebujete. A když systém spustíme, můžeme hlídat i jeho server.",
+            "main": {
                 "web-presentation": {
-                    "text": "Web, na kterém zákazník během chvíle zjistí, co nabízíte, pro koho to je a jak vás kontaktovat. Hodí se pro firmu, živnostníka i jednu konkrétní kampaň.\n\nNejdřív spolu projdeme, co má web říkat a kdo na něj přijde. Podle toho navrhneme stránky, web postavíme a nasadíme na server. Poptávky z formuláře najdete v administraci a hned uvidíte, které ještě nikdo nevyřídil.\n\nPo spuštění si texty, obrázky i časté otázky měníte sami, bez programování. Jednoduchou prezentaci připravíme zhruba za týden, vícestránkový web za jeden až dva týdny.",
+                    "name": "Webová prezentace",
+                    "title": "Web, který si upravíte sami",
+                    "text": "Firemní web, na kterém zákazník během chvíle zjistí, co nabízíte, pro koho to je a jak vás oslovit. Hodí se pro firmu, živnostníka i jednu konkrétní kampaň.\n\nNejdřív spolu projdeme, co má web říkat a kdo na něj přijde. Pak navrhneme stránky, postavíme je tak, aby fungovaly v telefonu i na počítači, a web spustíme na serveru. Běžné změny potom zvládnete bez nás.",
                     "includes": [
-                        "Stránky podle domluvy, třeba služby, reference, časté otázky a kontakt",
-                        "Kontaktní formulář s přílohami, chráněný před roboty",
-                        "Texty upravíte přímo v náhledu stránky, obrázky vyměníte v administraci",
-                        "Více jazykových verzí, každá s vlastní adresou",
-                        "Mapa webu a popis pro Google, náhled odkazu na sociálních sítích",
-                        "Cookie lišta a záznam souhlasů podle GDPR",
-                        "Zobrazení přizpůsobené mobilu, tabletu i počítači",
-                        "Nasazení na server, dokumentace, návod a zaškolení"
-                    ]
+                        "Texty upravíte kliknutím přímo na stránce",
+                        "Vlastní obrázky a videa, které nerozbijí vzhled",
+                        "Poptávky z webu v administraci, od přijetí po vyřízení",
+                        "Reference jako případové studie",
+                        "Nabídka práce a žádosti uchazečů na jednom místě",
+                        "Znalostní báze a časté otázky pro zákazníky",
+                        "Rezervace a dotazníky vložené přímo do stránek",
+                        "Více jazyků, každý s vlastní adresou pro Google"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Cena",
+                            "value": "od 12 099 Kč",
+                            "note": "s DPH"
+                        },
+                        {
+                            "label": "Doba vývoje",
+                            "value": "1 až 2 týdny",
+                            "note": "podle počtu stránek"
+                        }
+                    ],
+                    "button": "Poptat web"
                 },
                 "web-app": {
-                    "text": "Systém, ve kterém vaše firma každý den pracuje: e-shop, evidence zákazníků a zakázek, klientský portál nebo interní systém. Běží v prohlížeči, takže nic neinstalujete a dostanete se k němu z kanceláře i z telefonu.\n\nZačneme tím, jak dnes pracujete: kdo co zadává, kdo to schvaluje a co se opisuje ručně. Podle toho určíme funkce a role. Obchodník pak vidí své zakázky, skladník zásoby a vedení přehledy, a všichni pracují se stejnými daty.\n\nDalší funkce můžeme přidat i později, až je budete potřebovat. Menší aplikace trvá měsíc až dva, e-shop, CRM nebo ERP dva měsíce a déle.",
+                    "name": "Webová aplikace na míru",
+                    "title": "Systém podle toho, jak pracujete",
+                    "text": "Systém, ve kterém vaše firma každý den pracuje: evidence zákazníků, zakázek nebo skladu, případně celé CRM či ERP. Běží v prohlížeči, takže nic neinstalujete a otevřete ho i z telefonu.\n\nZačneme tím, jak pracujete dnes: kdo co zadává, kdo to schvaluje a co se přepisuje ručně. Podle toho systém navrhneme. Nemusíte mít všechno hned, další části se dají přidat později.",
                     "includes": [
-                        "Účty, role a oprávnění: každý vidí jen to, co má",
-                        "E-shop s variantami zboží, skladem, kupóny, dopravou a platbami",
-                        "Evidence zákazníků, zakázek nebo skladu podle toho, jak pracujete",
-                        "Vyhledávání, filtry, grafy a export dat do tabulky",
-                        "Napojení na platební bránu, účetnictví a další programy přes API",
-                        "Automatické e-maily, třeba potvrzení objednávky",
-                        "Záznam změn: kdo co upravil a kdy",
-                        "Automatické testy, dokumentace, návod a zaškolení"
-                    ]
+                        "Role a oprávnění až na jednotlivé akce, dvoufázové přihlášení",
+                        "Historie změn: kdo, co a kdy upravil",
+                        "Cesta zakázky od poptávky přes objednávku k projektu",
+                        "Klientský portál: postup, soubory, schvalování a zprávy",
+                        "Rezervace termínů s kapacitou a výjimkami",
+                        "Dotazníky s vyhodnocením odpovědí",
+                        "Společný kalendář a upozornění, co čeká na vyřízení",
+                        "Hromadný import dat a napojení na další programy přes API"
+                    ],
+                    "facts": [
+                        {
+                            "label": "CRM a ERP",
+                            "value": "od 36 300 Kč",
+                            "note": "s DPH"
+                        },
+                        {
+                            "label": "Doba vývoje",
+                            "value": "1 až 2 měsíce",
+                            "note": "CRM a ERP déle"
+                        }
+                    ],
+                    "button": "Poptat aplikaci"
                 },
-                "desktop": {
-                    "text": "Program, který se instaluje do počítače. Vyplatí se tam, kde prohlížeč nestačí: když pracujete bez internetu, se soubory na disku nebo s připojeným zařízením.\n\nDomluvíme se, na jakých počítačích poběží, s jakými daty bude pracovat a kdo ho bude používat. Data můžou zůstat jen u vás, nebo program propojíme s vaším webem či databází, aby všichni viděli totéž.\n\nProgram vám nainstalujeme, předáme k němu návod a ukážeme, jak s ním pracovat. Vývoj trvá obvykle měsíc až dva.",
+                "eshop": {
+                    "name": "E-shop",
+                    "title": "E-shop se skladem a fakturami",
+                    "text": "Obchod, kde zákazník vybere zboží, zaplatí kartou, převodem nebo na dobírku a na jedné stránce sleduje, co se s objednávkou děje. Účet si zakládat nemusí.\n\nVy máte všechno v jedné administraci. U každé objednávky vidíte, jaký krok je na řadě, a zákazníkovi o něm můžete rovnou poslat e-mail. Zapnete jen ty části, které potřebujete, a další přidáte, až obchod vyroste.",
                     "includes": [
-                        "Verze pro Windows, macOS nebo Linux podle toho, co používáte",
-                        "Práce bez internetu, pokud ji potřebujete",
-                        "Zpracování souborů a dat přímo v počítači",
-                        "Napojení na váš web, databázi nebo jiný program",
-                        "Účty a oprávnění, když program používá víc lidí",
-                        "Instalace, dokumentace, návod a zaškolení"
-                    ]
+                        "Více skladů a prodejen, přesuny a osobní odběr",
+                        "Příjem zboží, inventura a balení se čtečkou kódů",
+                        "Objednávky u dodavatelů s návrhem, co dokoupit",
+                        "Faktury a opravné doklady, export pro účetní i v ISDOC",
+                        "Více měn a jazyků, DPH podle země v EU",
+                        "Reklamace s hlídáním lhůt a vrácení peněz na kartu",
+                        "Kupóny, hodnocení od kupujících a připomínka košíku",
+                        "Přehled nejprodávanějšího zboží, ležáků a marže"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Cena",
+                            "value": "od 24 200 Kč",
+                            "note": "s DPH"
+                        },
+                        {
+                            "label": "Doba vývoje",
+                            "value": "2 měsíce a déle",
+                            "note": "podle rozsahu"
+                        }
+                    ],
+                    "button": "Poptat e-shop"
+                },
+                "monitoring": {
+                    "name": "Monitoring serverů",
+                    "title": "Server hlídáme za vás",
+                    "text": "O výpadku bychom měli vědět dřív než vaši zákazníci. Systém, který vám postavíme, proto pravidelně kontroluje svůj stav a posílá nám zabezpečené hlášení. Když se 30 minut neozve nebo některá kontrola selže, dostaneme upozornění.\n\nK hlídání patří i údržba, takže se o provoz nemusíte starat sami. Služba je volitelná, chyby v našem kódu opravujeme zdarma i bez ní.",
+                    "includes": [
+                        "Kontrola databáze, disku, certifikátu, úloh na pozadí a záloh",
+                        "Historie stavu po hodinách za posledních 7 dní",
+                        "Noční zálohy databáze a souborů, uchované 14 dní",
+                        "Záloha před každou aktualizací a návrat, když se nepovede",
+                        "Aktualizace aplikace, PHP, knihoven i serveru",
+                        "Týdenní kontrola známých bezpečnostních chyb",
+                        "Záznam útoků a podezřelých pokusů o přihlášení",
+                        "Jen technické údaje, žádná data vašich zákazníků"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Cena",
+                            "value": "300 Kč měsíčně",
+                            "note": "s DPH"
+                        },
+                        {
+                            "label": "Kdy začíná",
+                            "value": "po spuštění systému"
+                        }
+                    ],
+                    "button": "Domluvit monitoring"
+                }
+            },
+            "next": {
+                "title": "Další vývoj",
+                "desktop": {
+                    "text": "Program, který se instaluje do počítače. Vyplatí se tam, kde prohlížeč nestačí: když pracujete bez internetu nebo s připojeným zařízením, třeba čtečkou nebo tiskárnou. Data můžou zůstat jen u vás.",
+                    "includes": [
+                        "Verze pro Windows, macOS nebo Linux",
+                        "Práce se soubory přímo v počítači",
+                        "Napojení na váš web nebo databázi",
+                        "Instalace, návod a zaškolení"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Doba vývoje",
+                            "value": "1 až 2 měsíce",
+                            "note": "podle rozsahu"
+                        }
+                    ],
+                    "button": "Poptat program"
                 },
                 "mobile": {
-                    "text": "Aplikace do telefonu a tabletu pro vaše zákazníky nebo zaměstnance. Zákazník v ní může třeba objednávat a sledovat stav zakázky, technik v terénu zapíše práci rovnou na místě.\n\nMůže fungovat sama, nebo pracovat se stejnými daty jako váš web či firemní systém. Co zapíšete v telefonu, uvidí kolegové v kanceláři. Pro iOS i Android stavíme jednu aplikaci, takže neplatíte dva oddělené vývoje.\n\nPostaráme se i o zveřejnění v App Store a Google Play. Vývoj trvá obvykle měsíc až dva. K tomu počítejte se schválením v obchodech, jehož délku určují Apple a Google.",
+                    "text": "Aplikace do telefonu a tabletu pro vaše zákazníky nebo zaměstnance. Zákazník v ní třeba objedná a sleduje zakázku, technik zapíše práci rovnou na místě a kolegové v kanceláři vidí totéž.",
                     "includes": [
                         "Jedna aplikace pro iOS i Android",
                         "Napojení na váš web, e-shop nebo databázi",
-                        "Přihlášení stejným účtem jako do vašeho systému",
-                        "Práce bez signálu a pozdější srovnání dat, pokud ji potřebujete",
-                        "Fotoaparát, poloha nebo upozornění podle zadání",
-                        "Zveřejnění v App Store a Google Play",
-                        "Dokumentace, návod a zaškolení"
-                    ]
+                        "Fotoaparát, poloha nebo upozornění",
+                        "Zveřejnění v App Store a Google Play"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Doba vývoje",
+                            "value": "1 až 2 měsíce",
+                            "note": "a schválení v obchodech"
+                        }
+                    ],
+                    "button": "Poptat mobilní aplikaci"
                 },
                 "audit": {
-                    "text": "Kontrola systému, který už používáte. Hodí se, když nevíte, jestli je bezpečný, proč je pomalý nebo jestli se vyplatí ho dál rozvíjet.\n\nVyzkoušíme ovládání a funkce a penetračními testy ověříme, jak systém odolá útoku. Když nám dáte přístup, zkontrolujeme i kód a server. Testy spustíme až s písemným souhlasem vlastníka systému a v době, na které se domluvíme.\n\nDostanete zprávu, které porozumíte i bez znalosti IT: co je v pořádku, co zlepšit, proč a jak. Úpravy pak můžeme udělat my, nebo je zadáte někomu jinému. Cena začíná na 6 049 Kč s DPH.",
+                    "text": "Kontrola webu, e-shopu nebo systému, který už používáte. Hodí se, když nevíte, jestli je bezpečný, proč je pomalý nebo jestli se ho vyplatí dál rozvíjet. Výsledku porozumíte i bez znalosti IT.",
                     "includes": [
-                        "Ovládání: jestli uživatel snadno najde, co potřebuje",
-                        "Funkce: jestli dělají to, co mají",
-                        "Zabezpečení: přihlašování, oprávnění a penetrační testy",
-                        "Kód a server, pokud nám k nim dáte přístup",
-                        "Doporučení, jestli systém upravit, nebo postavit znovu",
-                        "Zpráva s výsledky testů a návrhem úprav"
-                    ]
+                        "Ovládání a funkce",
+                        "Zabezpečení, penetrační testy jen s písemným souhlasem",
+                        "Kód a server, když nám dáte přístup",
+                        "Zpráva s návrhem úprav"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Cena",
+                            "value": "od 6 049 Kč",
+                            "note": "s DPH"
+                        }
+                    ],
+                    "button": "Poptat audit"
                 }
             }
         },
@@ -213,7 +309,7 @@
                 "header": "Monitoring a údržba",
                 "name": "Monitoring a údržba aplikace",
                 "text": "Za pevnou měsíční cenu hlídáme provoz vašeho systému a udržujeme ho aktuální. Připojíme ho k našemu monitoringu JS Servery, který pravidelně ověřuje, že server běží a všechno funguje.",
-                "price": "250 Kč měsíčně bez DPH (302,50 Kč s DPH)",
+                "price": "300 Kč měsíčně s DPH",
                 "points": [
                     "Systém sám kontroluje svůj stav a výsledek nám posílá zabezpečeným hlášením.",
                     "Když se 30 minut neozve nebo některá kontrola selže, dostaneme upozornění.",
@@ -273,7 +369,7 @@
         "pricing": {
             "eyebrow": "Co projekt zahrnuje",
             "header": "Co je součástí projektu",
-            "subheader": "Tabulka ukazuje, co jednotlivé typy projektů obvykle obsahují. Rozsah a pevnou cenu domluvíme podle vašich požadavků. Pro představu: vývoj webové prezentace začíná na 9 999 Kč bez DPH (12 099 Kč s DPH). Server pro malý web stojí zhruba 1 200 Kč ročně bez DPH (1 452 Kč s DPH).",
+            "subheader": "Tabulka ukazuje, co jednotlivé typy projektů obvykle obsahují. Rozsah a pevnou cenu domluvíme podle vašich požadavků. Pro představu: vývoj webové prezentace začíná na 12 099 Kč s DPH. Server pro malý web stojí zhruba 1 452 Kč ročně s DPH.",
             "note": "Tabulka je orientační. Přesný rozsah i cena jsou vždy ve smlouvě.",
             "packages": [
                 {
@@ -490,7 +586,7 @@
             "free_text": "Za 15 až 20 minut probereme, co potřebujete, a řekneme vám, jak by se to dalo řešit. Spojíme se po telefonu nebo přes Google Meet. K ničemu vás to nezavazuje.",
             "free_button": "Domluvit konzultaci",
             "audit_header": "Audit systému",
-            "audit_text": "Chcete vědět, v jakém stavu je váš web, e-shop nebo aplikace? Projdeme ovládání, funkce a zabezpečení včetně penetračních testů. Pokud nám dáte přístup, prověříme i kód a server. Dostanete zprávu o tom, co funguje, co zlepšit, proč a jak. Cena začíná na 4 999 Kč bez DPH (6 049 Kč s DPH).",
+            "audit_text": "Chcete vědět, v jakém stavu je váš web, e-shop nebo aplikace? Projdeme ovládání, funkce a zabezpečení včetně penetračních testů. Pokud nám dáte přístup, prověříme i kód a server. Dostanete zprávu o tom, co funguje, co zlepšit, proč a jak. Cena začíná na 6 049 Kč s DPH.",
             "audit_button": "Poptat audit"
         },
         "colab": {
@@ -580,7 +676,7 @@
             "q2": "Kolik stojí vývoj webu nebo aplikace?",
             "a2": "Orientačně začíná vývoj webové prezentace na 9 999 Kč, vícestránkového webu na 15 000 Kč, menšího e-shopu na 20 000 Kč a většího e-shopu, CRM nebo ERP na 30 000 Kč bez DPH. S DPH je to 12 099, 18 150, 24 200 a 36 300 Kč. Přesnou cenu určíme podle zadání a ve smlouvě je pevná. Server se platí zvlášť, u malého webu zhruba 1 200 Kč ročně bez DPH (1 452 Kč s DPH).",
             "q3": "Poskytujete podporu i po dokončení projektu?",
-            "a3": "Ano. Chyby v našem kódu opravíme zdarma a bez časového omezení. O server, aktualizace a zálohy se postaráme ve službě Monitoring a údržba za 250 Kč měsíčně bez DPH (302,50 Kč s DPH).",
+            "a3": "Ano. Chyby v našem kódu opravíme zdarma a bez časového omezení. O server, aktualizace a zálohy se postaráme ve službě Monitoring a údržba za 300 Kč měsíčně s DPH.",
             "q4": "Umíte pracovat i s naším stávajícím systémem?",
             "a4": "Ano, pokud je napsaný v technologiích, které používáme, hlavně v PHP, C# nebo TypeScriptu. Nejdřív ho projdeme a řekneme vám, jestli se vyplatí systém upravit, nebo postavit znovu.",
             "more_link": "Zobrazit všechny otázky"

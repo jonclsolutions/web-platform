@@ -49,6 +49,7 @@ describe('PurchaseFormModalComponent', () => {
     expect(dh().getCollection).toHaveBeenCalledWith('shop/purchase-orders/goods?supplier_id=1');
     expect(c.lines).toEqual([{ item: 'p5', quantity: 12, cost: 3.5 }]);
     expect(c.expectedOn).toBe(dayAhead(7));
+    expect(c.proposed).toBeTrue();
     c.addLine();
     c.lines[1].item = 'p5';
     c.onGoodsChange(c.lines[1]);
@@ -72,7 +73,8 @@ describe('PurchaseFormModalComponent', () => {
    * @output PUT of the draft, the window stays; one DELETE; closed(true)
    */
   it('changes and deletes a draft', async () => {
-    const { c, closed } = open({ id: 4, number: 'PO-1', supplier_id: 1, expected_on: null, note: 'x', items: [{ id: 1, product_id: 6, variant_id: 9, quantity: 2, unit_cost: 1 }] });
+    const { c, fixture, closed } = open({ id: 4, number: 'PO-1', supplier_id: 1, expected_on: null, note: 'x', items: [{ id: 1, product_id: 6, variant_id: 9, quantity: 2, unit_cost: 1 }] });
+    expect(fixture.nativeElement.textContent).not.toContain('shop-purchase-orders.proposal_hint'); // the lines are the admin's
     expect(c.lines).toEqual([{ item: 'v9', quantity: 2, cost: 1 }]);
     dh().put.and.returnValue(throwError(() => new Error('x')));
     c.save(false);

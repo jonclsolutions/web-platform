@@ -29,6 +29,11 @@
   margin-top: 0;
 }
 
+/* A long choice without groups (the countries of a delivery) in columns by the width. */
+.multiselect-wrapper--long:not(:has(.multiselect-group)) { columns: 3 180px; }
+
+.multiselect-wrapper--long .multiselect-option { break-inside: avoid; }
+
 .multiselect-option-detail {
   display: block;
   font-size: 0.75rem;

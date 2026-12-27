@@ -1066,6 +1066,10 @@
             },
             {
               "type": "text",
+              "content": "The 3D models of the services on the Services page (website, application, online shop, server, computer, phone, audit) are part of the design and cannot be replaced. You edit their names, descriptions, prices and points like the other texts of the website."
+            },
+            {
+              "type": "text",
               "content": "Uploads and restoring the default are written to the web log."
             }
           ]

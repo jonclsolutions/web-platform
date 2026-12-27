@@ -11,12 +11,17 @@
  */
 
 import * as Core from '../../../../shared/imports/core-providers';
+import type { BadgeTones } from '../../../../admin/components/builders/badge-tones';
+import { ORDER_RECORD } from '../shared/order-record';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 
 const SECTION = 'shop-withdrawals';
 
 /** States of a withdrawal stored by the API (ShopWithdrawal::STATUSES). */
 export const WITHDRAWAL_STATUSES = ['new', 'resolved'];
+
+/** Colours of the states. */
+const STATUS_TONES: BadgeTones = { new: 'warning', resolved: 'success' };
 
 /** Text of the section. */
 const tr = (i18n: AdminLocalizationService, key: string) => i18n.getValue(`${SECTION}.${key}`);
@@ -56,11 +61,11 @@ export function createWithdrawalColumns(i18n: AdminLocalizationService): Core.Co
   return [
     { key: 'id', header: tr(i18n, 'col_id'), type: 'text' },
     { key: 'created_at', header: tr(i18n, 'col_created_at'), type: 'date', format: 'medium' },
-    { key: 'order_number', header: tr(i18n, 'col_order_number'), type: 'text', width: 'fit' },
-    { key: 'name', header: tr(i18n, 'col_name'), type: 'text' },
+    { key: 'order_number', header: tr(i18n, 'col_order_number'), type: 'text', width: 'fit', primary: true },
+    { key: 'name', header: tr(i18n, 'col_name'), type: 'text', mobile: 'meta' },
     { key: 'matched', header: tr(i18n, 'col_matched'), type: 'boolean' },
-    { key: 'refund_by', header: tr(i18n, 'col_refund_by'), type: 'date', format: 'mediumDate' },
-    { key: 'status_label', header: tr(i18n, 'field_status'), type: 'text', width: 'fit', mobile: 'meta' },
+    { key: 'refund_by', header: tr(i18n, 'col_refund_by'), type: 'date', format: 'mediumDate', mobile: 'meta' },
+    { key: 'status_label', header: tr(i18n, 'field_status'), type: 'text', tones: STATUS_TONES, toneKey: 'status' },
   ];
 }
 
@@ -80,7 +85,7 @@ export function createWithdrawalFilterColumns(i18n: AdminLocalizationService): C
 export function createWithdrawalDetailsColumns(i18n: AdminLocalizationService): Core.ItemDetailsColumns[] {
   return [
     { key: 'created_at', displayName: tr(i18n, 'col_created_at'), type: 'date', format: 'medium' },
-    { key: 'order_number', displayName: tr(i18n, 'col_order_number'), type: 'text' },
+    { key: 'order_number', displayName: tr(i18n, 'col_order_number'), type: 'text', record: ORDER_RECORD },
     { key: 'matched', displayName: tr(i18n, 'details_matched'), type: 'boolean' },
     { key: 'linked_order', displayName: tr(i18n, 'field_linked_order'), type: 'text' },
     { key: 'suggested', displayName: tr(i18n, 'details_suggested'), type: 'text', hideEmpty: true },
@@ -88,6 +93,7 @@ export function createWithdrawalDetailsColumns(i18n: AdminLocalizationService): 
     { key: 'email', displayName: tr(i18n, 'details_email'), type: 'text' },
     { key: 'scope', displayName: tr(i18n, 'details_scope'), type: 'text' },
     { key: 'refund_by', displayName: tr(i18n, 'col_refund_by'), type: 'date', format: 'mediumDate' },
+    { key: 'status', displayName: tr(i18n, 'field_status'), type: 'text' },
     { key: 'resolved_at', displayName: tr(i18n, 'details_resolved_at'), type: 'date', format: 'medium' },
   ];
 }

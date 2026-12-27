@@ -67,6 +67,8 @@ export class WithdrawalsComponent extends BaseDataComponent<any> implements Core
   columns: Core.ColumnDefinition[] = [];
   /** Actions of the page (labels follow the language and the open filters). */
   toolbarButtons: Core.Button[] = [];
+  /** Exported rows have the readable values of the table. */
+  readonly exportRowMap = (row: Withdrawal) => this.mapListRow(row);
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -110,6 +112,11 @@ export class WithdrawalsComponent extends BaseDataComponent<any> implements Core
   /** @description Rows get the translated state and "the whole order" for an empty scope. */
   protected override mapListRow(row: Withdrawal): Withdrawal {
     return { ...row, status_label: this.t(`status_${row.status}`), scope: row.scope ?? this.t('scope_whole') };
+  }
+
+  /** @description Heading of the opened withdrawal: the order the buyer wrote. */
+  recordName(item: Withdrawal | null): string {
+    return item ? this.t('record_heading').replace('{number}', item.order_number) : '';
   }
 
   /** @description The detail tells which orders a withdrawal without one may be about. */

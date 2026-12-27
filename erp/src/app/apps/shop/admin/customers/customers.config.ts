@@ -180,8 +180,7 @@ export function createCustomerFormFields(i18n: AdminLocalizationService): Core.I
       placeholder: i18n.getValue(`${SECTION}.field_notes_placeholder`),
       type: 'textarea',
       required: false,
-      pattern: '^.{0,1000}$',
-      errorMessage: i18n.getValue(`${SECTION}.field_notes_error`),
+      max: 1000,
       editable: true, show_in_edit: true, show_in_create: true,
     },
 
@@ -237,6 +236,12 @@ export function createCustomerFilterColumns(i18n: AdminLocalizationService): Cor
     // who created / changed the record last (issue #82)
     ...authorshipFilterColumns(i18n),
   ];
+}
+
+/** @description Values of the opened customer: the country and the amount for people (CustomersComponent.getItemDetails()), the export keeps the stored ones. */
+export function customerRecordColumns(columns: Core.ItemDetailsColumns[]): Core.ItemDetailsColumns[] {
+  const readable: Record<string, string> = { country: 'country_label', total_spent: 'total_label' };
+  return columns.map(column => ({ ...column, key: readable[column.key] ?? column.key }));
 }
 
 export function createCustomerDetailsColumns(i18n: AdminLocalizationService): Core.ItemDetailsColumns[] {

@@ -541,7 +541,9 @@ export abstract class BaseDataComponent<T extends { id?: number; deleted_at?: st
           'success'
         );
         this.refreshData();
-      }
+      },
+      // The data handler and the form have shown the reason.
+      error: () => { /* the form stays open */ }
     });
   }
 

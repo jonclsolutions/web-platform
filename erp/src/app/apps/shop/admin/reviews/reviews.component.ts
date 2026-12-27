@@ -37,6 +37,8 @@ export class ReviewsComponent extends BaseDataComponent<any> implements Core.OnI
   tableCaption = '';
   columns: Core.ColumnDefinition[] = [];
   toolbarButtons: Core.Button[] = [];
+  /** Exported rows have the readable values of the table. */
+  readonly exportRowMap = (row: { rating: number }) => this.mapListRow(row);
 
   constructor(
     protected override dataHandler: Core.DataHandler,

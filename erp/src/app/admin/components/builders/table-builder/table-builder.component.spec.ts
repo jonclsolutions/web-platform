@@ -793,10 +793,10 @@ describe('TableBuilderComponent', () => {
     });
 
     /**
-     * @description Export values: checkbox → 'true' / 'false', select → option label, dates
+     * @description Export values: yes / no in the language of the admin, select → option label, dates
      *   formatted (invalid kept), nested arrays redacted; raw export keeps objects as JSON.
      * @input Rows with flag 1 / 0, role 1, date valid / invalid, list [{password}]; JSON + raw JSON.
-     * @output 'true', 'false', 'Admin', '4.3.2026', 'bad-date', redacted list; raw: object JSON string.
+     * @output yes, no, 'Admin', '4.3.2026', 'bad-date', redacted list; raw: object JSON string.
      */
     it('maps values for the export', async () => {
       component.tableCaption = 'users';
@@ -811,8 +811,8 @@ describe('TableBuilderComponent', () => {
       ]));
       await component.handleExportFormatSelected({ format: 'json', columnKeys: null, rawFormat: false });
       expect(JSON.parse(await downloads[0].blob.text())).toEqual([
-        { Flag: 'true', Role: 'Admin', Day: '4. 3. 2026', List: '[{"password":"••••••••","a":1}]' },
-        { Flag: 'false', Role: 9, Day: 'bad-date', List: '' }
+        { Flag: 'shared.yes', Role: 'Admin', Day: '4. 3. 2026', List: '[{"password":"••••••••","a":1}]' },
+        { Flag: 'shared.no', Role: 9, Day: 'bad-date', List: '' }
       ]);
       await component.handleExportFormatSelected({ format: 'json', columnKeys: null, rawFormat: true });
       expect(JSON.parse(await downloads[1].blob.text())).toEqual([{ list: '[{"password":"x","a":1}]' }, { list: '' }]);

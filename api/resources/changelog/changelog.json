@@ -1,6 +1,102 @@
 {
     "unreleased": [
         {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Help centre: rewritten for customers in all languages, without technical background. New parts about your own administration, languages and connections, and the handover and support; it says what the paid monitoring covers. This release also replaces texts edited in the administration."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services page: prices are shown only incl. VAT, also in the texts edited in the administration."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "The space between a section heading and its content is the same on all pages: it was twice to three times larger over the services and over the system map on the home page."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services page: every service on the shelf has a longer description of what it is and how the work goes, and lists its eight main features."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Monitoring and maintenance costs CZK 300 per month incl. VAT - on all pages, also in the texts edited in the administration."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Services page: under the shelf the heading Further development branches into three cards - desktop application, mobile application and system audit, each with its 3D model, content, time or price and a link to the contact."
+        },
+        {
+            "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Services page: the offer is four 3D models on a shelf (website, custom application, online shop, server monitoring). The chosen one opens its features and beside them the price, the time and the button."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Export of orders, products and invoices contains all their columns again: orders and products had only who created and changed them, invoices lacked the kind, the amount and the VAT."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "The personal pickup in a store can be saved and switched off: it does not ask for the countries of the delivery any more."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A supplier may be called \"Novák, s. r. o.\" (commas, brackets, &) and a note about a customer may have more lines - the save button stayed off."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "A refused change says why once and in the language of the administration, not twice and in English. A transfer tells the pieces of the chosen warehouse, not of all of them."
+        },
+        {
+            "type": "fixed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Customers: the filters are closed until you open them by the button."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Coupons show whether they work now (valid, not valid yet, ended, used up, switched off). Orders, invoices, products and methods show the amount or whether they are active also on a phone."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "An opened record has its name in the heading; documents, reviews, withdrawals and stock movements link to their order."
+        },
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "An opened record explains at once a stored value the form does not accept, instead of only a grey save button. Exports write yes / no in the language of the administration."
+        },
+        {
+            "type": "changed",
+            "area": "shop",
+            "part": "admin",
+            "text": "Demo data for a local installation (php artisan demo:shop) fill every table of the e-shop: goods with variants and stock, orders with payments, documents, complaints and reviews. --parts switches all parts on."
+        },
+        {
             "type": "added",
             "area": "shop",
             "part": "public",

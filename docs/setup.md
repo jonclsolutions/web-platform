@@ -197,7 +197,7 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 ./dev.sh artisan demo:web              # inquiries, job applications, web log
 ./dev.sh artisan demo:project-portal   # leads, orders, private projects with steps and threads, portal log
 ./dev.sh artisan demo:booking          # 2 archived link-only events, reservations (past, today, next week), log
-./dev.sh artisan demo:shop             # customers, orders (EUR) without a payment method, shop log
+./dev.sh artisan demo:shop --parts     # something in every table of the e-shop, offered goods too
 ./dev.sh artisan demo:surveys          # 3 link-only surveys (published, closed, draft), responses, log
 ```
 
@@ -206,15 +206,26 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 | `demo:web` | předmět poptávky, pozice přihlášky a popis řádku logu začínají `[demo] ` |
 | `demo:project-portal` | předmět leadu, klient objednávky, název projektu (kroky a vlákna jdou s ním) a popis řádku logu začínají `[demo] ` |
 | `demo:booking` | název události (rezervace jdou s ní) a popis řádku logu začínají `[demo] ` |
-| `demo:shop` | číslo objednávky `DEMO-…`, e-mail zákazníka `demo-zakaznik-…@example.com`, popis řádku logu `[demo] ` |
+| `demo:shop` | SKU, kupón, číslo objednávky a dokladů `DEMO…`, adresa kategorie a kód dopravy `demo-…`, název číselníku a skladu končí `(demo)`, e-mail zákazníka `demo-zakaznik-…@example.com`, popis řádku logu `[demo] ` |
 | `demo:surveys` | český název dotazníku (oddíly, otázky a odpovědi jdou s ním) a popis řádku logu začínají `[demo] ` |
 
-Ani aplikační data nezakládají účty, role, oprávnění ani nastavení a na veřejných stránkách nic
-nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, ukázkové dotazníky
-jen na tajný odkaz (nejsou v sitemapě; ve Vložených prvcích webu se nabídnou), e-shop nedostane
-žádný produkt a objednávky nemají platební metodu (připomínky nezaplacených převodů se jich
-netýkají). Řádky se vkládají přímo, takže neodejde žádný e-mail ani notifikace; e-maily jsou jen
-z domény `example.com`. Položku „Produkty s nízkou zásobou“ uvidíte jen s vlastními produkty.
+Ani aplikační data nezakládají účty, role, oprávnění ani nastavení a kromě e-shopu na veřejných
+stránkách nic nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, ukázkové
+dotazníky jen na tajný odkaz (nejsou v sitemapě; ve Vložených prvcích webu se nabídnou). Řádky se
+vkládají přímo, takže neodejde žádný e-mail ani notifikace; e-maily jsou jen z domény `example.com`.
+
+**E-shop (`demo:shop`)** naplní všechny své tabulky a zboží **je v e-shopu v prodeji**, aby šel vyzkoušet
+celý nákup:
+
+- 10 produktů (varianty, sleva, měrná cena, docházející, vyprodaný a vypnutý), kategorie, výrobci, dodavatel,
+  prodejna, kupóny `DEMO10`, `DEMO5EUR`, `DEMOTRICKA` a prošlý `DEMOKONEC`, kurýr a výdejní místo;
+- objednávky ve všech stavech s platbami, doklady, reklamacemi, odstoupeními a hodnocením. Zásoby odpovídají
+  skladovým pohybům; objednávky starší než 14 dní jsou jen pro přehledy a pohyby nemají;
+- vypnutá část e-shopu data nedostane. `--parts` nejdřív zapne všechny části (Typ e-shopu) a `--remove` je zpátky nevypne;
+- čekající objednávky se platí při převzetí, takže je e-shop nepřipomíná ani neruší. Platby kartou jsou jen záznam,
+  ve Stripe neexistují a vrátit je nejde;
+- `--remove` nechá, co používá váš vlastní záznam, například zboží ve zkušební objednávce. Příští běh ho použije znovu;
+- `shop_exchange_rates` obsahuje jen skutečné kurzy ČNB. Bez připojení k internetu zůstane prázdná a příkaz to napíše.
 
 ## Nová aplikace z web-platform
 

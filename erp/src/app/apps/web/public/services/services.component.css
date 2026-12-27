@@ -682,9 +682,10 @@ tbody tr:last-child .pm-value-col { border-bottom: none; }
 
 /*
   @module: svc-offer
-  @description: "What we build for you" - heading + the service tree (ServicesMapComponent)
+  @description: "What we build for you" - heading + the services shelf (ServicesShelfComponent) and the further
+    development (ServicesBranchesComponent)
     between the devices picture and the cooperation steps.
-  @usage: section.svc-offer > .svc-section-header + app-services-map
+  @usage: section.svc-offer > .svc-section-header + app-services-shelf + app-services-branches
 */
 .svc-offer {
   position: relative;

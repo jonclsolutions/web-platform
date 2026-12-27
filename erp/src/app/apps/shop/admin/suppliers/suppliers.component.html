@@ -86,6 +86,7 @@
 @if (showCreateForm) {
   <app-form-builder #recordForm
     [recordMode]="!!recordItem"
+    [headerText]="recordItem ? selectedItemForEdit?.name ?? '' : ''"
     [detailColumns]="detailsColumns"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
@@ -102,6 +103,7 @@
     (recordAction)="onRecordAction($event)"
     [itemDetailColumns]="detailsColumns"
     [inputDefinitions]="formFields"
+    [heading]="selectedItemForDetails?.name ?? ''"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
   </app-details-builder>

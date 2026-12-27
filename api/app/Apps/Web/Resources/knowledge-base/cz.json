@@ -1066,6 +1066,10 @@
             },
             {
               "type": "text",
+              "content": "3D modely služeb na stránce Služby (web, aplikace, e-shop, server, počítač, telefon, audit) jsou součást vzhledu a vyměnit nejdou. Jejich názvy, popisy, ceny a body upravíte jako ostatní texty webu."
+            },
+            {
+              "type": "text",
               "content": "Nahrání i vrácení výchozího souboru se zapisuje do logu webu."
             }
           ]

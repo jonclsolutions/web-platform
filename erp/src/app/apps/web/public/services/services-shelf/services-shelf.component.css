@@ -1,0 +1,325 @@
+/*
+    @file: services-shelf.component.css
+    @path: /src/app/apps/web/public/services/services-shelf/services-shelf.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The services shelf of the Services page - the models on one line, their names, the
+        dashed branch and the detail panels.
+    @dependencies: shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: shelf
+  @description: Services shelf (design 2026-12, variant A). The chosen model grows from 0.74 to 1
+    (0.55 s), its name turns lime and a dashed branch slides down to the panel (0.4 s).
+  @usage: .shelf > .shelf-row > button.shelf-item(.shelf-item--on) > .shelf-stage > canvas.shelf-model
+    + .shelf-name; .shelf-branch > .shelf-link; .shelf-panels > .shelf-panel(.shelf-panel--on)
+  @note: Only transform and opacity move. Without .shelf--live (no motion, before the script) all is
+    in place. Below 1024 px the detail has one column (text,
+    bar with the price and the button, list), below 640 px two models in a row and no
+    branch. No glow, no coloured shadow (design.md). Up to 906 px AppBootstrapService empties every
+    rule with :hover in its selector, so a chosen state never shares a rule with :hover.
+*/
+
+:host { display: block; }
+
+.shelf { position: relative; }
+
+/* ── the models ── */
+.shelf-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
+}
+/* the shelf: under the models, over the names (24 px gap + 44 px name + 6 px) */
+.shelf-row::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 74px;
+  height: 1px;
+  background: var(--border-mid);
+}
+
+.shelf-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.shelf-item:focus-visible { outline: none; }
+.shelf-item:focus-visible .shelf-name { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.shelf-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  /* as high as the tallest chosen model, so only the usual space is under the heading (--head-gap) */
+  height: 220px;
+}
+.shelf-model {
+  position: absolute;
+  left: 50%;
+  bottom: -62px;
+  width: 300px;
+  height: 340px;
+  margin-left: -150px;
+  /* the models stand on the shelf line: they grow from it */
+  transform-origin: 50% 81%;
+  transform: scale(0.74);
+  opacity: 0.72;
+  transition: transform 0.55s var(--ease-out), opacity 0.35s ease;
+}
+.shelf-item--on .shelf-model { transform: none; opacity: 1; }
+.shelf-item:not(.shelf-item--on):hover .shelf-model { opacity: 0.9; }
+
+.shelf-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 170px;
+  height: 12px;
+  margin-left: -85px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.85), transparent);
+}
+
+.shelf-name {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 24px;
+  padding: 0 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background-color: var(--surface);
+  color: var(--heading);
+  font: 600 0.95rem/1.25 var(--ff-heading);
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+.shelf-item:not(.shelf-item--on):hover .shelf-name { border-color: rgba(198, 242, 78, 0.45); }
+.shelf-item--on .shelf-name {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+/* ── branch from the chosen model to the panel ── */
+.shelf-branch { position: relative; height: 40px; }
+.shelf-link {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc((var(--at) + 0.5) * 100% / var(--n));
+  width: 7px;
+  margin-left: -3.5px;
+}
+/* the dashed line slides down from under the name; its window hides the rest */
+.shelf-link { clip-path: inset(0 0 -4px 0); }
+.shelf-link i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  border-left: 1.5px dashed rgba(198, 242, 78, 0.9);
+}
+.shelf-link b {
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.shelf--live:not(.shelf--on) .shelf-link,
+.shelf--live:not(.shelf--on) .shelf-panels { opacity: 0; }
+.shelf--live.shelf--on .shelf-link i { animation: shelf-line 0.4s var(--ease-in-out) var(--link-delay, 0.3s) backwards; }
+.shelf--live.shelf--on .shelf-link b { animation: shelf-dot 0.25s ease calc(var(--link-delay, 0.3s) + 0.3s) backwards; }
+.shelf--used { --link-delay: 0.1s; }
+@keyframes shelf-line { from { transform: translateY(-101%); } }
+@keyframes shelf-dot { from { opacity: 0; } }
+
+/* ── detail (layout 2, 2026-12): the text and under it the list in two columns, beside them the
+   column with the price, the time and the button ── */
+.shelf-panels { display: grid; }
+.shelf-panel {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  grid-template-rows: auto 1fr;
+  grid-template-areas: 'main offer' 'includes offer';
+  box-sizing: border-box;
+  border: 1px solid rgba(198, 242, 78, 0.4);
+  border-radius: 18px;
+  background: var(--surface);
+  overflow: hidden;
+  visibility: hidden;
+}
+.shelf-panel--on { visibility: visible; }
+/* a language without prices and buttons: no empty column */
+.shelf-panel:not(:has(.shelf-offer)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main' 'includes'; }
+
+.shelf-main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 36px 38px 28px;
+}
+.shelf-title {
+  margin: 0;
+  font: 600 var(--fs-h3)/1.25 var(--ff-heading);
+  color: var(--heading);
+  text-wrap: balance;
+}
+.shelf-text {
+  margin: 0;
+  font: 400 var(--fs-text)/1.65 var(--ff-text);
+  color: var(--text-soft);
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.shelf-offer {
+  grid-area: offer;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 26px;
+  padding: 36px 26px;
+  border-left: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.shelf-facts {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+}
+.shelf-facts dt {
+  margin-bottom: 3px;
+  font: 400 0.85rem/1.4 var(--ff-text);
+  color: var(--text-lead);
+}
+.shelf-facts dd {
+  margin: 0;
+  font: 600 1.05rem/1.35 var(--ff-heading);
+  color: var(--heading);
+}
+/* the price */
+.shelf-facts div:first-child dd { font-size: 1.35rem; }
+.shelf-facts small {
+  display: block;
+  font: 400 0.88rem/1.4 var(--ff-text);
+  color: var(--text-lead);
+}
+
+.shelf-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 12px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--accent);
+  color: var(--on-accent);
+  font: 600 0.92rem/1.2 var(--ff-heading);
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.shelf-cta:hover { background-color: #d4f76a; }
+
+.shelf-includes {
+  grid-area: includes;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 32px;
+  align-content: start;
+  margin: 0;
+  padding: 0 38px 36px;
+  list-style: none;
+}
+/* line between the text and the list */
+.shelf-includes::before {
+  content: '';
+  grid-column: 1 / -1;
+  height: 1px;
+  margin-bottom: 12px;
+  background: var(--border);
+}
+.shelf-includes li {
+  display: flex;
+  gap: 10px;
+  font: 400 1rem/1.45 var(--ff-text);
+  color: var(--text);
+}
+.shelf-includes svg { flex: none; margin-top: 4px; color: var(--accent); }
+
+.shelf-cta:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+@media (max-width: 1023px) {
+  .shelf-panel { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'main' 'offer' 'includes'; }
+  /* the offer is a bar: the facts in a row, the button on the right */
+  .shelf-offer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px 24px;
+    padding: 24px 38px;
+    border-left: 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .shelf-facts { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+  .shelf-cta { padding: 0 22px; }
+  .shelf-includes { padding-top: 28px; }
+  .shelf-includes::before { display: none; }
+  .shelf-name { padding: 0 12px; font-size: 0.88rem; }
+  .shelf-model { transform: scale(0.6); }
+  .shelf-item--on .shelf-model { transform: scale(0.8); }
+  .shelf-stage { height: 176px; }
+  /* one column: a panel is as tall as its own text */
+  .shelf-panel { display: none; }
+  .shelf-panel--on { display: grid; }
+}
+
+@media (max-width: 639px) {
+  .shelf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+  /* every pair stands on its own line */
+  .shelf-row::after { display: none; }
+  .shelf-stage { height: 136px; border-bottom: 1px solid var(--border-mid); }
+  .shelf-model { bottom: -64px; transform: scale(0.5); }
+  .shelf-item--on .shelf-model { transform: scale(0.62); }
+  .shelf-item { padding: 0 3px 6px; }
+  .shelf-stage { width: calc(100% + 6px); }
+  .shelf-name { margin-top: 12px; padding: 0 9px; font-size: 0.85rem; text-align: center; }
+  .shelf-branch { height: 20px; }
+  .shelf-link { display: none; }
+  .shelf-main { padding: 26px 20px 22px; }
+  .shelf-offer { padding: 22px 20px; }
+  .shelf-facts { gap: 16px 32px; }
+  /* the whole width for a thumb */
+  .shelf-cta { width: 100%; padding: 0 16px; }
+  .shelf-includes { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shelf-model { transition: none; }
+  .shelf--live.shelf--on .shelf-link i,
+  .shelf--live.shelf--on .shelf-link b { animation: none; }
+}

@@ -64,6 +64,34 @@ describe('FormBuilderComponent', () => {
   });
 
   /**
+   * @description A stored value the form does not accept is explained as soon as the record is opened: its save button is off because of it.
+   * @input  a record with a value against the pattern; the same in a new form; choices of 3 and of 13 options
+   * @output the text at the field; none before typing; only the long choice in columns
+   */
+  it('explains a stored value it does not accept', async () => {
+    const options = (count: number) => Array.from({ length: count }, (_, i) => ({ value: i, label: `o${i}` }));
+    const fields: any[] = [
+      { column_name: 'name', label: 'Name', type: 'text', pattern: '^[a-z]+$', errorMessage: 'Only letters' },
+      { column_name: 'few', label: 'Few', type: 'multiselect', options: options(3) }, { column_name: 'many', label: 'Many', type: 'multiselect', options: options(13) },
+    ];
+    const open = async (edit: any) => {
+      const opened = TestBed.createComponent(FormBuilderComponent);
+      opened.componentRef.setInput('inputDefinitions', fields);
+      opened.componentRef.setInput('recordMode', !!edit);
+      opened.componentRef.setInput('formDataToEdit', edit);
+      opened.detectChanges();
+      await opened.whenStable();
+      opened.detectChanges();
+      const element: HTMLElement = opened.nativeElement;
+      const found = [element.querySelector('.error-text')?.textContent?.trim(), ...Array.from(element.querySelectorAll('.multiselect-wrapper')).map(box => box.classList.contains('multiselect-wrapper--long'))];
+      opened.destroy();
+      return found;
+    };
+    expect(await open({ id: 1, name: '12' })).toEqual(['Only letters', false, true]);
+    expect((await open(null))[0]).toBeUndefined();
+  });
+
+  /**
    * @description A form the API refused can be corrected and sent again: the reasons stand at its fields, the others are left to the
    *   dialog; a refusal of another form is ignored; a new record asks before it is thrown away as well.
    * @input  a refusal before submitting; submit; refusal of name (unique) and of an unknown field; submit again; onCancel() with a typed name
@@ -693,6 +721,10 @@ describe('FormBuilderComponent', () => {
       const el = open(false, [{ type: 'delete_button', action: 'delete', isActive: true, display_name: 'Delete', icon: 'delete' }]);
       expect(component.displayHeader).toBe('form-builder.record_header_with_id');
       expect(component.infoColumns.map(c => c.key)).toEqual(['id', 'created_at']);
+      const all = component.detailColumns;
+      component.detailColumns = [...all, { key: 'opening', displayName: 'Opening', type: 'text', hideEmpty: true }]; // nothing to show, no empty block
+      expect(component.infoColumns.map(c => c.key)).toEqual(['id', 'created_at']);
+      component.detailColumns = all;
       // Lists / technical data stay in the detail only (no raw JSON in the short block); attachments stay.
       component.formData['perms'] = ['a'];
       component.formData['meta'] = '{"x":1}';

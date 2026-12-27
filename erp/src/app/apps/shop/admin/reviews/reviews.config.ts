@@ -10,6 +10,7 @@
 
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import * as Core from '../../../../shared/imports/core-providers';
+import { ORDER_RECORD } from '../shared/order-record';
 
 /** Section of the translations. */
 export const SECTION = 'shop-reviews';
@@ -61,7 +62,7 @@ export function createReviewDetailsColumns(i18n: AdminLocalizationService): Core
     { key: 'rating_text', displayName: tr(i18n, 'col_rating'), type: 'text' },
     { key: 'content', displayName: tr(i18n, 'col_content'), type: 'text', hideEmpty: true },
     { key: 'author', displayName: tr(i18n, 'col_author'), type: 'text', hideEmpty: true },
-    { key: 'order_number', displayName: tr(i18n, 'col_order'), type: 'text' },
+    { key: 'order_number', displayName: tr(i18n, 'col_order'), type: 'text', record: ORDER_RECORD },
     { key: 'created_at', displayName: tr(i18n, 'col_created_at'), type: 'date', format: 'medium' },
     { key: 'updated_at', displayName: tr(i18n, 'col_updated_at'), type: 'date', format: 'medium' },
   ];

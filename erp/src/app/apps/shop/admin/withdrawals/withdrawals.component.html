@@ -45,6 +45,7 @@
             [columns]="columns"
             [currentFilters]="filters"
             [detailsColumns]="detailsColumns"
+            [exportRowMap]="exportRowMap"
             [inputDefinitions]="formFields"
             [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
             (refreshRequested)="forceFullRefresh(filters)"
@@ -74,6 +75,7 @@
 @if (showCreateForm) {
   <app-form-builder #recordForm
     [recordMode]="!!recordItem"
+    [headerText]="recordItem ? recordName(selectedItemForEdit) : ''"
     [detailColumns]="detailsColumns"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
@@ -90,6 +92,7 @@
     (recordAction)="onRecordAction($event)"
     [inputDefinitions]="formFields"
     [itemDetailColumns]="detailsColumns"
+    [heading]="recordName(selectedItemForDetails)"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
   </app-details-builder>

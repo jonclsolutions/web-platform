@@ -1,0 +1,87 @@
+<!--
+    @file: services-branches.component.html
+    @path: /src/app/apps/web/public/services/services-branches/services-branches.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Further development" - the heading, the dashed branches (decorative, aria-hidden, drawn
+        through a mask) and a card per service with its 3D model (aria-hidden).
+        ServicesBranchesComponent measures the branches and moves the models.
+-->
+<div class="branches" #wrap>
+  <svg class="branches-lines" #lines aria-hidden="true" focusable="false">
+    <defs>
+      <mask [attr.id]="uid + '-mask'" maskUnits="userSpaceOnUse" x="-50" y="-50" width="1400" height="6000">
+        @for (item of items; track item.key; let i = $index) {
+          <path class="branches-reveal" #reveal [style.--i]="i"></path>
+        }
+      </mask>
+    </defs>
+    <g [attr.mask]="'url(#' + uid + '-mask)'">
+      @for (item of items; track item.key) {
+        <path class="branches-line" #branch></path>
+      }
+    </g>
+  </svg>
+
+  <h3 class="branches-title" #hub>{{ title }}</h3>
+
+  <div class="branches-cards" #grid>
+    @for (item of items; track item.key) {
+      <article class="branches-card" #card>
+        <div class="branches-picture" aria-hidden="true">
+          <canvas #canvas [attr.width]="modelWidth" [attr.height]="modelHeight"></canvas>
+        </div>
+        <div class="branches-body">
+          <h4 class="branches-name">{{ item.name }}</h4>
+          <!-- plain text: paragraphs are separated by an empty line (white-space: pre-line) -->
+          <p class="branches-text">{{ item.text }}</p>
+          @if (item.includes.length) {
+            <ul class="branches-includes">
+              @for (line of item.includes; track line) {
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                  <span>{{ line }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (item.facts.length || item.cta) {
+            <div class="branches-foot">
+              @if (item.facts.length) {
+                <dl class="branches-facts">
+                  @for (fact of item.facts; track fact.label) {
+                    <div>
+                      <dt>{{ fact.label }}</dt>
+                      <dd>
+                        {{ fact.value }}
+                        @if (fact.note) {
+                          <small>{{ fact.note }}</small>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
+              @if (item.cta; as cta) {
+                <a class="branches-more" routerLink="/contact" [queryParams]="cta.type ? { type: cta.type } : null">
+                  {{ cta.label }}
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              }
+            </div>
+          }
+        </div>
+      </article>
+    }
+  </div>
+
+  <!-- the ends of the branches lie on the edges of the cards, above them -->
+  <svg class="branches-lines branches-lines--ends" aria-hidden="true" focusable="false">
+    @for (item of items; track item.key; let i = $index) {
+      <circle class="branches-end" #end r="3.5" [style.--i]="i"></circle>
+    }
+  </svg>
+</div>

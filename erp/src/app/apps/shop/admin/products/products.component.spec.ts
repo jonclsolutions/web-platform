@@ -14,6 +14,7 @@
  *   ResourceCacheService (real)
  */
 
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 
@@ -249,6 +250,26 @@ describe('ProductsComponent', () => {
       component.closeDetailsModal();
       expect(component.selectedProductForDetail).toBeNull();
     });
+
+    /**
+     * @description Who may only see the products is not offered to edit the opened one.
+     * @input  the detail with all permissions; with `shop-products-view` only
+     * @output the edit button; only Close
+     */
+    it('offers the editing only to who may edit', fakeAsync(() => {
+      const buttons = (granted: 'all' | string[]) => {
+        ctx.permissions.granted = granted === 'all' ? 'all' : new Set(granted);
+        component.handleViewDetails({ id: 5 });
+        fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+        fixture.detectChanges();
+        const found = Array.from<HTMLElement>(fixture.nativeElement.querySelectorAll('.am-footer .am-btn')).map(button => button.textContent!.trim());
+        component.closeDetailsModal();
+        return found;
+      };
+      expect(buttons('all')).toEqual(['shared.close', 'shop-products.btn_edit_label']);
+      expect(buttons(['shop-products-view'])).toEqual(['shared.close']);
+      discardPeriodicTasks();
+    }));
 
     /**
      * @description A product without prices, category, supplier and variants shows defaults; guards stop double loading.
@@ -842,9 +863,9 @@ describe('ProductsComponent', () => {
 
     /**
      * @description A new product is saved with its pieces and VAT rate; wrong numbers are refused; pieces
-     *   missing for the change are explained, another error is left to the global dialog.
-     * @input  new product 8 pcs at 12 %; stock −1 / 1.5, rate 101; API 422 SHOP_OUT_OF_STOCK; API 500
-     * @output stock_quantity '8', VAT '12'; two + one warnings, no request; 'Kniha: 3'; no further dialog
+     *   missing for the change are explained by the global dialog.
+     * @input  new product 8 pcs at 12 %; stock −1 / 1.5, rate 101; API 422 SHOP_OUT_OF_STOCK
+     * @output stock_quantity '8', VAT '12'; two + one warnings, no request; the refusal given to the data handler, no further dialog
      */
     it('checks the stock and the VAT rate', () => {
       component.handleCreateFormOpened();
@@ -858,13 +879,12 @@ describe('ProductsComponent', () => {
         .toEqual(['shop-products.validation_stock_invalid', 'shop-products.validation_stock_invalid', 'shop-products.validation_vat_invalid']);
       expect(dh().postQuietly).not.toHaveBeenCalled();
 
-      ctx.i18n.getValue.and.callFake((path: string) => (path === 'shop-products.stock_error_message' ? '{item}: {available}' : path));
-      dh().postQuietly.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Kniha', available: 3 } })));
-      expect(warning({})).toBe('Kniha: 3');
       ctx.alert.open.calls.reset();
-      dh().postQuietly.and.returnValue(throwError(() => ({ status: 500 })));
+      const refusal = { error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Kniha', available: 3 } };
+      dh().postQuietly.and.returnValue(throwError(() => refusal));
       component.editingProduct = { ...valid(), id: 5 };
       component.saveProduct();
+      expect(dh().reportError).toHaveBeenCalledOnceWith(refusal);
       expect(ctx.alert.open).not.toHaveBeenCalled();
     });
 

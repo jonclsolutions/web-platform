@@ -23,7 +23,7 @@ a vložené prvky ostatních aplikací. Web obsluhuje kořen domény (`servesSit
 | Frontend | `erp/src/app/apps/web` (manifest `web.app.ts`, `admin/`, `public/`) |
 | Testy | `api/tests/Apps/Web`, specy vedle kódu v `erp/src/app/apps/web` |
 | Manuál administrace | `api/app/Apps/Web/Resources/knowledge-base` |
-| Obsah veřejné znalostní báze o provozu platformy (texty 5 jazyků) | `api/app/Apps/Web/Resources/kb-content` |
+| Obsah veřejné znalostní báze – co je součástí systému (texty 5 jazyků) | `api/app/Apps/Web/Resources/kb-content` |
 | Přepis výchozích českých textů v databázi (12/2026, staré → nové znění) | `api/app/Apps/Web/Resources/text-updates` |
 
 ## Stránky
@@ -76,15 +76,19 @@ jiné aplikace – e-shop běží dál na `/shop`, jen na něj hlavička ani pat
   obrazovky (telefony 96 %, nikdy vyšší než obrazovka), vpravo nahoře křížek, zavírá i Esc a klik
   vedle videa. Stejný `<video>` se přesune do lightboxu a zpět, takže hraje dál; stránka se mezitím
   neposouvá. Texty `sys_features.demo_video_expand` / `demo_video_close` (5 jazyků).
-- **Veřejná znalostní báze – obsah o provozu platformy** (`WebKbSystemContent`, 2026-12):
-  monitoring, aktualizace, kontroly zranitelností, zálohy, bezpečnostní monitoring, přístup,
-  záznam změn, GDPR a server – 9 bloků se 4 podbloky, bez obrázků (obrázky nahrazených bloků
-  se smažou). Migrace `2026_12_08_000001_web_kb_platform_content` ho nahraje jen
-  do znalostní báze, kterou nikdo neupravil v administraci (žádný řádek uložený po vytvoření,
+- **Veřejná znalostní báze – co je součástí systému** (`WebKbSystemContent`, 2026-12):
+  vlastní administrace, mobil / jazyky / napojení, přístup, záznam změn, ochrana před útoky, GDPR,
+  server, dohled a zálohy, aktualizace, předání a podpora – 10 bloků se 4 až 6 podbloky, bez obrázků
+  (obrázky nahrazených bloků se smažou). Co zajišťuje placený Monitoring a údržba, píše úvod bloku.
+  Toto znění nahraje migrace `2026_12_27_000003_web_kb_what_the_system_includes` **i do upravené
+  znalostní báze** (rozhodnutí majitele, zapíše se do logu webu);
+  `2026_12_27_000004_web_kb_texts_for_customers` ho obnoví jen v neupravené. Texty jsou pro zákazníky:
+  piš, co z funkce mají, ne jak je udělaná (žádné názvy technologií, časy úloh ani počty kontrol). Starší migrace
+  `2026_12_08_000001_web_kb_platform_content` ho nahraje jen do znalostní báze, kterou nikdo neupravil v administraci (žádný řádek uložený po vytvoření,
   žádný obrázek); upravenou nechá a vypíše, jak ji nahradit:
   `docker compose exec app php artisan web:kb-platform-content` (zeptá se, `--force` bez otázky;
   zapíše se do logu webu). Texty se uloží jen v jazycích webu. Když se změní provoz (např. čas
-  noční zálohy), uprav `content.json` i texty na webu.
+  uchování záloh, cena Monitoringu), uprav `content.json` i texty na webu.
 - Obrázky referencí a bloků znalostní báze: soubor nad limit API (5 MB) nabídne administrace zmenšit v prohlížeči
   (`core/services/image-files.service.ts`, společné s e-shopem).
 

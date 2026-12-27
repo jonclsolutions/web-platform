@@ -1,0 +1,86 @@
+<!--
+    @file: services-shelf.component.html
+    @path: /src/app/apps/web/public/services/services-shelf/services-shelf.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The services shelf - a button per service with its 3D model (decorative canvas,
+        aria-hidden) and its name, the dashed branch from the chosen one and a panel per service
+        (only the chosen one is visible).
+        ServicesShelfComponent draws the models and switches the detail.
+-->
+<div class="shelf" #shelf>
+  <div class="shelf-row" #row [style.--n]="items.length">
+    @for (item of items; track item.key) {
+      <button type="button" class="shelf-item" [class.shelf-item--on]="item.key === active"
+              [attr.aria-expanded]="item.key === active" [attr.aria-controls]="panelId(item.key)"
+              (click)="choose(item.key)">
+        <span class="shelf-stage" aria-hidden="true">
+          <span class="shelf-shadow"></span>
+          <canvas #canvas class="shelf-model" [attr.width]="modelWidth" [attr.height]="modelHeight"></canvas>
+        </span>
+        <span class="shelf-name">{{ item.name }}</span>
+      </button>
+    }
+  </div>
+
+  <!-- the branch: created again for every chosen model, so its drawing plays again -->
+  <div class="shelf-branch" aria-hidden="true">
+    @for (index of [activeIndex]; track index) {
+      @if (index >= 0) {
+        <span class="shelf-link" [style.--at]="index" [style.--n]="items.length"><i></i><b></b></span>
+      }
+    }
+  </div>
+
+  <div class="shelf-panels" #details>
+    @for (item of items; track item.key) {
+      <article class="shelf-panel" #panel [id]="panelId(item.key)" [attr.aria-label]="item.name"
+               [class.shelf-panel--on]="item.key === active">
+        <div class="shelf-main">
+          <h3 class="shelf-title">{{ item.title }}</h3>
+          <!-- plain text: paragraphs are separated by an empty line (white-space: pre-line) -->
+          <p class="shelf-text">{{ item.text }}</p>
+        </div>
+        <!-- the offer stands beside the text; on narrow screens it follows the text, before the list -->
+        @if (item.facts.length || item.cta) {
+          <div class="shelf-offer">
+            @if (item.facts.length) {
+              <dl class="shelf-facts">
+                @for (fact of item.facts; track fact.label) {
+                  <div>
+                    <dt>{{ fact.label }}</dt>
+                    <dd>
+                      {{ fact.value }}
+                      @if (fact.note) {
+                        <small>{{ fact.note }}</small>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+            @if (item.cta; as cta) {
+              <a class="shelf-cta" routerLink="/contact" [queryParams]="cta.type ? { type: cta.type } : null">
+                {{ cta.label }}
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              </a>
+            }
+          </div>
+        }
+        @if (item.includes.length) {
+          <ul class="shelf-includes">
+            @for (line of item.includes; track line) {
+              <li>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                <span>{{ line }}</span>
+              </li>
+            }
+          </ul>
+        }
+      </article>
+    }
+  </div>
+</div>

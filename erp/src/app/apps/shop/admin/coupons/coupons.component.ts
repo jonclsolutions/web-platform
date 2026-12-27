@@ -57,9 +57,14 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
 
   /** Form with the choice of goods for the scope (products / categories; none for "everything"). */
   couponFormFields: Core.InputDefinition[] = [];
+  /** Values above the form: without the amounts the form leaves out at a percentage. */
+  recordColumns: Core.ItemDetailsColumns[] = [];
   /** Clears the chosen goods when the scope changes (IDs of products are not IDs of categories). */
   fieldOverrides: Record<string, unknown> | null = null;
   /** Choices of goods loaded so far, by the scope. */
+  /** Scope and type of the discount of the open form. */
+  private scope = 'all';
+  private discountType: string | null = null;
   private targets: Partial<Record<string, { value: string; label: string; detail?: string }[]>> = {};
 
   constructor(
@@ -126,6 +131,7 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
 
   /** @description New coupon: for everything, no goods to choose. */
   override handleCreateFormOpened(): void {
+    this.discountType = null;
     this.showTargets('all');
     super.handleCreateFormOpened();
   }
@@ -135,15 +141,20 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
    * @param item The coupon.
    */
   override handleEditFormOpened(item: any): void {
+    this.discountType = item?.discount_type ?? null;
     this.showTargets(item?.applies_to ?? 'all');
     super.handleEditFormOpened(item);
   }
 
   /**
-   * @description Another scope in the form offers its goods and drops the old choice.
+   * @description Another scope in the form offers its goods and drops the old choice; another type of the discount shows its amounts.
    * @param change Changed field.
    */
   onFieldChanged(change: { columnName: string; value: any }): void {
+    if (change.columnName === 'discount_type') {
+      this.discountType = change.value;
+      this.showTargets(this.scope);
+    }
     if (change.columnName !== 'applies_to') return;
     this.fieldOverrides = { target_ids: [] };
     this.showTargets(change.value);
@@ -154,22 +165,27 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
    * @param scope Scope of the coupon (all, products, categories).
    */
   private showTargets(scope: string): void {
+    this.scope = scope;
     const options = this.targets[scope];
-    this.couponFormFields = Config.withTargets(this.formFields, scope, options ?? [], this.i18n);
+    const fields = Config.couponFieldsOf(this.formFields, this.discountType);
+    this.recordColumns = this.detailsColumns.filter(column => !Config.CURRENCY_DISCOUNT.test(column.key));
+    this.couponFormFields = Config.withTargets(fields, scope, options ?? [], this.i18n);
     if (scope === 'all' || options) return;
     this.dataHandler.getCollection<any>(`shop/${scope}?no_pagination=true`).pipe(Core.takeUntil(this.destroy$)).subscribe({
       next: rows => {
         this.targets[scope] = rows.map(row => ({ value: String(row.id), label: row.name, detail: row.sku ?? undefined }));
-        this.couponFormFields = Config.withTargets(this.formFields, scope, this.targets[scope]!, this.i18n);
+        // The type of the discount or the scope may have changed meanwhile.
+        if (this.scope === scope) this.showTargets(scope);
         this.cd.markForCheck();
       },
       error: error => console.error('Error loading the goods of a coupon:', error)
     });
   }
 
-  /** @description Rows carry their prices in the other currencies as plain fields (form, details) and the discount with its unit. */
+  /** @description Rows carry their prices in the other currencies as plain fields (form, details), the discount with its unit and what the coupon does now. */
   protected override mapListRow(row: any): any {
-    return { ...spreadPrices(row, AMOUNTS), discount_label: this.discountLabel(row) };
+    const state = Config.couponStateOf(row, new Date().toLocaleDateString('sv-SE'));
+    return { ...spreadPrices(row, AMOUNTS), discount_label: this.discountLabel(row), state, state_label: this.t(`state_${state}`) };
   }
 
   /** @description Discount of a coupon with its unit in the admin language ("10 %", "5,00 €"). */
@@ -211,7 +227,9 @@ export class CouponsComponent extends BaseDataComponent<any> implements Core.OnI
           'success'
         );
         this.refreshData();
-      }
+      },
+      // The data handler and the form have shown the reason.
+      error: () => { /* the form stays open */ }
     });
   }
 }

@@ -294,7 +294,7 @@
   max-width: var(--max-w, 1200px);
   margin: 0 auto;
 }
-.more-band-intro { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; }
+.more-band-intro { display: flex; flex-direction: column; align-items: flex-start; gap: var(--title-gap, 16px); }
 .more-band-title { text-align: left; }
 .more-band-text { margin: 0; font: 400 var(--fs-text, 1.05rem)/1.6 var(--ff-text); color: var(--text-lead); }
 .more-band-stats { display: flex; gap: 28px; margin: 0; font: 400 0.9rem/1.3 var(--ff-text); color: var(--text-lead); }

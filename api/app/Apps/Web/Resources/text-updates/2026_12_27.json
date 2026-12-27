@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "replace": {
+    "web_faq_items.answer_i18n": [
+      {
+        "old": "Ano, ve službě Monitoring a údržba za 302,50 Kč měsíčně s DPH. Hlídáme provoz serveru, zálohy a známé bezpečnostní chyby a aktualizujeme aplikaci, PHP, použité knihovny i server.",
+        "new": "Ano, ve službě Monitoring a údržba za 300 Kč měsíčně s DPH. Hlídáme provoz serveru, zálohy a známé bezpečnostní chyby a aktualizujeme aplikaci, PHP, použité knihovny i server."
+      },
+      {
+        "old": "Server pro malý web stojí zhruba 1 452 Kč ročně s DPH. Větší systém potřebuje výkonnější server, a ten je dražší. Cena se může změnit, když ji změní poskytovatel. K tomu si můžete objednat službu Monitoring a údržba za 302,50 Kč měsíčně s DPH. Server obvykle vedeme my, na přání ho zařídíme na vaše jméno.",
+        "new": "Server pro malý web stojí zhruba 1 452 Kč ročně s DPH. Větší systém potřebuje výkonnější server, a ten je dražší. Cena se může změnit, když ji změní poskytovatel. K tomu si můžete objednat službu Monitoring a údržba za 300 Kč měsíčně s DPH. Server obvykle vedeme my, na přání ho zařídíme na vaše jméno."
+      }
+    ]
+  },
+  "faq_new": []
+}

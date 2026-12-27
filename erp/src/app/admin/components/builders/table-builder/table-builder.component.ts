@@ -1049,7 +1049,7 @@ get importEnumHints(): ImportEnumHint[] {
     if (detailCol.type === 'author') return authorCellLabel(value, this.i18n);
     const inputDef = this.inputDefinitions.find(i => i.column_name === detailCol.key);
     if (inputDef?.type === 'checkbox') {
-      return (value === true || value === 'true' || value == 1) ? 'true' : 'false';
+      return this.i18n.getValue(value === true || value === 'true' || value == 1 ? 'shared.yes' : 'shared.no');
     }
     if (inputDef?.options) {
       const option = inputDef.options.find(opt => String(opt.value) === String(value));
@@ -1064,6 +1064,7 @@ get importEnumHints(): ImportEnumHint[] {
       }
     }
 
+    if (typeof value === 'boolean' || detailCol.type === 'boolean') return this.i18n.getValue(value === true || value == 1 ? 'shared.yes' : 'shared.no');
     if (typeof value === 'object') {
       try { return JSON.stringify(this.redactSensitiveJson(value)); } catch { return String(value); }
     }

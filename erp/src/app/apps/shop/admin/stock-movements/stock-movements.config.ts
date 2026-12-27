@@ -10,6 +10,7 @@
  */
 
 import * as Core from '../../../../shared/imports/core-providers';
+import { ORDER_RECORD } from '../shared/order-record';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { STOCK_REASONS, STOCK_REASON_TONES, reasonLabel } from '../stock/stock.models';
 
@@ -62,7 +63,7 @@ export function createMovementDetailsColumns(i18n: AdminLocalizationService): Co
     { key: 'reason_label', displayName: tr(i18n, 'col_reason'), type: 'text' },
     { key: 'pieces_label', displayName: tr(i18n, 'col_pieces'), type: 'text' },
     { key: 'stock_after', displayName: tr(i18n, 'col_stock_after'), type: 'text' },
-    { key: 'order_number', displayName: tr(i18n, 'col_order_number'), type: 'text', hideEmpty: true },
+    { key: 'order_number', displayName: tr(i18n, 'col_order_number'), type: 'text', hideEmpty: true, record: ORDER_RECORD },
     { key: 'document', displayName: tr(i18n, 'col_document'), type: 'text', hideEmpty: true },
     { key: 'unit_cost', displayName: tr(i18n, 'col_unit_cost'), type: 'text', hideEmpty: true },
     { key: 'note', displayName: tr(i18n, 'col_note'), type: 'lines', hideEmpty: true },

@@ -228,6 +228,9 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
     this.watchRecordParam();
   }
 
+  /** Exported rows have the values of the table. */
+  readonly exportRow = (row: Product): Product => this.mapListRow(row);
+
   /**
    * @description Derives the table columns price_eur / category_name / supplier_name from the
    *   nested API data of a product row.
@@ -1029,14 +1032,8 @@ export class ProductsComponent extends BaseDataComponent<Product> implements OnI
         this.refreshData();
       },
       error: (err) => {
-        // Sold meanwhile: more pieces should be taken than there are - nothing was saved.
         if (err?.error?.error_code === 'SHOP_STOCK_SPLIT') { void this.confirmSplit(err.error.pieces); return; }
-        if (err?.error?.error_code !== 'SHOP_OUT_OF_STOCK') {
-          this.dataHandler.reportError(err);
-        } else {
-          this.alertDialogService.open(this.i18n.getValue('shared.error'),
-            this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
-        }
+        this.dataHandler.reportError(err);
       }
     });
   }

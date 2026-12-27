@@ -101,11 +101,11 @@ export function createOrderColumns(i18n: AdminLocalizationService): Core.ColumnD
   return [
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'order_number', header: i18n.getValue(`${SECTION}.col_order_number`), type: 'text', width: 'fit' },
-    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text', width: 'fit' },
+    { key: 'contact.full_name', header: i18n.getValue(`${SECTION}.col_customer`), type: 'text', width: 'fit', mobile: 'meta' },
     { key: 'status_label', header: i18n.getValue(`${SECTION}.col_status`), type: 'text', tones: ORDER_STATUS_TONES, toneKey: 'status' },
     { key: 'payment_status_label', header: i18n.getValue(`${SECTION}.col_payment`), type: 'text', tones: PAYMENT_STATUS_TONES, toneKey: 'payment_tone' },
     { key: 'shipping_method.name', header: i18n.getValue(`${SECTION}.details_shipping`), type: 'text' },
-    { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency', currencyKey: 'currency' },
+    { key: 'final_amount', header: i18n.getValue(`${SECTION}.col_total`), type: 'currency', currencyKey: 'currency', mobile: 'meta' },
     { key: 'created_at', header: i18n.getValue(`${SECTION}.col_created`), type: 'date', format: 'short' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
@@ -155,7 +155,7 @@ export function createOrderDetailsColumns(i18n: AdminLocalizationService): Core.
     { key: 'total_amount', displayName: i18n.getValue(`${SECTION}.details_goods_amount`), type: 'text' },
     { key: 'shipping_amount', displayName: i18n.getValue(`${SECTION}.details_shipping`), type: 'text' },
     { key: 'discount_amount', displayName: i18n.getValue(`${SECTION}.details_discount`), type: 'text' },
-    { key: 'final_amount', displayName: i18n.getValue(`${SECTION}.details_final_total`), type: 'text' },
+    { key: 'final_amount', displayName: i18n.getValue(`${SECTION}.col_total`), type: 'text' },
     { key: 'currency', displayName: i18n.getValue(`${SECTION}.label_currency`), type: 'text', chartable: true, chartPossibleValues: SHOP_CURRENCIES },
     { key: 'created_at', displayName: i18n.getValue(`${SECTION}.details_created`), type: 'date', format: 'medium' },
     { key: 'paid_at', displayName: i18n.getValue(`${SECTION}.details_paid_at`), type: 'date', format: 'medium' },

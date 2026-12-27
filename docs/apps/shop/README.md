@@ -21,6 +21,7 @@ přehledy a log.
 |---|---|
 | API | `api/app/Apps/Shop` (manifest `ShopApp.php`, `routes.php`, `config.php`) |
 | Frontend | `erp/src/app/apps/shop` (manifest `shop.app.ts`, `admin/`, `public/`, `shared/`) |
+| Zkušební data | `php artisan demo:shop --parts` naplní lokálně všechny tabulky, `--remove` je smaže ([setup.md](../../setup.md#ukázková-data)) |
 | Testy | `api/tests/Apps/Shop`, specy vedle kódu v `erp/src/app/apps/shop` |
 | Manuál administrace | `api/app/Apps/Shop/Resources/knowledge-base` (stránka ke každé stránce administrace a průvodce `shop-start`, `shop-work`, `shop-buyer`; nové upozornění, krok objednávky nebo e-mail doplňte i tam, hlídá `ManualTest`) |
 
@@ -63,7 +64,7 @@ přehledy a log.
   10 000 EUR počítá `Services/SalesAbroad`. Doručuje se jen do EU (`Support/DeliveryCountries::EU`).
 - **Sklad**: `stock_quantity` jsou kusy k prodeji (objednávka je odečte hned), kusy ve skladu = k prodeji
   + objednávky, které ještě neodešly (`Services/StockOverview`). Mění je jen `Support/Stock` – vždy o rozdíl,
-  nikdy pod nulu a se zápisem do `shop_stock_movements` (pohyb se nikdy nemění ani nemaže). Počítá se s jedním skladem.
+  nikdy pod nulu a se zápisem do `shop_stock_movements` (pohyb se nikdy nemění ani nemaže). Kde kusy leží, drží `Support/StockPlaces`; přesun i oprava v jednom skladu se poměřuje s jeho kusy, ne s celkem.
   Kusy se vracejí i zboží v koši. Smazání varianty je odepíše (`removed`), obnovení vrátí (`restored`); variantu proto mažte jen přes
   `Stock::deleteVariant()`. Příjem většího počtu, než byl objednán, chce `over_confirmed` (409 `SHOP_PURCHASE_OVER`).
 - **EAN** (`Support/Ean`, sloupec `ean` u produktu a varianty): kontrolní číslice a jeden kód = jedno zboží mimo koš. Čtečka: `admin/shared/scan.ts` (i česká klávesnice)

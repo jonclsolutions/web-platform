@@ -19,6 +19,7 @@
 
 import { Component, Input, Output, EventEmitter, inject } from '@angular/core';
 import { CommonModule, DatePipe, CurrencyPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { ItemDetailsColumns } from '../../../../shared/interfaces/item-details-columns';
 import { InputDefinition } from '../../../../shared/interfaces/input-definiton';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
@@ -39,7 +40,7 @@ import { AdminIconComponent } from '../../admin-icon/admin-icon.component';
 @Component({
 selector: 'app-details-builder',
 standalone: true,
-imports: [AdminIconComponent, CommonModule, UserAvatarComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
+imports: [AdminIconComponent, CommonModule, RouterLink, UserAvatarComponent, AdminModalComponent, RecordActionsComponent, RecordAuthorshipComponent],
 templateUrl: './details-builder.component.html',
 styleUrls: ['../../../shared-styles/modal.css', './details-builder.component.css'],
 providers: [DatePipe, CurrencyPipe]

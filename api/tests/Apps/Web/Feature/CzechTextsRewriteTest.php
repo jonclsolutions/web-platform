@@ -20,6 +20,8 @@ use App\Apps\Web\Models\WebFaqItem;
 use App\Apps\Web\Models\WebJob;
 use App\Apps\Web\Support\RawRequestEmailTemplate;
 use App\Apps\Web\Support\WebKbSystemContent;
+use App\Apps\Web\Support\WebMonitoringPrice;
+use App\Apps\Web\Support\WebNetPrices;
 use App\Apps\Web\Support\WebTextUpdate;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
@@ -140,10 +142,9 @@ class CzechTextsRewriteTest extends TestCase
     }
 
     /**
-     * @description The shipped file fits the current content: the new help center texts are the
-     *   ones new installations get, the e-mail texts are the built-in defaults, and no new text is
+     * @description The shipped file fits the current content: the e-mail texts are the built-in defaults, and no new text is
      *   a former one (a second run could not change it again).
-     * @input Resources/text-updates/2026_12_22.json, kb-content/content.json, RawRequestEmailTemplate.
+     * @input Resources/text-updates/2026_12_22.json, RawRequestEmailTemplate.
      * @output Holds for every pair.
      */
     public function test_shipped_file_matches_the_current_content(): void
@@ -153,9 +154,6 @@ class CzechTextsRewriteTest extends TestCase
             $this->assertSame([], array_intersect(array_column($pairs, 'new'), array_column($pairs, 'old')), $target);
         }
 
-        $kb = WebKbSystemContent::content();
-        $texts = collect($kb['sections'])->flatMap(fn ($block) => array_column(array_column($block['items'], 'text'), 'cz'))->all();
-        $this->assertSame($texts, array_column($replace['web_kb_items.text_i18n'], 'new'));
         foreach (['subject', 'title', 'intro', 'outro'] as $key) {
             $this->assertSame(RawRequestEmailTemplate::DEFAULTS[$key], $replace["web_site_settings.raw_request_email_{$key}_i18n"][0]['new']);
         }
@@ -163,10 +161,10 @@ class CzechTextsRewriteTest extends TestCase
 
     /**
      * @description The second update continues from the first one: prices, early end and free fixes
-     *   reach the FAQ, and its help center texts are the ones new installations get.
+     *   reach the FAQ.
      * @input Content of a new installation; both migrations, then the second one again.
      * @output Every text of the file replaced (7 answers), no question added; nothing on the second
-     *   run; the new help center texts are in kb-content/content.json.
+     *   run.
      */
     public function test_prices_and_support_follow_the_rewrite(): void
     {
@@ -180,10 +178,6 @@ class CzechTextsRewriteTest extends TestCase
         $this->assertSame([], array_diff($new, $answers));
         $this->assertSame(31, count($answers));
         $this->assertSame(['replaced' => 0, 'added' => 0], WebTextUpdate::run('2026_12_22_prices'));
-
-        $kb = WebKbSystemContent::content();
-        $texts = [$kb['intro']['text']['cz'], ...array_map(fn ($block) => $block['text']['cz'], $kb['sections'])];
-        $this->assertSame([], array_diff(array_column($file['replace']['web_kb_sections.text_i18n'], 'new'), $texts));
     }
 
     /**
@@ -228,6 +222,104 @@ class CzechTextsRewriteTest extends TestCase
         $this->assertSame([], array_diff(array_column($file['faq_new'], 'answer'), $answers));
         $this->assertStringNotContainsString('bez DPH', implode(' ', $answers));
         $this->assertSame(['replaced' => 0, 'added' => 0], WebTextUpdate::run('2026_12_24'));
+    }
+
+    /**
+     * @description The new price of the monitoring follows the earlier updates in both answers.
+     * @input Content after the rewrite, the prices and the topics; the migration
+     *   2026_12_27_000000_web_monitoring_price, then the file again.
+     * @output Two answers with 300 Kč, none with 302,50 Kč; nothing left for a second run.
+     */
+    public function test_monitoring_price_follows_the_earlier_updates(): void
+    {
+        $this->rewrite();
+        foreach (['2026_12_22_200000_web_prices_and_support_texts', '2026_12_24_000000_web_faq_topics', '2026_12_27_000000_web_monitoring_price'] as $name) {
+            $this->migration($name)->up();
+        }
+
+        $answers = WebFaqItem::all()->map(fn ($item) => $item->answer_i18n['cz']);
+        $this->assertCount(2, $answers->filter(fn ($text) => str_contains($text, "300\u{00a0}Kč měsíčně s")));
+        $this->assertStringNotContainsString('302,50', $answers->implode(' '));
+        $this->assertSame(['replaced' => 0, 'added' => 0], WebTextUpdate::run('2026_12_27'));
+    }
+
+    /**
+     * @description The new price in every wording, other numbers stay.
+     * @input Texts of all languages with the former price, and texts without it.
+     * @output 300 incl. VAT, no amount without VAT beside it; the others unchanged.
+     */
+    public function test_monitoring_price_in_every_wording(): void
+    {
+        $gap = "\u{00a0}";
+        $wordings = [
+            '302,50 Kč měsíčně s DPH' => '300 Kč měsíčně s DPH',
+            "302,50{$gap}Kč měsíčně s DPH (250 Kč bez DPH)" => "300{$gap}Kč měsíčně s DPH",
+            '250 Kč měsíčně bez DPH (302,50 Kč s DPH)' => '300 Kč měsíčně s DPH',
+            'Údržba za 250 Kč měsíčně (302,50 Kč s DPH). Dál 250 Kč.' => 'Údržba za 300 Kč měsíčně s DPH. Dál 250 Kč.',
+            'CZK 250 per month excl. VAT (CZK 302.50 incl. VAT)' => 'CZK 300 per month incl. VAT',
+            '250 CZK pro Monat ohne MwSt. (302,50 CZK inkl. MwSt.)' => '300 CZK pro Monat inkl. MwSt.',
+            '250 CZK par mois HT (302,50 CZK TTC)' => '300 CZK par mois TTC',
+            '250 CZK miesięcznie netto (302,50 CZK brutto)' => '300 CZK miesięcznie brutto',
+            'Cena 1 302,50 Kč a 250 Kč bez DPH' => 'Cena 1 302,50 Kč a 250 Kč bez DPH',
+            '302,505' => '302,505',
+        ];
+        foreach ($wordings as $old => $new) {
+            $this->assertSame($new, WebMonitoringPrice::text((string) $old));
+        }
+    }
+
+    /**
+     * @description The price changes also in the texts edited in the administration - in the
+     *   translations and in the FAQ, in all languages; the rest of the texts stays.
+     * @input An edited text of the web, an edited note, an edited answer in Czech and English.
+     * @output 300 everywhere, the note without VAT left out; a second run changes nothing.
+     */
+    public function test_monitoring_price_replaces_edited_texts(): void
+    {
+        $path = $this->storage . '/app/public/translations/web/cz.json';
+        $texts = fn (string $price, array $fact) => ['services' => ['more' => ['care' => ['text' => 'Volitelná služba', 'price' => $price]], 'facts' => [$fact]]];
+        File::put($path, json_encode($texts('302,50 Kč měsíčně s DPH', ['label' => 'Cena', 'value' => '302,50 Kč s DPH', 'note' => '250 Kč bez DPH']), JSON_UNESCAPED_UNICODE));
+        $item = WebFaqItem::firstOrFail();
+        DB::table('web_faq_items')->where('id', $item->id)->update(['answer_i18n' => json_encode(['cz' => 'Moje odpověď za 302,50 Kč', 'en' => 'Mine for CZK 302.50'])]);
+
+        $this->assertSame(1, WebMonitoringPrice::run()['files']);
+
+        $this->assertSame($texts('300 Kč měsíčně s DPH', ['label' => 'Cena', 'value' => '300 Kč s DPH']), json_decode(File::get($path), true));
+        $this->assertSame(['cz' => 'Moje odpověď za 300 Kč', 'en' => 'Mine for CZK 300'], $item->fresh()->answer_i18n);
+        $this->assertSame(['files' => 0, 'rows' => 0], WebMonitoringPrice::run());
+    }
+
+    /**
+     * @description The Services page keeps only prices incl. VAT, also in edited texts; other pages and
+     *   prices without a counterpart incl. VAT stay.
+     * @input An edited Services page with both amounts, a price only without VAT, a note about the time, the home page.
+     * @output Only the amounts incl. VAT on Services; the rest unchanged; a second run changes nothing. The
+     *   shipped texts already have the same form.
+     */
+    public function test_services_show_prices_only_with_vat(): void
+    {
+        $path = $this->storage . '/app/public/translations/web/cz.json';
+        $home = ['a2' => 'Web 9 999 Kč bez DPH (12 099 Kč s DPH)'];
+        File::put($path, json_encode(['home' => $home, 'services' => [
+            'text' => "Začíná na 4\u{00a0}999 Kč bez DPH (6\u{00a0}049 Kč s DPH). Server 1 200 Kč ročně bez DPH (1 452 Kč s DPH).",
+            'only' => 'Hodina 500 Kč bez DPH',
+            'facts' => [['label' => 'Cena', 'value' => 'od 24 200 Kč s DPH', 'note' => '20 000 Kč bez DPH'], ['label' => 'Doba', 'value' => '1 týden', 'note' => 'podle rozsahu']],
+        ]]));
+
+        $this->assertSame(1, WebNetPrices::run());
+
+        $this->assertSame(['home' => $home, 'services' => [
+            'text' => "Začíná na 6\u{00a0}049 Kč s DPH. Server 1 452 Kč ročně s DPH.",
+            'only' => 'Hodina 500 Kč bez DPH',
+            'facts' => [['label' => 'Cena', 'value' => 'od 24 200 Kč s DPH'], ['label' => 'Doba', 'value' => '1 týden', 'note' => 'podle rozsahu']],
+        ]], json_decode(File::get($path), true));
+        $this->assertSame('CZK 12,099 incl. VAT', WebNetPrices::text('CZK 9,999 excl. VAT (CZK 12,099 incl. VAT)'));
+        $this->assertSame(0, WebNetPrices::run());
+
+        foreach (File::glob(base_path('resources/translations/web/*.json')) as $file) {
+            $services = json_encode(json_decode(File::get($file), true)['services'], JSON_UNESCAPED_UNICODE);
+            $this->assertDoesNotMatchRegularExpression('/bez DPH|excl\. VAT|ohne MwSt|netto|4[., ]?999/u', $services, basename($file));
+        }
     }
 
     /**

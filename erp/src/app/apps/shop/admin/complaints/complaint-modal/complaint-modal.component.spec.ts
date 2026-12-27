@@ -37,7 +37,7 @@ describe('ComplaintModalComponent', () => {
   /**
    * @description A replacement may take the goods from the stock; missing pieces keep the complaint open; then it is settled.
    * @input  replacement; refused by SHOP_OUT_OF_STOCK; done; dismiss()
-   * @output POST with take_stock and notify; the message with the pieces; settled, closed({ changed: true })
+   * @output POST with take_stock and notify; the reason left to the data handler; settled, closed({ changed: true })
    */
   it('settles by a replacement', () => {
     const { c, fixture, closed } = open(complaint());
@@ -48,7 +48,7 @@ describe('ComplaintModalComponent', () => {
     dh().post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', available: 1 } })));
     c.resolve();
     expect(dh().post).toHaveBeenCalledOnceWith('shop/complaints/3/resolve', { resolution: 'replacement', statement: null, notify: true, take_stock: true });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-complaints.stock_error', 'danger');
+    expect(ctx.alert.open).not.toHaveBeenCalled(); // the data handler says why
     expect(c.resolving).toBeTrue();
     dh().post.and.returnValue(of(complaint({ status: 'resolved', days_left: null, resolution: 'replacement', resolved_at: '2025-01-05T10:00:00Z' })));
     c.resolve();

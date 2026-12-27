@@ -59,6 +59,9 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
   };
 
   graphColumns: GraphColumnOption[] = [];
+  /** Fields of the open form (by the type of the method) and the values shown above it. */
+  shownFields: Core.InputDefinition[] = [];
+  recordColumns: Core.ItemDetailsColumns[] = [];
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -76,6 +79,9 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
       this.trashShippingColumns = Config.createShippingTrashColumns(this.i18n);
       this.filterColumns = Config.createShippingFilterColumns(this.i18n);
       this.detailsColumns = withCurrencyDetails(Config.createShippingDetailsColumns(this.i18n), AMOUNTS, currencies);
+      this.shownFields = this.formFields;
+      // The names of the countries are in the form, ticked.
+      this.recordColumns = this.detailsColumns.filter(column => column.key !== 'countries_label');
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -115,6 +121,23 @@ export class ShippingMethodsComponent extends BaseDataComponent<any> implements 
     this.initWithAuthCheck(this.router);
     // Clickable rows: the record popup, also `?record=ID` of a link or a reload.
     this.watchRecordParam();
+  }
+
+  /** @description A new method: all fields until the type is chosen. */
+  override handleCreateFormOpened(): void {
+    this.shownFields = this.formFields;
+    super.handleCreateFormOpened();
+  }
+
+  /** @description The form of the opened method. */
+  override handleEditFormOpened(item: any): void {
+    this.shownFields = Config.shippingFieldsOf(this.formFields, item?.shipping_type);
+    super.handleEditFormOpened(item);
+  }
+
+  /** @description The type decides whether the form asks for the countries. */
+  onFieldChanged(change: { columnName: string; value: any }): void {
+    if (change.columnName === 'shipping_type') this.shownFields = Config.shippingFieldsOf(this.formFields, change.value);
   }
 
   /** @description Saves the prices in the other currencies together with the record. */

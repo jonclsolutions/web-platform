@@ -1,0 +1,207 @@
+/*
+    @file: services-branches.component.css
+    @path: /src/app/apps/web/public/services/services-branches/services-branches.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: "Further development" of the Services page - the heading, the dashed branches and the cards.
+    @dependencies: shared-styles/theme.css (tokens)
+*/
+
+/*
+  @module: branches
+  @description: The heading sits on a dashed line that branches into three cards (design 2026-12). Drawn once when it shows: the branches
+    0.5 s each, 0.07 s apart, then the dots at their ends; the heading and the cards rise with them (playRise).
+  @usage: .branches > svg.branches-lines + .branches-title + .branches-cards > .branches-card >
+    .branches-picture > canvas + .branches-body; svg.branches-lines--ends
+  @note: Only stroke-dashoffset, transform and opacity move. Without .branches--live (no motion, before
+    the script) all is drawn. Below 1024 px the cards lie under each other (picture on the left, text
+    on the right), below 640 px the picture is over the text. No glow, no coloured shadow (design.md).
+*/
+
+:host { display: block; }
+
+.branches { position: relative; margin-top: 88px; }
+
+.branches-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.branches-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-opacity: 0.75;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+/* solid stroke in the mask: its dash offset draws the dashed branch */
+.branches-reveal {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 12;
+  stroke-dasharray: var(--len, 1) calc(var(--len, 1) + 10);
+}
+.branches-end { fill: var(--accent); }
+
+.branches--live:not(.branches--on) .branches-title,
+.branches--live:not(.branches--on) .branches-card,
+.branches--live:not(.branches--on) .branches-line,
+.branches--live:not(.branches--on) .branches-end { opacity: 0; }
+.branches--live.branches--on .branches-reveal {
+  animation: branches-draw 0.5s var(--ease-in-out) calc(0.1s + var(--i, 0) * 0.07s) backwards;
+}
+.branches--live.branches--on .branches-end {
+  animation: branches-dot 0.25s ease calc(0.5s + var(--i, 0) * 0.07s) backwards;
+}
+@keyframes branches-draw { from { stroke-dashoffset: var(--len, 1); } }
+@keyframes branches-dot { from { opacity: 0; } }
+
+/* ── the heading: the line of the branches runs through it ── */
+.branches-title {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  font: 600 var(--fs-h3)/1.25 var(--ff-heading);
+  color: var(--heading);
+  text-align: center;
+}
+
+/* ── the cards ── */
+.branches-cards {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  margin-top: 58px;
+}
+.branches-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--surface);
+  transition: border-color 0.2s ease;
+}
+.branches-card:hover { border-color: rgba(198, 242, 78, 0.45); }
+
+.branches-picture {
+  position: relative;
+  flex: none;
+  height: 252px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 17px 17px 0 0;
+  overflow: hidden;
+  background: radial-gradient(rgba(198, 242, 78, 0.1) 1px, transparent 1px) 0 0 / 22px 22px;
+}
+.branches-picture canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 320px;
+  height: 260px;
+  margin: -130px 0 0 -160px;
+}
+
+.branches-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 26px 28px 20px;
+}
+.branches-name {
+  margin: 0;
+  font: 600 1.35rem/1.25 var(--ff-heading);
+  color: var(--heading);
+}
+.branches-text {
+  margin: 0;
+  font: 400 1rem/1.65 var(--ff-text);
+  color: var(--text-soft);
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.branches-includes {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.branches-includes li {
+  display: flex;
+  gap: 10px;
+  font: 400 1rem/1.45 var(--ff-text);
+  color: var(--text);
+}
+.branches-includes svg { flex: none; margin-top: 4px; color: var(--accent); }
+
+/* time / price and the link: on one level in all the cards */
+.branches-foot {
+  display: grid;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+.branches-facts { display: flex; flex-wrap: wrap; gap: 14px 28px; margin: 0; }
+.branches-facts dt { margin-bottom: 3px; font: 400 0.85rem/1.4 var(--ff-text); color: var(--text-lead); }
+.branches-facts dd { margin: 0; font: 600 1.05rem/1.35 var(--ff-heading); color: var(--heading); }
+.branches-facts small { display: block; font: 400 0.88rem/1.4 var(--ff-text); color: var(--text-lead); }
+
+.branches-more {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  font: 600 0.95rem/1.2 var(--ff-heading);
+  color: var(--accent);
+  text-decoration: none;
+}
+.branches-more svg { flex: none; transition: transform 0.2s ease; }
+.branches-more:hover svg { transform: translateX(3px); }
+.branches-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+@media (max-width: 1023px) {
+  .branches { margin-top: 64px; }
+  .branches-cards { grid-template-columns: minmax(0, 1fr); gap: 20px; margin: 32px 0 0 36px; }
+  .branches-title { margin-left: 0; text-align: left; }
+  .branches-card { flex-direction: row; }
+  .branches-picture {
+    width: 40%;
+    height: auto;
+    border-right: 1px solid var(--border);
+    border-bottom: 0;
+    border-radius: 17px 0 0 17px;
+  }
+}
+
+@media (max-width: 639px) {
+  .branches { margin-top: 56px; }
+  .branches-card { flex-direction: column; }
+  .branches-picture {
+    width: auto;
+    height: 200px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    border-radius: 17px 17px 0 0;
+  }
+  .branches-picture canvas { transform: scale(0.82); }
+  .branches-body { padding: 22px 20px 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .branches--live.branches--on .branches-reveal,
+  .branches--live.branches--on .branches-end { animation: none; }
+  .branches-more svg { transition: none; }
+}

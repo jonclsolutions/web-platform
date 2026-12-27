@@ -289,7 +289,7 @@ h1 {
   margin: 0;
   width: 16px;
   height: 16px;
-  border: 1px solid var(--border);
+  border: 1px solid #737373; /* 3:1 against the page (WCAG 1.4.11) */
   border-radius: 50%;
   display: grid;
   place-content: center;

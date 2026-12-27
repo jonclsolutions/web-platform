@@ -18,7 +18,7 @@ import { ColumnDefinition } from '../../../shared/interfaces/generic-form-column
 /** Width up to which the rows are cards - the same phone limit as the footer of the table. */
 export const PHONE_QUERY = '(max-width: 640px)';
 
-/** At most this many short values on a card (besides the title, labels and the date). */
+/** At most this many short values chosen automatically on a card (besides the title, labels and the date); the ones marked 'meta' are always all there. */
 export const CARD_META_MAX = 2;
 
 /** Columns of a phone card. */
@@ -31,7 +31,7 @@ export interface TableCardLayout {
   badges: ColumnDefinition[];
   /** Date on the right of the title (the first date column). */
   date: ColumnDefinition | null;
-  /** Up to CARD_META_MAX short values under the title. */
+  /** Short values under the title: the marked ones, filled up to CARD_META_MAX. */
   meta: ColumnDefinition[];
 }
 
@@ -71,17 +71,19 @@ export function cardLayoutOf(columns: ColumnDefinition[]): TableCardLayout {
   const forced = rest.filter(col => col.mobile === 'meta' && !used.has(col));
   const automatic = rest.filter(col => col.mobile !== 'meta' && !used.has(col) && col.key !== 'id'
     && !['boolean', 'count', 'image', 'avatar', 'date'].includes(col.type));
-  return { titles, thumb, badges, date, meta: [...forced, ...automatic].slice(0, CARD_META_MAX) };
+  return { titles, thumb, badges, date, meta: [...forced, ...automatic].slice(0, Math.max(CARD_META_MAX, forced.length)) };
 }
 
 /**
  * @description A short value of a card needs its header ("Téma: Podpora") unless the value
- *   tells what it is by itself - an e-mail, a phone, an address, a price, a date.
+ *   tells what it is by itself - an e-mail, a phone, an address, a price, the day the record
+ *   was created; another date put among the values ("Platí do") does not.
  * @param column Column of the value.
  * @returns True when the header is shown before the value.
  */
 export function cardMetaNeedsLabel(column: ColumnDefinition): boolean {
-  if (['date', 'currency', 'link', 'image', 'avatar'].includes(column.type)) return false;
+  if (column.type === 'date') return column.mobile === 'meta' && column.key !== 'created_at';
+  if (['currency', 'link', 'image', 'avatar'].includes(column.type)) return false;
   return !/e-?mail|phone|tel|url|web|www/i.test(column.key);
 }
 

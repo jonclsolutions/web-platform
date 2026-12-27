@@ -42,6 +42,8 @@ describe('InvoicesComponent', () => {
   /** @description Rows get the kind and the amounts; a document without VAT has no VAT. @input a correction; without VAT @output texts */
   it('makes the rows readable', () => {
     const shown = (component as any).mapListRow(row);
+    expect(component.exportRowMap(row)).toEqual(shown); // the export is as readable as the list
+    expect(component.detailsColumns.find(c => c.key === 'order_number')!.record).toEqual({ route: '/admin/shop/orders', idKey: 'order_id' });
     expect(shown.kind_label).toBe('shop-invoices.kind_credit');
     expect(shown.total_text).toContain('121');
     expect(shown.vat_text).toContain('21');

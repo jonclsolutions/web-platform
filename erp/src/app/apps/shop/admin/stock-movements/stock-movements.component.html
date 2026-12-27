@@ -73,6 +73,7 @@
 @if (showDetails) {
   <app-details-builder
     [itemDetailColumns]="detailsColumns"
+    [heading]="selectedItemForDetails?.item_name ?? ''"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
   </app-details-builder>

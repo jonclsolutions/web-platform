@@ -40,6 +40,8 @@ describe('WarehousesComponent', () => {
   it('builds the configuration', () => {
     expect(component.tableCaption).toBe('shop-warehouses.table_header');
     expect(component.buttons.map(button => button.permission)).toEqual([undefined, 'shop-warehouses-update', 'shop-warehouses-update']);
+    // The main warehouse cannot be closed.
+    expect([{ is_main: true }, { is_main: false }].map(place => component.buttons.find(button => button.action === 'delete')!.visibleWhen!(place))).toEqual([false, true]);
     const label = (row: any) => (component as any).mapListRow(row).type_label;
     expect([label({ type: 'warehouse', is_main: true }), label({ type: 'store' })]).toEqual(['shop-warehouses.type_warehouse (shop-warehouses.main)', 'shop-warehouses.type_store']);
     expect(component.toolbarButtons.map(button => button.action)).toEqual(['handleCreateFormOpened', 'toggleTable']);

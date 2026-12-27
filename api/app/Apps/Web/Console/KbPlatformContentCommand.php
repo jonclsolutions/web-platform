@@ -27,7 +27,7 @@ class KbPlatformContentCommand extends Command
         {--force : Replace without asking}';
 
     /** @var string */
-    protected $description = 'Replace the public knowledge base with the shipped content about the platform (monitoring, updates, backups ...)';
+    protected $description = 'Replace the public knowledge base with the shipped content about the platform (administration, security, backups, support ...)';
 
     /**
      * @description Confirms, installs the content and logs it.

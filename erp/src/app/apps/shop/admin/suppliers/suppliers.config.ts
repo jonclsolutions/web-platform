@@ -39,7 +39,7 @@ export function createSupplierFormFields(i18n: AdminLocalizationService): Core.I
       placeholder: i18n.getValue(`${SECTION}.field_name_placeholder`),
       type: 'text',
       required: true,
-      pattern: '^[a-zA-Z0-9ěščřžýáíéóúůďťňĚŠČŘŽÝÁÍÉÚŮĎŤŇ\\s\\.\\-]{2,200}$',
+      pattern: '^.{2,200}$',
       errorMessage: i18n.getValue(`${SECTION}.field_name_error`),
       editable: true, show_in_edit: true, show_in_create: true,
     },

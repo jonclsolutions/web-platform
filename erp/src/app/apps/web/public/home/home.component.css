@@ -995,7 +995,11 @@
 */
 .sys-map {
   max-width: var(--max-w, 1200px);
-  margin: 48px auto 16px;
+  /* the lead above keeps --head-gap; -9px = the outer space of the first cards of the map */
+  margin: -9px auto 16px;
+}
+@media (max-width: 1023.98px) {
+  .sys-map { margin-top: 0; }
 }
 
 .sys-demo-video_temp_new {

@@ -161,6 +161,8 @@ class WarehouseTest extends TestCase
         $this->postJson('/api/shop/stock/transfers', ['from' => $this->store->id, 'to' => $main->id, 'document' => 'T-1'] + $items(3))->assertCreated();
         $this->assertSame([[8, 1], 9], [$this->lies($mug), $mug->fresh()->stock_quantity]);
         $this->postJson('/api/shop/stock/transfers', ['from' => $this->store->id, 'to' => $main->id] + $items(9))->assertStatus(422)->assertJsonPath('available', 1);
+        // More than there is altogether: still the pieces of the place, not the total.
+        $this->postJson('/api/shop/stock/transfers', ['from' => $this->store->id, 'to' => $main->id] + $items(999))->assertStatus(422)->assertJsonPath('available', 1);
         $this->postJson('/api/shop/stock/transfers', ['from' => $main->id, 'to' => $main->id] + $items(1))->assertStatus(422)->assertJsonValidationErrors(['to']);
         $this->postJson('/api/shop/stock/movements', ['reason' => 'damage', 'note' => 'x', 'warehouse_id' => $this->store->id] + $items(2))->assertStatus(422);
         $this->assertSame([8, 1], $this->lies($mug));

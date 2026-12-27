@@ -13,6 +13,7 @@
  * - src/testing/admin-test-helpers.ts (all admin doubles)
  */
 
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { By } from '@angular/platform-browser';
@@ -71,8 +72,23 @@ describe('CustomersComponent', () => {
     expect(re('phone').test('+420 777 123 456')).toBeTrue();
     expect(re('phone').test('abc')).toBeFalse();
     expect(re('postal_code').test('12345678901')).toBeFalse();
+    expect([field('notes').pattern, field('notes').max]).toEqual([undefined, 1000]); // a note may have more lines
     expect(component.formFields.filter(f => f.required).map(f => f.column_name)).toEqual(['first_name', 'last_name', 'email', 'is_active']);
     expect(component.formFields.filter(f => f.type === 'hidden').map(f => f.column_name)).toEqual(['user_id', 'country']);
+  });
+
+  /**
+   * @description The opened customer has the country by its name and the amount with its currency; the export keeps the stored values.
+   * @input  a customer of CZ who spent 1234.5
+   * @output 'Česko', '1 234,50 €'; heading by the name, the e-mail without one
+   */
+  it('shows the customer readably', () => {
+    let shown: any;
+    (ctx.dataHandler as any).getOne.and.returnValue(of({ id: 1, country: 'CZ', total_spent: 1234.5 }));
+    component.getItemDetails(1).subscribe(customer => shown = customer);
+    expect([shown.country_label, shown.total_label.replace(/\s/g, ' ')]).toEqual(['Česko', '1 234,50 €']);
+    expect([component.recordColumns, component.detailsColumns].map(columns => columns.some(c => c.key === 'country_label'))).toEqual([true, false]);
+    expect([component.recordName({ full_name: 'Eva Malá' }), component.recordName({ email: 'a@b.cz' }), component.recordName(null)]).toEqual(['Eva Malá', 'a@b.cz', '']);
   });
 
   /**
@@ -153,6 +169,22 @@ describe('CustomersComponent', () => {
     expect(component.filters).toEqual({ sort_by: 'created_at', sort_direction: 'desc' });
     expect(component.currentPage).toBe(1);
     expect(ctx.genericTable.getPaginatedData.calls.mostRecent().args[3]).toEqual(jasmine.objectContaining({ sort_by: 'created_at' }));
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The filter panel is closed until the button "Filters" opens it (the shared styles of the page).
+   * @input  the page; toggleFilters()
+   * @output not shown; shown
+   */
+  it('opens the filters on demand', fakeAsync(() => {
+    fixture.detectChanges();
+    const shown = () => getComputedStyle(fixture.nativeElement.querySelector('.filter-side-panel')).display;
+    const closed = shown();
+    component.toggleFilters();
+    fixture.debugElement.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
+    expect([closed, shown()]).toEqual(['none', 'block']);
     discardPeriodicTasks();
   }));
 

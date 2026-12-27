@@ -151,7 +151,7 @@
                 "header": "Supervision et maintenance",
                 "name": "Supervision et maintenance de l’application",
                 "text": "Lorsque votre application est reliée à notre supervision JS Servers, nous surveillons son état en continu et sommes informés d’un problème immédiatement.",
-                "price": "250 CZK par mois HT (302,50 CZK TTC)",
+                "price": "300 CZK TTC par mois",
                 "points": [
                     "Après chaque contrôle d’état, l’application envoie un rapport sécurisé à notre supervision",
                     "Si l’application reste silencieuse 30 minutes ou si un contrôle échoue, nous recevons une alerte",
@@ -429,7 +429,7 @@
             "free_button": "Proposer une date",
             "audit_header": "Audit du système",
             "audit_text": "Vous avez un site web, une boutique en ligne ou une application qui ne répond plus à vos besoins, sans savoir exactement pourquoi ? Nous analysons le système en profondeur et préparons un rapport clair avec les risques, les points faibles et des étapes concrètes d'amélioration.",
-            "audit_button": "Demande à partir de 4 999 CZK"
+            "audit_button": "Demander un audit"
         },
         "colab": {
             "colab_procces_header": "Déroulement de la collaboration",

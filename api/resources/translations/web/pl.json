@@ -151,7 +151,7 @@
                 "header": "Monitoring i utrzymanie",
                 "name": "Monitoring i utrzymanie aplikacji",
                 "text": "Gdy Twoja aplikacja jest podłączona do naszego monitoringu JS Servers, pilnujemy jej stanu przez całą dobę i od razu dowiadujemy się o problemie.",
-                "price": "250 CZK miesięcznie netto (302,50 CZK brutto)",
+                "price": "300 CZK brutto miesięcznie",
                 "points": [
                     "Po każdej kontroli stanu aplikacja wysyła zabezpieczony raport do naszego monitoringu",
                     "Gdy aplikacja nie odezwie się przez 30 minut lub kontrola się nie powiedzie, dostajemy powiadomienie",
@@ -429,7 +429,7 @@
             "free_button": "Zaproponuj termin",
             "audit_header": "Audyt systemu",
             "audit_text": "Masz stronę, sklep internetowy lub aplikację, które przestały odpowiadać Twoim potrzebom, ale nie wiesz dlaczego? Dogłębnie przeanalizujemy system i przygotujemy przejrzysty raport z ryzykami, słabymi punktami i konkretnymi krokami do poprawy.",
-            "audit_button": "Zapytanie od 4 999 CZK"
+            "audit_button": "Zapytaj o audyt"
         },
         "colab": {
             "colab_procces_header": "Przebieg współpracy",

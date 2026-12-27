@@ -164,6 +164,11 @@
 }
 
 .chip-title {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   cursor: pointer;
   user-select: none;
 }
@@ -803,8 +808,10 @@
   margin-bottom: 1.25rem;
 }
 
-/* Another row of fields below a hint. */
-.form-hint + .form-row-2 { margin-top: 12px; }
+/* More fields below a hint. */
+.form-hint + .form-row-2, .form-hint + .form-group { margin-top: 14px; }
+
+.form-group:has(> .form-hint) + .form-group, .form-row-2:has(.form-hint) + .form-group { margin-top: 14px; }
 
 /* Texts of the variants below those of the product. */
 app-translation-fields + fieldset { margin-top: 20px; }

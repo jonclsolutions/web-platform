@@ -46,7 +46,7 @@ describe('table cards', () => {
    * @description `mobile` overrides: several 'title' columns are joined (surname + name); 'meta'
    *   columns come first and may be a type left out otherwise; false hides a column.
    * @input  customers-like columns with last_name / first_name 'title', a 'meta' price, phone false
-   * @output titles [last_name, first_name]; meta [price, email]; phone not on the card
+   * @output titles [last_name, first_name]; meta [price, email]; phone not on the card; three marked values are all there, nothing else
    */
   it('follows the mobile overrides of the columns', () => {
     const layout = cardLayoutOf([
@@ -58,14 +58,16 @@ describe('table cards', () => {
       { key: 'price', header: 'Price', type: 'currency', mobile: 'meta' },
     ] as any);
     expect([keys(layout.titles), keys(layout.meta)]).toEqual([['last_name', 'first_name'], ['price', 'email']]);
+    const marked = ['a', 'b', 'c'].map(key => ({ key, header: key, type: 'boolean', mobile: 'meta' }));
+    expect(keys(cardLayoutOf([{ key: 'name', header: 'Name', type: 'text' }, ...marked, { key: 'd', header: 'd', type: 'text' }] as any).meta)).toEqual(['a', 'b', 'c']);
     expect(primaryColumnOf([{ key: 'id', type: 'text' }, { key: 'name', type: 'text', primary: true }] as any)?.key).toBe('name');
   });
 
   /**
    * @description Values that tell what they are (e-mail, phone, price, date, link) have no
    *   header on the card; others have it.
-   * @input  contact_email, phone, price (currency), url (link), note
-   * @output false ×4, true
+   * @input  contact_email, phone, price (currency), url (link), the day of creation; note, another day among the values
+   * @output false ×5, true ×2
    */
   it('shows a header only where the value needs it', () => {
     expect([
@@ -73,8 +75,10 @@ describe('table cards', () => {
       cardMetaNeedsLabel({ key: 'phone', type: 'text' } as any),
       cardMetaNeedsLabel({ key: 'price', type: 'currency' } as any),
       cardMetaNeedsLabel({ key: 'url', type: 'link' } as any),
+      cardMetaNeedsLabel({ key: 'created_at', type: 'date', mobile: 'meta' } as any),
       cardMetaNeedsLabel({ key: 'note', type: 'text' } as any),
-    ]).toEqual([false, false, false, false, true]);
+      cardMetaNeedsLabel({ key: 'valid_until', type: 'date', mobile: 'meta' } as any),
+    ]).toEqual([false, false, false, false, false, true, true]);
   });
 
   /**

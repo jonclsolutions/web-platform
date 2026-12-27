@@ -17,6 +17,7 @@ import { ComponentFixture, TestBed, fakeAsync, discardPeriodicTasks } from '@ang
 import { of, throwError } from 'rxjs';
 
 import { CouponsComponent } from './coupons.component';
+import { couponStateOf } from './coupons.config';
 import { AdminTestContext, createAdminTestContext } from '../../../../../testing/admin-test-helpers';
 
 describe('CouponsComponent', () => {
@@ -183,6 +184,36 @@ describe('CouponsComponent', () => {
     expect(logged).toHaveBeenCalled();
     component.handleEditFormOpened({ id: 1 });
     expect(targets()).toBeUndefined();
+  });
+
+  /**
+   * @description A percentage is the same in every currency: its amounts in the others are offered only for a fixed discount.
+   * @input  a field of CZK; a new coupon; fixed; percent; an opened fixed one
+   * @output hidden, shown, hidden, shown
+   */
+  it('asks for the amounts in the currencies only at a fixed discount', () => {
+    component.formFields = [...component.formFields, { column_name: 'amount__CZK__discount_value', label: 'CZK', type: 'number', required: false } as any];
+    const shown = () => component.couponFormFields.some(f => f.column_name === 'amount__CZK__discount_value');
+    component.handleCreateFormOpened();
+    const states = [shown()];
+    component.onFieldChanged({ columnName: 'discount_type', value: 'fixed' });
+    states.push(shown());
+    component.onFieldChanged({ columnName: 'discount_type', value: 'percent' });
+    states.push(shown());
+    component.handleEditFormOpened({ id: 1, applies_to: 'all', discount_type: 'fixed' });
+    expect([...states, shown()]).toEqual([false, true, false, true]);
+  });
+
+  /**
+   * @description A switched on coupon still may not work: its days and its number of uses count too.
+   * @input  off; past its last day; on its last day; used up; before its first day; without limits
+   * @output off, ended, active, used_up, waiting, active; the row has the text
+   */
+  it('tells what a coupon does now', () => {
+    const state = (coupon: object) => couponStateOf({ is_active: true, ...coupon }, '2026-05-10');
+    expect([state({ is_active: false }), state({ valid_until: '2026-05-09' }), state({ valid_until: '2026-05-10' }), state({ max_usage: 2, usage_count: 2 }), state({ valid_from: '2026-05-11' }), state({})])
+      .toEqual(['off', 'ended', 'active', 'used_up', 'waiting', 'active']);
+    expect((component as any).mapListRow({ is_active: false }).state_label).toBe('shop-coupons.state_off');
   });
 
   /**

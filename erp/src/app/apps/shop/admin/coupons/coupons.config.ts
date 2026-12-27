@@ -11,6 +11,7 @@
  * - AdminLocalizationService: translated texts (`shop-coupons.*`, `shared.yes` / `shared.no`).
  */
 import * as Core from '../../../../shared/imports/core-providers';
+import type { BadgeTones } from '../../../../admin/components/builders/badge-tones';
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import { authorshipColumns, authorshipFilterColumns } from '../../../../admin/components/record-history/record-history';
 
@@ -21,6 +22,36 @@ export const DISCOUNT_TYPE_VALUES: string[] = ['percent', 'fixed'];
 
 /** @description Scopes stored by the API (`shop_coupons.applies_to`). */
 export const APPLIES_TO_VALUES: string[] = ['all', 'products', 'categories'];
+
+/** @description What a buyer gets with the coupon now. */
+export type CouponState = 'active' | 'off' | 'waiting' | 'ended' | 'used_up';
+
+/** Colours of the states. */
+const COUPON_TONES: BadgeTones = { active: 'success', waiting: 'info', ended: 'neutral', used_up: 'neutral', off: 'neutral' };
+
+/**
+ * @description State of a coupon: switched on is not enough, it also has its days and its number of uses.
+ * @param coupon Coupon of the API; the days are days of the installation ("2026-12-31").
+ * @param today Today ("2026-12-26").
+ */
+export function couponStateOf(coupon: { is_active: unknown; valid_from?: string | null; valid_until?: string | null; max_usage?: number | null; usage_count?: number | null }, today: string): CouponState {
+  if (!coupon.is_active || coupon.is_active === '0') return 'off';
+  if (coupon.valid_until && coupon.valid_until.slice(0, 10) < today) return 'ended';
+  if (coupon.max_usage && Number(coupon.usage_count ?? 0) >= Number(coupon.max_usage)) return 'used_up';
+  return coupon.valid_from && coupon.valid_from.slice(0, 10) > today ? 'waiting' : 'active';
+}
+
+/** The discount in another currency (its field, see currency-prices.ts). */
+export const CURRENCY_DISCOUNT = /^amount__[A-Z]+__discount_value$/;
+
+/**
+ * @description Fields of the form by the type of the discount: a percentage is the same in every currency.
+ * @param fields All fields.
+ * @param type Type of the discount.
+ */
+export function couponFieldsOf(fields: Core.InputDefinition[], type: string | null | undefined): Core.InputDefinition[] {
+  return type === 'fixed' ? fields : fields.filter(field => !CURRENCY_DISCOUNT.test(field.column_name));
+}
 
 /**
  * @description Shortcut for a text of the `shop-coupons` section.
@@ -144,11 +175,11 @@ export function createCouponColumns(i18n: AdminLocalizationService): Core.Column
     { key: 'id', header: tr(i18n, 'col_id'), type: 'text' },
     { key: 'code', header: tr(i18n, 'col_code'), type: 'text', width: 'fit' },
     { key: 'discount_type', header: tr(i18n, 'col_type'), type: 'text', width: 'fit' },
-    { key: 'discount_label', header: tr(i18n, 'col_discount'), type: 'text', width: 'fit' },
+    { key: 'discount_label', header: tr(i18n, 'col_discount'), type: 'text', width: 'fit', mobile: 'meta' },
     { key: 'usage_count', header: tr(i18n, 'col_usage_count'), type: 'text', width: 'fit' },
-    { key: 'is_active', header: tr(i18n, 'col_is_active'), type: 'boolean' },
+    { key: 'state_label', header: tr(i18n, 'col_state'), type: 'text', tones: COUPON_TONES, toneKey: 'state' },
     // a day of the installation, valid as a whole - no time (audit 2026-12-03, 2nd round R4)
-    { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', format: 'date' },
+    { key: 'valid_until', header: tr(i18n, 'col_valid_until'), type: 'date', format: 'date', mobile: 'meta' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
   ];

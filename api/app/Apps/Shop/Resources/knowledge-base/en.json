@@ -4121,7 +4121,7 @@
                 },
                 {
                   "title": "Delivery countries",
-                  "text": "Tick the countries the shipping delivers to (EU countries); at least one is required. Checkout offers only the countries some active shipping delivers to and, for the chosen country, only the shipping methods delivering there. Shipping from before the countries delivers to Czechia."
+                  "text": "Tick the countries the shipping delivers to (EU countries); at least one is required. The pickup in a store has no countries, everyone is offered it. Checkout offers only the countries some active shipping delivers to and, for the chosen country, only the shipping methods delivering there. Shipping from before the countries delivers to Czechia."
                 },
                 {
                   "title": "Base price (EUR)",
@@ -4220,8 +4220,8 @@
                   "text": "What the customer sees at checkout."
                 },
                 {
-                  "title": "Provider",
-                  "text": "Manual (bank transfer), Stripe or PayPal - decides the type of the method and does not change."
+                  "title": "Payment gateway",
+                  "text": "No gateway (transfer, cash on delivery, cash), Stripe or PayPal - decides the type of the method and does not change."
                 },
                 {
                   "title": "Sort order",
@@ -4763,7 +4763,7 @@
                 },
                 {
                   "label": "Discount type and value",
-                  "text": "Percentage (%, at most 100) or Fixed amount (EUR). The discount never exceeds the price of the goods - it does not pay the shipping. Fill in the amount in the other switched on currencies apart - without it a fixed discount is not valid in that currency.",
+                  "text": "Percentage (%, at most 100) or Fixed amount (EUR). The discount never exceeds the price of the goods - it does not pay the shipping. For a fixed amount fill in the other switched on currencies apart - without it a fixed discount is not valid in that currency.",
                   "active": false
                 },
                 {
@@ -4827,7 +4827,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Code, Type, Discount, Used, Active, Valid until. Edit a coupon (Edit), delete it to the trash and restore it. For a finished campaign it is enough to switch the coupon off (Active) - it stays in the records. A coupon used in an order cannot be deleted permanently."
+              "content": "Columns: ID, Code, Type, Discount, Used, State, Valid until. The state tells whether the coupon works for a customer now: Valid, Not valid yet, Ended, Used up or Switched off. Edit a coupon (Edit), delete it to the trash and restore it. For a finished campaign it is enough to switch the coupon off (Active) - it stays in the records. A coupon used in an order cannot be deleted permanently."
             }
           ]
         },

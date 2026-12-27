@@ -46,6 +46,9 @@ export class InvoicesComponent extends BaseDataComponent<any> implements Core.On
   /** The window of the export for the accountant is open. */
   showExport = false;
 
+  /** Exported rows have the readable values of the table. */
+  readonly exportRowMap = (row: ShopInvoice) => this.mapListRow(row);
+
   private readonly invoices = inject(ShopInvoicesService);
 
   constructor(

@@ -88,8 +88,9 @@ describe('StockItemModalComponent', () => {
     expect(closed).toEqual([true]);
 
     (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Mug', available: 1 } })));
+    ctx.alert.open.calls.reset();
     component.save();
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-stock.stock_error_message', 'danger');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
     expect([closed, component.saving]).toEqual([[true], false]);
   });
 

@@ -53,8 +53,8 @@ final class Stock
             if (!$row) {
                 return null;
             }
-            // Only taking pieces out is refused - returning them is always possible.
-            $places = $pieces < 0 ? self::placesOf($row, -$pieces) : [];
+            // Only taking pieces out is refused - returning them is always possible. A named place answers for itself, not for the total.
+            $places = $pieces < 0 ? self::placesOf($row, array_key_exists('warehouse_id', $details) ? 0 : -$pieces) : [];
             if (array_key_exists('warehouse_id', $details)) {
                 $place = (int) $details['warehouse_id'];
                 if ($pieces < 0 && ($places[$place] ?? 0) + $pieces < 0) {

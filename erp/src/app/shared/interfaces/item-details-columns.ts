@@ -26,4 +26,6 @@ export interface ItemDetailsColumns {
    * this record (e.g. the persons of a reservation of an event counting reservations).
    */
   hideEmpty?: boolean;
+  /** The value opens a record of another page (`?record=`): its page and the field with its id; without the id it stays a text. */
+  record?: { route: string; idKey: string };
 }

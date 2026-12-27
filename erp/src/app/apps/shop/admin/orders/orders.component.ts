@@ -695,9 +695,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
         this.showDetailsModal = true;
         this.cd.markForCheck();
       },
-      error: () => {
-        this.alertDialogService.open(this.i18n.getValue('shared.error'), this.t('load_details_failed_message'), 'danger');
-      }
+      // The data handler has shown the reason.
+      error: () => { /* nothing to open */ }
     });
   }
 
@@ -849,9 +848,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
         this.recalculateTotals();
         this.cd.markForCheck();
       },
-      error: () => {
-        this.alertDialogService.open(this.i18n.getValue('shared.error'), this.t('load_order_failed_message'), 'danger');
-      }
+      // The data handler has shown the reason.
+      error: () => { /* nothing to open */ }
     });
   }
 
@@ -1054,14 +1052,8 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       },
       error: (err) => {
         if (err.error?.error_code === 'SHOP_ORDER_UNUSUAL') { void this.confirmUnusual(err.error.changes, err.error.amount_due ?? 0); return; }
+        // A new order is sent by a call that shows its refusal itself.
         if (this.editingOrder?.id) this.dataHandler.reportError(err);
-        console.error('Backend validation error:', err.error);
-        // The data handler has shown the text of this refusal already.
-        if (err.error?.error_code === 'SHOP_ORDER_CHANGED') return;
-        const message = err.error?.error_code === 'SHOP_OUT_OF_STOCK'
-          ? this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available))
-          : err.error?.message || this.t('save_order_failed_message');
-        this.alertDialogService.open(this.i18n.getValue('shared.error'), message, 'danger');
       }
     });
   }
@@ -1511,6 +1503,12 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
     return this.paymentStatusOptions.find(o => o.value === status)?.label || status;
   }
 
+  /** Exported rows have the states by their names, like the table. */
+  readonly exportRow = (row: any): any => {
+    const order = this.mapListRow(row);
+    return { ...order, status: order.status_label, payment_status: order.payment_status_label };
+  };
+
   /**
    * @description Table rows get translated status labels (see getPaymentStatusLabel()).
    * @param row Order as returned by the API.
@@ -1524,6 +1522,11 @@ export class OrdersComponent extends BaseDataComponent<Order> implements OnInit,
       payment_status_label: due ? this.t(due > 0 ? 'payment_due_more' : 'payment_due_less') : row.pays_on_handover ? this.t('payment_on_handover') : this.getPaymentStatusLabel(row.payment_status),
       payment_tone: due ? 'due' : row.pays_on_handover ? 'cod' : row.payment_status,
     };
+  }
+
+  /** @description Whether nobody owes the price of the order any more: it is paid, returned or canceled. */
+  isSettled(order: Order): boolean {
+    return ['paid', 'refunded'].includes(order.payment_status) || order.status === 'canceled';
   }
 
   /**

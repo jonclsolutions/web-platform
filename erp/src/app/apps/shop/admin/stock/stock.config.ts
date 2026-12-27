@@ -34,7 +34,7 @@ export function createStockToolbarButtons(i18n: AdminLocalizationService, canUpd
 export function createStockColumns(i18n: AdminLocalizationService): Core.ColumnDefinition[] {
   return [
     { key: 'product_name', header: tr(i18n, 'col_product'), type: 'text', primary: true, mobile: 'title' },
-    { key: 'variant_name', header: tr(i18n, 'col_variant'), type: 'text', mobile: 'meta' },
+    { key: 'variant_name', header: tr(i18n, 'col_variant'), type: 'text', width: 'fit', mobile: 'meta' },
     { key: 'sku', header: tr(i18n, 'col_sku'), type: 'text', width: 'fit' },
     { key: 'available', header: tr(i18n, 'col_available'), type: 'number', mobile: 'meta' },
     { key: 'reserved', header: tr(i18n, 'col_reserved'), type: 'number' },

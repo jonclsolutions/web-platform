@@ -78,19 +78,21 @@
 </div>
 
 <!--
-  @component: what we build (service tree)
-  @description: Under the devices: the hub "Our services" branches into the 5 services (the 4
-    project types of the scope table + the system audit); the chosen one (web application at
-    first) opens its detail. Texts: t.offer (heading, lead, hub, link), names / descriptions /
-    includes from t.offer.details (without them from t.pricing), the audit from t.consultation (offerItems).
+  @component: what we build (services shelf + further development)
+  @description: Under the devices: four 3D models on a shelf (website, web application, e-shop, server
+    monitoring), the chosen one (website at first) opens its detail. Below, a heading branches into three
+    cards: desktop and mobile application and the system audit. Texts: t.offer (heading, lead), the
+    models from t.offer.main (offerItems), that heading and the cards from t.offer.next (nextItems).
 -->
 <section class="svc-offer" aria-labelledby="svc-offer-title">
   <div class="svc-section-header">
     <h2 class="section-title" id="svc-offer-title" [appRevealText]="t.offer?.header"></h2>
     <p class="section-subtitle" appReveal>{{ t.offer?.lead }}</p>
   </div>
-  <app-services-map [hub]="t.offer?.hub ?? ''" [items]="offerItems" [more]="t.offer?.more ?? ''"
-    [scope]="pricingSection"></app-services-map>
+  <app-services-shelf [items]="offerItems"></app-services-shelf>
+  @if (nextItems.length) {
+    <app-services-branches [title]="t.offer?.next?.title ?? ''" [items]="nextItems"></app-services-branches>
+  }
 </section>
 
 <!--
@@ -115,7 +117,7 @@
   <app-services-more block="proof" [texts]="t"></app-services-more>
   <app-services-more block="prices" [texts]="t"></app-services-more>
 
-  <section class="svc-prices-section" #pricingSection>
+  <section class="svc-prices-section">
     <div class="svc-section-header">
       <h2 class="section-title" [appRevealText]="t.pricing?.header"></h2>
       <p class="section-subtitle" appReveal>{{ t.pricing?.subheader }}</p>

@@ -217,7 +217,7 @@ function belongsTo(name: string, method: PaymentMethodRow | null): boolean {
 
 /** @description Rows of the detail of one method. */
 export function paymentDetailsOf(rows: Core.ItemDetailsColumns[], method: PaymentMethodRow | null): Core.ItemDetailsColumns[] {
-  return rows.filter(row => belongsTo(row.key, method));
+  return rows.filter(row => belongsTo(row.key, method)).map(row => row.key === 'provider' ? { ...row, key: 'provider_label' } : row);
 }
 
 /**
@@ -245,10 +245,10 @@ export function createPaymentColumns(i18n: AdminLocalizationService): Core.Colum
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'code', header: i18n.getValue(`${SECTION}.col_code`), type: 'text', width: 'fit' },
     { key: 'provider_label', header: i18n.getValue(`${SECTION}.col_provider`), type: 'text' },
-    // Phone card (`mobile`): the price first, then the code.
+    // Phone card (`mobile`): the price and whether it is offered.
     { key: 'price', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', mobile: 'meta' },
     { key: 'sort_order', header: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text', width: 'fit' },
-    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
+    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean', mobile: 'meta' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),
   ];
@@ -277,7 +277,7 @@ export function createPaymentDetailsColumns(i18n: AdminLocalizationService): Cor
     { key: 'id', displayName: i18n.getValue(`${SECTION}.details_id`), type: 'text' },
     { key: 'name', displayName: i18n.getValue(`${SECTION}.field_name_label`), type: 'text' },
     { key: 'code', displayName: i18n.getValue(`${SECTION}.col_code`), type: 'text' },
-    { key: 'price', displayName: i18n.getValue(`${SECTION}.col_price`), type: 'currency' },
+    { key: 'price', displayName: i18n.getValue(`${SECTION}.col_price`), type: 'text' },
     { key: 'provider', displayName: i18n.getValue(`${SECTION}.col_provider`), type: 'text', chartable: true, chartPossibleValues: PROVIDER_VALUES },
     { key: 'bank_account_number', displayName: i18n.getValue(`${SECTION}.field_bank_account_number_label`), type: 'text' },
     { key: 'bank_account_code', displayName: i18n.getValue(`${SECTION}.field_bank_account_code_label`), type: 'text' },

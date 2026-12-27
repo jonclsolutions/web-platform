@@ -10,6 +10,7 @@
 
 import { AdminLocalizationService } from '../../../../core/services/admin-localization.service';
 import * as Core from '../../../../shared/imports/core-providers';
+import { ORDER_RECORD } from '../shared/order-record';
 
 /** Section of the translations. */
 export const SECTION = 'shop-invoices';
@@ -42,8 +43,8 @@ export function createInvoiceColumns(i18n: AdminLocalizationService): Core.Colum
     { key: 'kind_label', header: tr(i18n, 'col_kind'), type: 'text', mobile: 'meta' },
     { key: 'issued_on', header: tr(i18n, 'col_issued_on'), type: 'date', format: 'mediumDate' },
     { key: 'order_number', header: tr(i18n, 'col_order'), type: 'text', width: 'fit' },
-    { key: 'customer', header: tr(i18n, 'col_customer'), type: 'text' },
-    { key: 'total_text', header: tr(i18n, 'col_total'), type: 'text', width: 'fit' },
+    { key: 'customer', header: tr(i18n, 'col_customer'), type: 'text', mobile: 'meta' },
+    { key: 'total_text', header: tr(i18n, 'col_total'), type: 'text', width: 'fit', mobile: 'meta' },
     { key: 'sent_at', header: tr(i18n, 'col_sent_at'), type: 'date', format: 'short' },
   ];
 }
@@ -67,7 +68,7 @@ export function createInvoiceDetailsColumns(i18n: AdminLocalizationService): Cor
   return [
     { key: 'number', displayName: tr(i18n, 'col_number'), type: 'text' },
     { key: 'kind_label', displayName: tr(i18n, 'col_kind'), type: 'text' },
-    { key: 'order_number', displayName: tr(i18n, 'col_order'), type: 'text' },
+    { key: 'order_number', displayName: tr(i18n, 'col_order'), type: 'text', record: ORDER_RECORD },
     { key: 'customer', displayName: tr(i18n, 'col_customer'), type: 'text' },
     { key: 'issued_on', displayName: tr(i18n, 'col_issued_on'), type: 'date', format: 'mediumDate' },
     { key: 'supplied_on', displayName: tr(i18n, 'details_supplied_on'), type: 'date', format: 'mediumDate' },

@@ -39,6 +39,11 @@ function yesNoOptions(i18n: AdminLocalizationService) {
   ];
 }
 
+/** @description Fields of the form by the type: a store is where it is, goods picked up there go to no country. */
+export function shippingFieldsOf(fields: Core.InputDefinition[], type: string | null | undefined): Core.InputDefinition[] {
+  return type === 'store' ? fields.filter(field => field.column_name !== 'countries') : fields;
+}
+
 export function createShippingButtons(i18n: AdminLocalizationService): Core.TableButtons[] {
   return [
     { display_name: '', header_name: i18n.getValue(`${SECTION}.btn_details`), isActive: true, type: 'info_button', action: 'details', icon: 'search' },
@@ -86,7 +91,7 @@ export function createShippingFormFields(i18n: AdminLocalizationService): Core.I
       editable: true, show_in_edit: true, show_in_create: true,
     },
     {
-      // Ticked countries only - the API refuses a method without any (U-02).
+      // Ticked countries only - the API refuses a method without any (U-02), except the pickup in a store.
       column_name: 'countries',
       label: i18n.getValue(`${SECTION}.field_countries_label`),
       type: 'multiselect',
@@ -198,9 +203,9 @@ export function createShippingColumns(i18n: AdminLocalizationService): Core.Colu
     { key: 'id', header: i18n.getValue(`${SECTION}.col_id`), type: 'text' },
     { key: 'name', header: i18n.getValue(`${SECTION}.col_name`), type: 'text' },
     { key: 'shipping_type', header: i18n.getValue(`${SECTION}.col_type`), type: 'text' },
-    { key: 'base_price', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', currencyCode: 'EUR' },
+    { key: 'base_price', header: i18n.getValue(`${SECTION}.col_price`), type: 'currency', currencyCode: 'EUR', mobile: 'meta' },
     { key: 'countries_label', header: i18n.getValue(`${SECTION}.field_countries_label`), type: 'text' },
-    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean' },
+    { key: 'is_active', header: i18n.getValue(`${SECTION}.field_is_active_label`), type: 'boolean', mobile: 'meta' },
     { key: 'sort_order', header: i18n.getValue(`${SECTION}.field_sort_order_label`), type: 'text', width: 'fit' },
     // who created / changed the record last (issue #82)
     ...authorshipColumns(i18n),

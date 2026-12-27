@@ -35,6 +35,8 @@
   padding-top: 1px;
 }
 
+.value-cell a:not([class]) { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
 .value-cell {
   font-size: 0.87rem;
   color: var(--color-zinc-900);

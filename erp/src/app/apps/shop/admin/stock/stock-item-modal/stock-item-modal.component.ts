@@ -134,12 +134,8 @@ export class StockItemModalComponent implements OnInit {
         this.alert.open(this.i18n.getValue('shared.success'), this.t('movement_saved_message'), 'success');
         this.closed.emit(true);
       },
-      error: err => {
-        // Sold meanwhile: more pieces should be taken than there are - nothing was saved.
-        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
-          this.alert.open(this.i18n.getValue('shared.error'), this.t('stock_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
-        }
-      }
+      // The data handler has shown the reason (e.g. sold meanwhile); the window stays.
+      error: () => { /* nothing was saved */ }
     });
   }
 }

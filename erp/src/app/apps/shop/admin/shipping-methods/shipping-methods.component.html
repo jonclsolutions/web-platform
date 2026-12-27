@@ -85,10 +85,12 @@
 @if (showCreateForm) {
   <app-form-builder #recordForm
     [recordMode]="!!recordItem"
-    [detailColumns]="detailsColumns"
+    [headerText]="recordItem ? selectedItemForEdit?.name ?? '' : ''"
+    [detailColumns]="recordColumns"
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
-    [inputDefinitions]="formFields"
+    [inputDefinitions]="shownFields"
+    (fieldChanged)="onFieldChanged($event)"
     [formDataToEdit]="selectedItemForEdit"
     (formSubmitted)="handleFormSubmitted($event)"
     (formCanceled)="onCancelForm()">
@@ -100,6 +102,7 @@
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
     [itemDetailColumns]="detailsColumns"
+    [heading]="selectedItemForDetails?.name ?? ''"
     [itemData]="selectedItemForDetails"
     [inputDefinitions]="formFields"
     (closeDetails)="handleCloseDetails()">

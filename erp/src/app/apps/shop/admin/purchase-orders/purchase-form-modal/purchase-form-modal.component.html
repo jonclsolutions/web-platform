@@ -27,7 +27,7 @@
       <fieldset>
         <legend>{{ t('col_goods') }}</legend>
         @if (choices) {
-          <p class="stock-hint purchase-note">{{ t('proposal_hint') }}</p>
+          @if (proposed) { <p class="stock-hint purchase-note">{{ t('proposal_hint') }}</p> }
           @for (line of lines; track line; let i = $index) {
             <div class="receipt-line">
               <div class="form-group">

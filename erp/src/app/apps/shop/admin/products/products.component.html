@@ -47,6 +47,8 @@
   [isFullWidth]="true"
   [tableCaption]="tableCaption"
   [apiEndpoint]="apiEndpoint"
+  [detailsColumns]="detailsColumns"
+  [exportRowMap]="exportRow"
   [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
   (refreshRequested)="forceFullRefresh(filters)"
   (itemDeleted)="refreshData()"
@@ -288,13 +290,15 @@
         <app-record-actions [actions]="recordActions" (action)="onRecordAction($event)" />
       }
       <button type="button" class="am-btn am-btn--secondary" (click)="closeDetailsModal()">{{ i18n.getValue('shared.close') }}</button>
-      <button type="button" class="am-btn am-btn--primary" (click)="openEditProductForm(selectedProductForDetail)">{{ t('btn_edit_label') }}</button>
+      @if (permissionService.hasPermission('shop-products-update')) {
+        <button type="button" class="am-btn am-btn--primary" (click)="openEditProductForm(selectedProductForDetail)">{{ t('btn_edit_label') }}</button>
+      }
     </ng-container>
   </app-admin-modal>
 }
 
 @if (showProductForm && editingProduct) {
-  <app-admin-modal size="xl" [heading]="editingProduct.id ? t('form_title_edit') : t('form_title_new')" (dismissed)="askCloseProductForm()">
+  <app-admin-modal size="xl" [heading]="editingProduct.id ? selectedProduct?.name || t('form_title_edit') : t('form_title_new')" (dismissed)="askCloseProductForm()">
     <!-- One product, three parts of its form - everything is saved at once. -->
     <app-row-button-builder class="product-tabs" kind="tabs" [items]="formTabs" [active]="formTab" [ariaLabel]="t('form_tabs_label')" (selected)="showTab($event)" />
 
@@ -304,15 +308,20 @@
       <fieldset>
         <legend>{{ t('legend_basic') }}</legend>
 
+        <div class="form-group">
+          <label for="product-name">{{ t('label_name_required') }}</label>
+          <input id="product-name" type="text" [(ngModel)]="editingProduct.name" name="name" required>
+        </div>
+
         <div class="form-group category-manager-block">
           <label>{{ t('label_assigned_categories') }}</label>
           <div class="selected-categories-container">
             @for (cat of selectedFormCategories; track cat) {
               <div class="category-chip" [class.is-primary]="cat.id === editingProduct.category_id">
-                <span class="chip-title" (click)="setMainCategory(cat.id)" [title]="t('set_as_primary_title')">
+                <button type="button" class="chip-title" (click)="setMainCategory(cat.id)" [title]="t('set_as_primary_title')">
                   {{ cat.name }}
                   @if (cat.id === editingProduct.category_id) { <strong>({{ t('primary_suffix') }})</strong> }
-                </span>
+                </button>
                 <button type="button" class="chip-remove-btn" [attr.aria-label]="t('btn_delete')" (click)="removeCategoryFromForm(cat.id)"><app-icon name="x" [size]="12" /></button>
               </div>
             }
@@ -356,11 +365,6 @@
           </div>
           <p class="form-hint">{{ t('hint_supplier_data') }}</p>
         }
-
-        <div class="form-group">
-          <label for="product-name">{{ t('label_name_required') }}</label>
-          <input id="product-name" type="text" [(ngModel)]="editingProduct.name" name="name" required>
-        </div>
 
         <div class="form-row-2">
           <div class="form-group">

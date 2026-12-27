@@ -62,6 +62,8 @@ export class PurchaseFormModalComponent implements OnInit {
   /** Where the goods come, null = the main warehouse. */
   warehouseId: number | null = null;
   note = '';
+  /** The lines were filled in by the e-shop, not by the admin. */
+  proposed = false;
   saving = false;
 
   readonly i18n = inject(AdminLocalizationService);
@@ -98,6 +100,7 @@ export class PurchaseFormModalComponent implements OnInit {
   loadGoods(propose = true): void {
     this.goods.clear();
     this.choices = null;
+    this.proposed = false;
     if (propose) this.lines = [];
     const supplierId = this.supplierId;
     if (!supplierId) return;
@@ -110,6 +113,7 @@ export class PurchaseFormModalComponent implements OnInit {
         this.lines = proposed.map(item => ({ item: goodsKey(item), quantity: item.proposed, cost: item.unit_cost }));
         const days = Math.max(...proposed.map(item => item.delivery_days ?? 0), 0);
         this.expectedOn = days ? dayAhead(days) : '';
+        this.proposed = proposed.length > 0;
         if (!this.lines.length) this.addLine();
       }
       this.cd.markForCheck();

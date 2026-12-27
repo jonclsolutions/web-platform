@@ -89,6 +89,8 @@
 <div>
 @if (isObject(val)) {
 <pre class="json-block">{{ getJsonValue(val) | json }}</pre>
+                          } @else if (column.record && getValueByPath(itemData, column.record.idKey)) {
+<a [routerLink]="[column.record.route]" [queryParams]="{ record: getValueByPath(itemData, column.record.idKey) }">{{ val }}</a>
                           } @else {
                             {{ getFormattedValue(itemData, column.key, column) ?? '-' }}
                           }

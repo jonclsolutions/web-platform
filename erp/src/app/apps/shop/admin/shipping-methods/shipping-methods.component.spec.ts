@@ -96,6 +96,21 @@ describe('ShippingMethodsComponent', () => {
   }));
 
   /**
+   * @description The pickup in a store goes to no country: its form does not ask for them, the other types do.
+   * @input  a new method; the type store, then address; an opened pickup in a store
+   * @output asked, not asked, asked, not asked; the names of the countries not repeated above the form
+   */
+  it('asks for the countries only at a delivery', () => {
+    const asks = () => component.shownFields.some(f => f.column_name === 'countries');
+    component.handleCreateFormOpened();
+    const asked = [asks()];
+    for (const value of ['store', 'address']) { component.onFieldChanged({ columnName: 'shipping_type', value }); asked.push(asks()); }
+    component.handleEditFormOpened({ id: 1, shipping_type: 'store' });
+    expect([...asked, asks()]).toEqual([true, false, true, false]);
+    expect(component.recordColumns.map(c => c.key)).not.toContain('countries_label');
+  });
+
+  /**
    * @description Type, cash on delivery, pickup point and state can be charted; all detail columns but id are importable.
    * @input  graphColumns; detailsColumns
    * @output shipping_type, allows_cod, requires_pickup_point, is_active; 15 importable columns

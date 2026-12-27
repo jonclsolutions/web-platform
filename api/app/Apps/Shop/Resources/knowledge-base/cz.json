@@ -4121,7 +4121,7 @@
                 },
                 {
                   "title": "Země doručení",
-                  "text": "Zaškrtněte země, kam doprava doručuje (země EU); alespoň jedna je povinná. Pokladna nabízí jen země, kam doručuje některá aktivní doprava, a u zvolené země jen dopravy, které tam doručují. Doprava z doby před zeměmi doručuje do Česka."
+                  "text": "Zaškrtněte země, kam doprava doručuje (země EU); alespoň jedna je povinná. Osobní odběr země nemá, nabízí se všem. Pokladna nabízí jen země, kam doručuje některá aktivní doprava, a u zvolené země jen dopravy, které tam doručují. Doprava z doby před zeměmi doručuje do Česka."
                 },
                 {
                   "title": "Základní cena (EUR)",
@@ -4220,8 +4220,8 @@
                   "text": "Co zákazník uvidí v pokladně."
                 },
                 {
-                  "title": "Poskytovatel",
-                  "text": "Ruční (bankovní převod), Stripe nebo PayPal - určuje typ metody, nemění se."
+                  "title": "Platební brána",
+                  "text": "Bez brány (převod, dobírka, hotovost), Stripe nebo PayPal - určuje typ metody, nemění se."
                 },
                 {
                   "title": "Pořadí",
@@ -4763,7 +4763,7 @@
                 },
                 {
                   "label": "Typ a hodnota slevy",
-                  "text": "Procentuální (%, nejvýš 100) nebo Pevná částka (EUR). Sleva nikdy nepřesáhne cenu zboží - dopravu nezaplatí. V dalších zapnutých měnách vyplňte částku zvlášť - bez ní pevná sleva v dané měně neplatí.",
+                  "text": "Procentuální (%, nejvýš 100) nebo Pevná částka (EUR). Sleva nikdy nepřesáhne cenu zboží - dopravu nezaplatí. U pevné částky se v dalších zapnutých měnách vyplní částka zvlášť - bez ní pevná sleva v dané měně neplatí.",
                   "active": false
                 },
                 {
@@ -4827,7 +4827,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Kód, Typ, Sleva, Použito, Aktivní, Platí do. Kupón upravíte (Upravit), smažete do koše a obnovíte. Ukončenou akci stačí vypnout (Aktivní) - kupón zůstane v evidenci. Kupón použitý v objednávce trvale smazat nejde."
+              "content": "Sloupce: ID, Kód, Typ, Sleva, Použito, Stav, Platí do. Stav řekne, jestli kupón zákazníkovi teď zabere: Platí, Ještě neplatí, Skončil, Vyčerpaný nebo Vypnutý. Kupón upravíte (Upravit), smažete do koše a obnovíte. Ukončenou akci stačí vypnout (Aktivní) - kupón zůstane v evidenci. Kupón použitý v objednávce trvale smazat nejde."
             }
           ]
         },

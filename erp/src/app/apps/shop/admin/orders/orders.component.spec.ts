@@ -324,9 +324,9 @@ describe('OrdersComponent', () => {
     }));
 
     /**
-     * @description Details are loaded into the modal; failures show an error; guards prevent double loading.
+     * @description Details are loaded into the modal; a failure is said by the data handler; guards prevent double loading.
      * @input  handleViewDetails({ id: 4 }); without id; while processing; failing request
-     * @output getOne('shop/orders/4'); modal open; error 'shop-orders.load_details_failed_message'; one request per allowed call
+     * @output getOne('shop/orders/4'); modal open; no second message about a failure; one request per allowed call
      */
     it('shows the order details', () => {
       dh().getOne.and.returnValue(of({ id: 4, status: 'shipped' }));
@@ -339,7 +339,8 @@ describe('OrdersComponent', () => {
       (component as any).isProcessing = false;
       dh().getOne.and.returnValue(throwError(() => new Error('x')));
       component.handleViewDetails({ id: 5 } as any);
-      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-orders.load_details_failed_message', 'danger');
+      expect(ctx.alert.open).not.toHaveBeenCalled(); // the data handler says why
+      expect(component.showDetailsModal).toBeTrue();
       expect(dh().getOne).toHaveBeenCalledTimes(2);
       component.closeDetailsModal();
       expect(component.selectedOrderForDetail).toBeNull();
@@ -408,11 +409,11 @@ describe('OrdersComponent', () => {
 
     /**
      * @description Editing loads the full order and copies the order's own contact (snapshot, findings #22 / #23)
-     *   into the form - the customer record only for orders without one; failures show an error.
+     *   into the form - the customer record only for orders without one; a failure is said by the data handler.
      * @input  handleEditFormOpened({ id: 4 }, click) with contact + different customer; order with customer only;
      *         order without both; failure; guards
      * @output email / names / phone / company from the contact; from the customer when no contact; '' without both;
-     *   error 'shop-orders.load_order_failed_message'
+     *   no second message about a failure
      */
     it('opens an existing order', fakeAsync(() => {
       loadLookups();
@@ -435,7 +436,7 @@ describe('OrdersComponent', () => {
       expect(component.editingOrder!.phone).toBe('');
       dh().getOne.and.returnValue(throwError(() => new Error('x')));
       component.openEditOrderForm({ id: 7 } as any);
-      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-orders.load_order_failed_message', 'danger');
+      expect(ctx.alert.open).not.toHaveBeenCalled(); // the data handler says why
       dh().getOne.calls.reset();
       component.openEditOrderForm({} as any);
       (component as any).isProcessing = true;
@@ -775,26 +776,20 @@ describe('OrdersComponent', () => {
     });
 
     /**
-     * @description Server errors show their message or a generic one, missing pieces a translated text; a save in progress blocks a second one.
-     * @input  post fails with { error: { message: 'Out of stock' } }, then with {}; isProcessing true
-     * @output alerts 'Out of stock' / 'shop-orders.save_order_failed_message'; no second post while processing
+     * @description The data handler says why a save was refused, the page adds no second message; a save in progress blocks a second one.
+     * @input  a refused save of an existing order; isProcessing true
+     * @output the refusal reported once, no alert of the page, the form open; no second request while processing
      */
     it('reports save errors and blocks double saves', () => {
-      const err = spyOn(console, 'error');
-      answerSaves(throwError(() => ({ error: { message: 'Out of stock' } })));
+      const refusal = { error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Pixel', available: 3, message: 'Not enough' } };
+      answerSaves(throwError(() => refusal));
       save(order());
-      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Out of stock', 'danger');
-      ctx.i18n.getValue.and.callFake((p: string) => (p === 'shop-orders.stock_error_message' ? '{item}: {available}' : p));
-      answerSaves(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Pixel', available: 3, message: 'Not enough' } })));
-      save(order());
-      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'Pixel: 3', 'danger');
-      answerSaves(throwError(() => ({})));
-      save(order());
-      expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-orders.save_order_failed_message', 'danger');
-      expect(err).toHaveBeenCalled();
+      if (component.editingOrder?.id) expect(dh().reportError).toHaveBeenCalledOnceWith(refusal);
+      expect(ctx.alert.open).not.toHaveBeenCalled();
+      expect(component.editingOrder).not.toBeNull();
       (component as any).isProcessing = true;
       save(order());
-      expect(saved().length).toBe(3);
+      expect(saved().length).toBe(1);
     });
   });
 
@@ -820,7 +815,7 @@ describe('OrdersComponent', () => {
     expect(text).toContain('Eva Malá');            // order's own contact (findings #22 / #23)
     expect(text).toContain('c@d.cz');
     expect(text).not.toContain('Old Name');
-    expect(text).toContain('Brno');                // city from the customer record
+    expect(text).not.toContain('Brno');            // the city of the customer record is not where the order goes
     expect(text).toContain('shop-orders.status_shipped');
     expect(text).toContain('shop-orders.label_payment_reminder_sent');   // B-04
     const el: HTMLElement = fixture.nativeElement;
@@ -839,6 +834,19 @@ describe('OrdersComponent', () => {
     expect(el.querySelectorAll('.am-footer .am-btn').length).toBe(2);
     discardPeriodicTasks();
   }));
+
+  /**
+   * @description Exported rows have the states by their names; the price is "to pay" only while somebody owes it.
+   * @input  a row of a paid order; a waiting, a paid, a refunded and a canceled order
+   * @output labels instead of the stored values; false, true ×3
+   */
+  it('exports readable states and tells what is to be paid', () => {
+    const row = component.exportRow({ status: 'shipped', payment_status: 'paid', final_amount: 5 });
+    expect([row.status, row.payment_status, row.final_amount]).toEqual(['shop-orders.status_shipped', 'shop-orders.payment_status_paid', 5]);
+    expect([['confirmed', 'pending'], ['confirmed', 'paid'], ['returned', 'refunded'], ['canceled', 'unpaid']].map(([status, payment_status]) => component.isSettled({ status, payment_status } as any)))
+      .toEqual([false, true, true, true]);
+    expect(component.detailsColumns.length).toBeGreaterThan(10);
+  });
 
   /**
    * @description Delivery country (U-02): the detail shows its name in the admin language; the

@@ -143,6 +143,9 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
 
   private initialized = false;
 
+  /** A choice of more options than this is laid out in columns. */
+  readonly longList = 12;
+
   /** Default maxlength of a password field (the password policy). */
   readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
 
@@ -493,7 +496,8 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
    * @description Maps validation errors to human-readable strings based on field definition.
    */
   getValidationErrorMessage(control: FormControl | null, fieldDefinition: InputDefinition): string | null {
-    if (!control || !control.invalid || (!control.dirty && !control.touched)) {
+    // A stored value of an opened record is explained at once, a new form only what was typed.
+    if (!control || !control.invalid || (!this.recordMode && !control.dirty && !control.touched)) {
       return null;
     }
     if (control.errors?.['required']) return fieldDefinition.errorMessage || this.t('validation_required');
@@ -516,7 +520,9 @@ export class FormBuilderComponent implements OnInit, OnDestroy, OnChanges {
     const inForm = new Set(this.visibleInputDefinitions
       .filter(input => input.editable !== false || input.type !== 'hidden')
       .map(input => input.column_name));
-    return this.detailColumns.filter(column => !inForm.has(column.key) && !this.isStructuredValue(column)
+    // A value that would be left out (`hideEmpty`) does not make an empty block.
+    const empty = (key: string) => [null, undefined, ''].includes(this.formDataToEdit?.[key]);
+    return this.detailColumns.filter(column => !inForm.has(column.key) && !this.isStructuredValue(column) && !(column.hideEmpty && !column.key.includes('.') && empty(column.key))
       && !(authored && AUTHORSHIP_TIME_KEYS.includes(column.key)));
   }
 

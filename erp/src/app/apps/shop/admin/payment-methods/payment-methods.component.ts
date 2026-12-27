@@ -132,6 +132,12 @@ export class PaymentMethodsComponent extends BaseDataComponent<any> implements C
     this.watchRecordParam();
   }
 
+  /** Exported rows have the values of the table. */
+  readonly exportRow = (row: any): any => {
+    const method = this.mapListRow(row);
+    return { ...method, provider: method.provider_label };
+  };
+
   /** @description Rows carry their prices in the other currencies as plain fields (form, details) and the state of the gateway as texts. */
   protected override mapListRow(row: any): any {
     const gateway = (row as Config.PaymentMethodRow).gateway;

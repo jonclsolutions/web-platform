@@ -205,11 +205,11 @@ Pro vizuální kontrolu na **lokální** instalaci (`APP_ENV=local`, jinde pří
 | `php artisan demo:web` | poptávky, přihlášky, log webu | předmět / pozice / popis `[demo] ` |
 | `php artisan demo:project-portal` | leady, objednávky, soukromé projekty s kroky a vlákny, log portálu | `[demo] ` v předmětu, klientovi, názvu projektu, popisu |
 | `php artisan demo:booking` | 2 archivované události jen na odkaz, rezervace (minulé, dnešní, příští týden), log | název události / popis `[demo] ` |
-| `php artisan demo:shop` | zákazníci, objednávky bez platební metody, log e-shopu | `DEMO-` číslo, `demo-zakaznik-` e-mail, `[demo] ` |
+| `php artisan demo:shop` | všechny tabulky e-shopu ([setup.md](../setup.md#ukázková-data)); zboží je v prodeji, `--parts` zapne všechny části | `DEMO-` kód a číslo, `(demo)` v názvu, `demo-zakaznik-` e-mail, `[demo] ` |
 
 Všechny mají `--days=180` (7–365) a `--remove`; nový běh nejdřív smaže data předchozího.
 Všechny příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` (prostředí, `--days`, odstranění,
-`dayLoop`, `past`, `insertRows`); aplikační registruje manifest (`commands()`). Nevytvoří účet, roli, oprávnění, nastavení ani nic na veřejných stránkách, řádky
+`dayLoop`, `past`, `insertRows`); aplikační registruje manifest (`commands()`). Nevytvoří účet, roli, oprávnění ani nastavení a kromě e-shopu nic na veřejných stránkách, řádky
 vkládají přímo (žádný e-mail ani notifikace), e-maily jen `@example.com`.
 
 ## Předvolby seznamu logu

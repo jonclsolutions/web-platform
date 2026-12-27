@@ -51,6 +51,8 @@
               [isFullWidth]="true"
               [tableCaption]="currentMode === 'pending_tasks' ? t('table_caption_pending_tasks') : t('table_caption_all_orders')"
               [apiEndpoint]="apiEndpoint"
+              [detailsColumns]="detailsColumns"
+              [exportRowMap]="exportRow"
               (itemDeleted)="refreshData()"
               [bulkActions]="bulkActions"
               (bulkActionTriggered)="openBulk($event)"
@@ -108,7 +110,7 @@
       </div>
       <div class="detail-modal-header-right">
         <div class="detail-final-amount">{{ formatCurrency(selectedOrderForDetail.final_amount) }}</div>
-        <div class="detail-final-label">{{ t('detail_final_amount_label') }}</div>
+        <div class="detail-final-label">{{ t(isSettled(selectedOrderForDetail) ? 'col_total' : 'detail_final_amount_label') }}</div>
       </div>
     </div>
 
@@ -199,12 +201,6 @@
                     <div class="detail-info-row">
                       <span class="dir-label">{{ t('label_dic') }}</span>
                       <span class="dir-value dir-value-mono">{{ dic }}</span>
-                    </div>
-                  }
-                  @if (selectedOrderForDetail.customer?.city) {
-                    <div class="detail-info-row">
-                      <span class="dir-label">{{ t('label_city') }}</span>
-                      <span class="dir-value">{{ selectedOrderForDetail.customer?.city }}</span>
                     </div>
                   }
                 </div>
@@ -563,7 +559,7 @@
                 </div>
               }
               <div class="das-row das-row-total">
-                <span class="das-label">{{ t('detail_final_amount_label_upper') }}</span>
+                <span class="das-label">{{ isSettled(selectedOrderForDetail) ? t('col_total') + ':' : t('detail_final_amount_label_upper') }}</span>
                 <span class="das-value">{{ formatCurrency(selectedOrderForDetail.final_amount) }}</span>
               </div>
               @if (selectedOrderForDetail.paid_amount !== null && selectedOrderForDetail.paid_amount !== undefined && (selectedOrderForDetail.amount_due || selectedOrderForDetail.refunded_amount)) {

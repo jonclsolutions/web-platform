@@ -72,7 +72,7 @@ class KbPlatformContentTest extends TestCase
     }
 
     /**
-     * @description The shipped content is complete: 9 blocks with 4 sub-blocks, every text in
+     * @description The shipped content is complete: 10 blocks with 4 to 6 sub-blocks, every text in
      *   cz / en / de / fr / pl within the limits of the administration, no image.
      * @input Resources/kb-content/content.json.
      * @output Holds for every block, sub-block and language.
@@ -89,15 +89,15 @@ class KbPlatformContentTest extends TestCase
             }
         };
 
-        $check($content['intro']['heading'], 150);
-        $check($content['intro']['text'], 5000);
-        $this->assertCount(9, $content['sections']);
+        $check($content['intro']['heading'], 147);
+        $check($content['intro']['text'], 4700);
+        $this->assertCount(10, $content['sections']);
         foreach ($content['sections'] as $block) {
-            $check($block['heading'], 150);
-            $check($block['text'], 5000);
-            $this->assertCount(4, $block['items']);
+            $check($block['heading'], 147);
+            $check($block['text'], 4700);
+            $this->assertContains(count($block['items']), [4, 5, 6]);
             foreach ($block['items'] as $item) {
-                $check($item['title'], 150);
+                $check($item['title'], 147);
                 $check($item['text'], 2000);
             }
             $this->assertArrayNotHasKey('image', $block);
@@ -106,9 +106,9 @@ class KbPlatformContentTest extends TestCase
 
     /**
      * @description An untouched knowledge base is replaced by the release migration: introduction
-     *   + 9 blocks with 4 sub-blocks, no image, only the texts of the web languages (cz, en).
+     *   + 10 blocks with 47 sub-blocks, no image, only the texts of the web languages (cz, en).
      * @input Former content as created; the migration.
-     * @output 10 rows, 36 sub-blocks, no image; the intro 'Co je součástí vašeho systému';
+     * @output 11 rows, 47 sub-blocks, no image; the intro 'Co je součástí vašeho systému';
      *   texts with keys cz + en only.
      */
     public function test_migration_replaces_untouched_content(): void
@@ -116,8 +116,8 @@ class KbPlatformContentTest extends TestCase
         $this->assertTrue(WebKbSystemContent::untouched());
         $this->migrate();
 
-        $this->assertSame(10, WebKbSection::count());
-        $this->assertSame(36, WebKbItem::count());
+        $this->assertSame(11, WebKbSection::count());
+        $this->assertSame(47, WebKbItem::count());
         $intro = WebKbSection::where('is_intro', true)->first();
         $this->assertSame('Co je součástí vašeho systému', $intro->heading_i18n['cz']);
         $this->assertSame(['cz', 'en'], array_keys($intro->heading_i18n));
@@ -126,7 +126,7 @@ class KbPlatformContentTest extends TestCase
         $this->assertFalse(WebKbSection::whereNotNull('image_path')->exists());
 
         $data = $this->getJson('/api/public/web/knowledge-base')->assertOk()->json('data');
-        $this->assertSame('Nepřetržitý dohled', $data[1]['heading']['cz']);
+        $this->assertSame('Vlastní administrace', $data[1]['heading']['cz']);
         $this->assertNull($data[1]['image']);
     }
 
@@ -155,7 +155,7 @@ class KbPlatformContentTest extends TestCase
      *   nothing), deletes the images of the replaced blocks and writes the web log; --force skips
      *   the question.
      * @input Edited content with an own image file; command answered "no"; then "yes"; then --force.
-     * @output No change after "no"; after "yes" 10 rows, the own image file deleted, a web log row
+     * @output No change after "no"; after "yes" 11 rows, 47 sub-blocks, the own image file deleted, a web log row
      *   by system; --force works without a question, no image left.
      */
     public function test_command_replaces_edited_content(): void
@@ -172,16 +172,79 @@ class KbPlatformContentTest extends TestCase
 
         $this->artisan('web:kb-platform-content')
             ->expectsConfirmation('The knowledge base was edited in the administration. Replace ALL its blocks (and remove their images) with the platform content?', 'yes')
-            ->expectsOutput('Knowledge base replaced: 9 blocks, 36 sub-blocks.')
+            ->expectsOutput('Knowledge base replaced: 10 blocks, 47 sub-blocks.')
             ->assertSuccessful();
-        $this->assertSame(10, WebKbSection::count());
+        $this->assertSame([11, 47], [WebKbSection::count(), WebKbItem::count()]);
         Storage::disk('public')->assertMissing($own);
-        $log = WebLog::where('description', 'Replaced the knowledge base with the platform content: 9 blocks')->first();
+        $log = WebLog::where('description', 'Replaced the knowledge base with the platform content: 10 blocks')->first();
         $this->assertNotNull($log);
         $this->assertSame(['system', 'cli'], [$log->user_plain, $log->origin]);
 
         $this->artisan('web:kb-platform-content', ['--force' => true])->assertSuccessful();
-        $this->assertSame(10, WebKbSection::count());
+        $this->assertSame([11, 47], [WebKbSection::count(), WebKbItem::count()]);
         $this->assertFalse(WebKbSection::whereNotNull('image_path')->exists());
+    }
+
+    /**
+     * @description The release with the rewritten content replaces ALSO an edited knowledge base
+     *   (decided by the owner), writes the web log and a second run gives the same result.
+     * @input The former content with an edited sub-block; the migration twice.
+     * @output 11 rows, 47 sub-blocks, the edited text gone, a web log row; the same after the
+     *   second run.
+     */
+    public function test_rewrite_replaces_edited_content(): void
+    {
+        DB::table('web_kb_items')->where('id', WebKbItem::min('id'))
+            ->update(['text_i18n' => json_encode(['cz' => 'Vlastní text správce.']), 'updated_at' => now()->addMinute()]);
+        $this->assertFalse(WebKbSystemContent::untouched());
+
+        $migration = require app_path('Apps/Web/Database/Migrations/2026_12_27_000003_web_kb_what_the_system_includes.php');
+        foreach ([1, 2] as $run) {
+            $migration->up();
+            $this->assertSame([11, 47], [WebKbSection::count(), WebKbItem::count()]);
+            $this->assertFalse(WebKbItem::where('text_i18n->cz', 'Vlastní text správce.')->exists());
+            $this->assertSame($run, WebLog::where('description', 'Replaced the knowledge base with the platform content: 10 blocks')->count());
+        }
+    }
+
+    /**
+     * @description The texts for customers reach an installation with the former wording; content
+     *   edited since then stays.
+     * @input A sub-block with the former wording (untouched); then the same row saved later.
+     * @output Replaced by the shipped content; the edited row kept.
+     */
+    public function test_customer_texts_replace_only_untouched_content(): void
+    {
+        $migration = require app_path('Apps/Web/Database/Migrations/2026_12_27_000004_web_kb_texts_for_customers.php');
+        $former = fn () => DB::table('web_kb_items')->where('id', WebKbItem::min('id'))
+            ->update(['text_i18n' => json_encode(['cz' => 'Dřívější znění.'])]);
+        $kept = fn () => WebKbItem::where('text_i18n->cz', 'Dřívější znění.')->exists();
+
+        $former();
+        $migration->up();
+        $this->assertFalse($kept());
+        $this->assertSame([11, 47], [WebKbSection::count(), WebKbItem::count()]);
+
+        $former();
+        DB::table('web_kb_items')->where('id', WebKbItem::min('id'))->update(['updated_at' => now()->addMinute()]);
+        ob_start();
+        $migration->up();
+        ob_end_clean();
+        $this->assertTrue($kept());
+    }
+
+    /**
+     * @description The facts of the texts follow the system: the price of the monitoring is the
+     *   same as on the Services page.
+     * @input content.json, the Czech translations of the web.
+     * @output The price '300 Kč měsíčně s DPH' in both.
+     */
+    public function test_facts_match_the_system(): void
+    {
+        $plain = fn (string $text) => str_replace("\u{00A0}", ' ', $text);
+        $texts = $plain(json_encode(WebKbSystemContent::content(), JSON_UNESCAPED_UNICODE));
+        $web = $plain((string) file_get_contents(resource_path('translations/web/cz.json')));
+        $this->assertStringContainsString('300 Kč měsíčně s DPH', $web);
+        $this->assertStringContainsString('300 Kč měsíčně s DPH', $texts);
     }
 }

@@ -42,7 +42,7 @@ class StoreShopShippingMethodRequest extends FormRequest
             // Texts in the other languages of the e-shop.
             ...ShopShippingMethod::translationRules(),
             'shipping_type'           => ['required', Rule::in(ShopShippingMethod::TYPES)],
-            'countries'               => 'required|array|min:1',
+            'countries'               => $this->input('shipping_type') === ShopShippingMethod::STORE_PICKUP ? 'nullable' : 'required|array|min:1',
             'countries.*'             => ['string', Rule::in(DeliveryCountries::EU)],
             'base_price'              => 'required|numeric|min:0',
             'allows_cod'              => 'boolean',
@@ -64,7 +64,7 @@ class StoreShopShippingMethodRequest extends FormRequest
     }
 
     /**
-     * Prepare data for validation, setting default values for pricing and status.
+     * Prepare data for validation, setting default values for pricing and status. The pickup in a store has no countries of the delivery (empty = offered to everyone).
      *
      * @return void
      */
@@ -74,6 +74,7 @@ class StoreShopShippingMethodRequest extends FormRequest
             'cod_price'               => $this->input('cod_price') ?: 0,
             'free_shipping_threshold' => $this->input('free_shipping_threshold') ?: 0,
             'is_active'               => $this->has('is_active') ? $this->boolean('is_active') : true,
+            ...($this->input('shipping_type') === ShopShippingMethod::STORE_PICKUP ? ['countries' => null] : []),
         ]);
     }
 }

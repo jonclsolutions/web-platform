@@ -5,9 +5,9 @@
  * @project JS web-platform
  * @author JS
  * @created 2026
- * @description The content of the public knowledge base about how our platform is run (2026-12):
- *   monitoring, updates, vulnerability checks, backups, security monitoring, access, audit, GDPR
- *   and the server - texts in cz / en / de / fr / pl, without images, shipped in
+ * @description The content of the public knowledge base about what a system includes (2026-12):
+ *   own administration, devices and languages, access, history, attacks, GDPR, server, monitoring
+ *   and backups, updates, handover and support - texts in cz / en / de / fr / pl, without images, shipped in
  *   `Resources/kb-content/content.json`. install() replaces the whole knowledge base
  *   (introduction, blocks, sub-blocks) with it and removes the images of the replaced blocks; untouched() tells whether the current
  *   content was never changed in the administration (then a release may replace it on its own).

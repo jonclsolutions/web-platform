@@ -49,14 +49,14 @@ describe('OrderSourceModalComponent', () => {
   });
 
   /**
-   * @description The other warehouse has fewer pieces: said, the window stays.
+   * @description The other warehouse has fewer pieces: the data handler says it (once), the window stays.
    * @input SHOP_OUT_OF_STOCK.
-   * @output The alert; nothing closed.
+   * @output No second message; nothing closed.
    */
-  it('says that the other warehouse does not have the goods', () => {
+  it('stays open when the other warehouse does not have the goods', () => {
     (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Mug', available: 1 } })));
     component.save();
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-orders.source_short', 'danger');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
     expect([closed, component.saving]).toEqual([[], false]);
   });
 });

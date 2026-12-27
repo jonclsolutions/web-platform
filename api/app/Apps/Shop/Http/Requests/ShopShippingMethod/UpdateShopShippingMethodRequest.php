@@ -29,6 +29,16 @@ class UpdateShopShippingMethodRequest extends FormRequest
     public function authorize(): bool { return true; }
 
     /**
+     * @description A store is where it is: picking up there has no countries of the delivery (empty = offered to everyone).
+     */
+    protected function prepareForValidation(): void
+    {
+        if ($this->input('shipping_type') === ShopShippingMethod::STORE_PICKUP) {
+            $this->merge(['countries' => null]);
+        }
+    }
+
+    /**
      * Get the validation rules that apply to the request.
      *
      * @return array
@@ -43,7 +53,7 @@ class UpdateShopShippingMethodRequest extends FormRequest
             // Texts in the other languages of the e-shop.
             ...ShopShippingMethod::translationRules(),
             'shipping_type'           => ['required', Rule::in(ShopShippingMethod::TYPES)],
-            'countries'               => 'sometimes|required|array|min:1',
+            'countries'               => $this->input('shipping_type') === ShopShippingMethod::STORE_PICKUP ? 'nullable' : 'sometimes|required|array|min:1',
             'countries.*'             => ['string', Rule::in(DeliveryCountries::EU)],
             'base_price'              => 'required|numeric|min:0',
             'allows_cod'              => 'boolean',

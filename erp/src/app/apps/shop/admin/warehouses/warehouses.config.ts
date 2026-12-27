@@ -28,7 +28,7 @@ export function createWarehouseButtons(i18n: AdminLocalizationService): Core.Tab
   return [
     { display_name: '', header_name: tr(i18n, 'btn_details'), isActive: true, type: 'info_button', action: 'details', icon: 'search' },
     { display_name: '', header_name: tr(i18n, 'btn_edit'), isActive: true, type: 'neutral_button', action: 'edit', permission: 'shop-warehouses-update', icon: 'edit' },
-    { display_name: '', header_name: tr(i18n, 'btn_delete'), isActive: true, type: 'delete_button', action: 'delete', permission: 'shop-warehouses-update', icon: 'delete' },
+    { display_name: '', header_name: tr(i18n, 'btn_delete'), isActive: true, type: 'delete_button', action: 'delete', permission: 'shop-warehouses-update', icon: 'delete', visibleWhen: item => !item.is_main },
   ];
 }
 

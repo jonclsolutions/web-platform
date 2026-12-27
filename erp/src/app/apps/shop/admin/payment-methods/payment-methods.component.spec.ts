@@ -192,6 +192,8 @@ describe('PaymentMethodsComponent', () => {
     expect(names().filter(name => name.startsWith('price'))).toEqual([]);
     expect(component.recordColumns.map(c => c.key)).toContain('gateway_mode');
     expect(component.recordColumns.map(c => c.key)).not.toContain('bank_iban');
+    expect(component.recordColumns.map(c => c.key).filter(key => key.startsWith('provider'))).toEqual(['provider_label']); // by its name, also in the export
+    expect(component.exportRow({ id: 3, code: 'cash', provider: 'manual' }).provider).toBe('shop-payment-methods.provider_manual');
     expect([field('stripe_secret_key').type, field('stripe_secret_key').placeholder]).toEqual(['password', 'shop-payment-methods.key_stored_placeholder']);
     expect([field('stripe_webhook_secret').hint, field('stripe_webhook_secret').placeholder]).toEqual(['Add https://x/api/hook', '']);
     expect(paymentFieldsOf([{ column_name: 'amount__CZK__price', label: '', type: 'number' }], { code: 'stripe_card' }, ctx.i18n as any)).toEqual([]);

@@ -66,6 +66,22 @@ describe('DetailsBuilderComponent', () => {
   });
 
   /**
+   * @description A value with `record` opens the record of another page; without its id it stays a text.
+   * @input  a document of the order 9; one without an order
+   * @output a link to /orders?record=9; no link
+   */
+  it('links a value to its record', () => {
+    component.itemDetailColumns = [{ key: 'order_number', displayName: 'Order', type: 'text', record: { route: '/orders', idKey: 'order_id' } }];
+    component.itemData = { order_number: 'O-1', order_id: 9 };
+    fixture.detectChanges();
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.value-cell a');
+    expect([link.getAttribute('href'), link.textContent]).toEqual(['/orders?record=9', 'O-1']);
+    fixture.componentRef.setInput('itemData', { order_number: 'O-2', order_id: null });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.value-cell a')).toBeNull();
+  });
+
+  /**
    * @description Opening the popup (its frame) locks page scrolling, closing it unlocks it.
    * @input  detectChanges() (render), then destroy()
    * @output scrollLock.lock() once, then scrollLock.unlock() once

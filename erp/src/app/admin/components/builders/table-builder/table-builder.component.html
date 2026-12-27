@@ -176,7 +176,7 @@
 @for (col of columnDefinitions; track col.key) {
 <!-- a hidden column has no header either (its cells are left out below) -->
 @if (!col.hidden) {
-<th [class.col-fit]="columnFits(col)" [class.col-flex]="!columnFits(col)">
+<th [class.col-fit]="columnFits(col)" [class.col-flex]="!columnFits(col)" [class.col-main]="col.key === primaryColumnKey">
 <ng-container>
 <span class="header-content">
                 {{ col.header }}
@@ -211,7 +211,7 @@
 @for (col of columnDefinitions; track col.key) {
 @if (!col.hidden) {
 <td [class.table-cell-avatar]="col.type === 'avatar'" [class.table-cell-primary]="openOnRowClick && col.key === primaryColumnKey"
-    [class.col-fit]="columnFits(col)" [class.col-flex]="!columnFits(col)">
+    [class.col-fit]="columnFits(col)" [class.col-flex]="!columnFits(col)" [class.col-main]="col.key === primaryColumnKey">
 @switch (col.type) {
 @case ('image') {
 @if (getCellValue(item, col)) {

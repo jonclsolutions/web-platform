@@ -6,7 +6,7 @@
  * @created 2026
  * @description Small stroke icons of the public web (own drawings, 24 × 24, design 2026-12):
  *   the chips of the "Who we work for" cards (About us), the next steps and the contact chips
- *   (Contact), the cards of the system map (Home) and the chips of the service tree (Services).
+ *   (Contact), the cards of the system map (Home) and the technologies (Services).
  *   Decorative only
  *   (aria-hidden).
  * @dependencies none

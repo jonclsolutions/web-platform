@@ -151,7 +151,7 @@
                 "header": "Monitoring und Wartung",
                 "name": "Monitoring und Wartung der Anwendung",
                 "text": "Wenn Ihre Anwendung an unser Monitoring JS Servers angebunden ist, überwachen wir ihren Zustand rund um die Uhr und erfahren sofort von einem Problem.",
-                "price": "250 CZK pro Monat ohne MwSt. (302,50 CZK inkl. MwSt.)",
+                "price": "300 CZK pro Monat inkl. MwSt.",
                 "points": [
                     "Nach jeder Statusprüfung sendet die Anwendung einen gesicherten Bericht an unser Monitoring",
                     "Meldet sich die Anwendung 30 Minuten nicht oder schlägt eine Prüfung fehl, erhalten wir eine Warnung",
@@ -429,7 +429,7 @@
             "free_button": "Termin vorschlagen",
             "audit_header": "System-Audit",
             "audit_text": "Sie haben eine Website, einen Onlineshop oder eine Anwendung, die Ihren Anforderungen nicht mehr entspricht, sind sich aber nicht sicher, warum? Wir analysieren das System gründlich und erstellen einen übersichtlichen Bericht mit Risiken, Schwachstellen und konkreten Verbesserungsschritten.",
-            "audit_button": "Anfrage ab 4.999 CZK"
+            "audit_button": "Audit anfragen"
         },
         "colab": {
             "colab_procces_header": "Ablauf der Zusammenarbeit",

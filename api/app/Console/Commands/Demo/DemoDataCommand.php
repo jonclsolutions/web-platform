@@ -16,7 +16,8 @@
  *   address …), so nothing else is ever touched.
  * @note The rules every demo command keeps: no account, role, permission or setting is created
  *   or changed; nothing appears on the public pages (a demo event of the reservations is
- *   archived and reachable only by its link, no product of the shop is made); the rows are
+ *   archived and reachable only by its link; the e-shop is the exception, its goods are offered
+ *   so a purchase can be tried, and its --parts switches the parts of the e-shop on); the rows are
  *   inserted directly (no e-mail, notification or realtime signal is sent); personal details are
  *   invented - e-mail addresses only of the domain example.com (RFC 2606), addresses of the
  *   requests only of the documentation ranges (198.51.100.0/24, 203.0.113.0/24).

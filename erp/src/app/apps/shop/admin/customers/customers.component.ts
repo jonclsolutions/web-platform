@@ -26,6 +26,7 @@ import { ConfirmDialogService } from '../../../../core/services/confirm-dialog.s
 import { PageHeaderComponent } from '../../../../admin/components/page-header/page-header.component';
 import { AdminModalComponent } from '../../../../admin/components/admin-modal/admin-modal.component';
 import { CustomerMergeModalComponent } from './customer-merge-modal/customer-merge-modal.component';
+import { countryName } from '../../shared/delivery-countries';
 import { ORDER_STATUS_TONES, PAYMENT_STATUS_TONES, createPaymentStatusOptions, createStatusOptions } from '../orders/orders.config';
 
 @Component({
@@ -33,7 +34,7 @@ import { ORDER_STATUS_TONES, PAYMENT_STATUS_TONES, createPaymentStatusOptions, c
   standalone: true,
   imports: [CommonModule, SHARED_UI_BUILDERS, ActionMenuBuilderComponent, GraphBuilderComponent, PageHeaderComponent, AdminModalComponent, CustomerMergeModalComponent],
   templateUrl: './customers.component.html',
-  styleUrls: ['../../../../admin/shared-styles/badge.css', './customers.component.css'],
+  styleUrls: ['../../../../admin/shared-styles/page.css', '../../../../admin/shared-styles/badge.css', './customers.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CustomersComponent extends BaseDataComponent<any> implements Core.OnInit {
@@ -71,6 +72,8 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
   };
 
   graphColumns: GraphColumnOption[] = [];
+  /** Values above the form: the country by its name, the amount with its currency. */
+  recordColumns: Core.ItemDetailsColumns[] = [];
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -88,6 +91,7 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
       this.trashCustomerColumns = Config.createCustomerTrashColumns(this.i18n);
       this.filterColumns = Config.createCustomerFilterColumns(this.i18n);
       this.detailsColumns = Config.createCustomerDetailsColumns(this.i18n);
+      this.recordColumns = Config.customerRecordColumns(this.detailsColumns);
       this.graphColumns = graphColumnsOf(this.detailsColumns, this.formFields, this.filterColumns);
       this.cd.markForCheck();
     });
@@ -142,6 +146,20 @@ export class CustomersComponent extends BaseDataComponent<any> implements Core.O
 
   override refreshData(): void {
     this.forceFullRefresh(this.filters);
+  }
+
+  /** @description The detail carries the country and the amount for people. */
+  override getItemDetails(id: number | undefined): Core.Observable<any> {
+    return super.getItemDetails(id).pipe(Core.map((customer: any) => ({
+      ...customer,
+      country_label: countryName(customer.country, this.i18n.getCurrentLanguage()),
+      total_label: new Intl.NumberFormat(this.i18n.getDateLocale(), { style: 'currency', currency: 'EUR' }).format(Number(customer.total_spent ?? 0)),
+    })));
+  }
+
+  /** @description Heading of the opened customer. */
+  recordName(item: any): string {
+    return item?.full_name || item?.email || '';
   }
 
 

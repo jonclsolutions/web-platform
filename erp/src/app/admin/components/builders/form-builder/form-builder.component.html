@@ -72,7 +72,7 @@
                     </app-multi-file-upload>
                   }
                   @case ('multiselect') {
-                    <div class="multiselect-wrapper">
+                    <div class="multiselect-wrapper" [class.multiselect-wrapper--long]="(input.options?.length ?? 0) > longList">
                       @for (option of input.options; track option.value; let i = $index) {
                         @if (option.group && option.group !== input.options![i - 1]?.group) {
                           <div class="multiselect-group" role="presentation">{{ option.group }}</div>
@@ -168,10 +168,9 @@
                   <div class="field-hint">{{ input.hint }}</div>
                 }
                 @if (refusedFields[input.column_name]; as reason) { <div class="error-text" role="alert">{{ reason }}</div> }
-                @if (getControl(input.column_name)?.invalid && (getControl(input.column_name)?.dirty || getControl(input.column_name)?.touched)) {
-                  <div class="error-text">
-                    {{ getValidationErrorMessage(getControl(input.column_name), input) }}
-                  </div>
+                <!-- A stored value the form does not accept is explained at once - the save button is off because of it. -->
+                @if (getValidationErrorMessage(getControl(input.column_name), input); as problem) {
+                  <div class="error-text">{{ problem }}</div>
                 }
               </div>
             </div>

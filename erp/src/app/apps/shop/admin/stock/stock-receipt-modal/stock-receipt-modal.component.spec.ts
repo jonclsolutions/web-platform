@@ -173,7 +173,7 @@ describe('StockReceiptModalComponent', () => {
     (ctx.dataHandler as any).post.and.returnValue(throwError(() => ({ error: { error_code: 'SHOP_OUT_OF_STOCK', item: 'Lamp', available: 1 } })));
     component.save();
     expect((ctx.dataHandler as any).post).toHaveBeenCalledWith('shop/stock/transfers', { from: 1, to: 5, document: null, note: null, items: [{ product_id: 1, variant_id: null, pieces: 2 }] });
-    expect(ctx.alert.open).toHaveBeenCalledWith('shared.error', 'shop-stock.transfer_error_message', 'danger');
+    expect(ctx.alert.open).not.toHaveBeenCalled();
     expect(closed).toEqual([]);
   });
 });

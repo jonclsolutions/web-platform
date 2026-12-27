@@ -50,14 +50,14 @@ describe('SuppliersComponent', () => {
   });
 
   /**
-   * @description Name (2–200 chars incl. Czech letters) and active state are required; the e-mail is checked.
+   * @description Name (2–200 chars, whatever a company may be called) and active state are required; the e-mail is checked.
    * @input  name and email patterns; required fields
-   * @output 'Dodavatel s.r.o.' ok, 'A' rejected; 'a@firma.cz' ok, 'a@firma' rejected; required ['name', 'is_active']
+   * @output names with a comma, brackets and & ok, 'A' rejected; 'a@firma.cz' ok, 'a@firma' rejected; required ['name', 'is_active']
    */
   it('validates the supplier form', () => {
     const name = new RegExp(field('name').pattern);
     const email = new RegExp(field('email').pattern);
-    expect(name.test('Dodavatel Žluťoučký s.r.o.')).toBeTrue();
+    expect(['Dodavatel Žluťoučký s.r.o.', 'Novák, s. r. o.', 'Müller & Söhne (Wien)'].every(value => name.test(value))).toBeTrue();
     expect(name.test('A')).toBeFalse();
     expect(email.test('a@firma.cz')).toBeTrue();
     expect(email.test('a@firma')).toBeFalse();

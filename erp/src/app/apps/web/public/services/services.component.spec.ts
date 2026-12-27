@@ -32,7 +32,7 @@ describe('ServicesComponent', () => {
       packages: [{ id: 'basic', name: 'Basic' }, { id: 'pro', name: 'Pro', highlight: true, description: 'Most used' }],
       features: [{ key: 'seo', label: 'SEO', tooltip: 'Search engines', values: { basic: false, pro: true } }, { key: 'pages', label: 'Pages', values: { basic: '5', pro: null } }]
     },
-    offer: { header: 'What we build', lead: 'Sites and apps', hub: 'Our services', more: 'What it includes', tags: { desktop: ['Windows', 'macOS', 'Linux'], audit: ['Risks', ''] } },
+    offer: { header: 'What we build', lead: 'Sites and apps', next: { title: 'Further development' } },
     consultation: { audit_header: 'Audit', audit_text: 'We go through it', audit_button: 'Ask' },
     info_header_2: 'Development',
     hero_cta: 'Request a quote', hero_more: 'How we work',
@@ -74,63 +74,63 @@ describe('ServicesComponent', () => {
   });
 
   /**
-   * @description The service tree under the devices: the scope table types that have an icon
-   *   (web-presentation, web-app, desktop, mobile) with "includes" from the table rows ("label
-   *   (value)" where it depends) and tags (t.offer.tags), then the audit with its button; before the steps.
-   * @input pricing with web-app + desktop (+ an unknown type), rows code / offline; consultation.
-   * @output offerItems web-app, desktop, audit; includes ['Code'] / ['Code', 'Offline (by project)'];
-   *   tags from t.offer.tags (desktop Windows / macOS / Linux, web-app none, audit 'Risks' - empty
-   *   dropped); audit cta {Ask, audit}; heading rendered; the
-   *   tree comes before the first app-scroll-steps.
+   * @description The services under the devices: the shelf with the models in a fixed order and their
+   *   own texts (t.offer.main), below the cards of the further development (t.offer.next; names from
+   *   the scope table and the card of the audit), both before the cooperation steps.
+   * @input own texts of all (a fact without a value, an empty row); pricing with web-app + desktop
+   *   + mobile + an unknown type; consultation.
+   * @output shelf web-presentation, web-app, eshop, monitoring (asks as support); cards desktop, mobile,
+   *   audit (asks as audit); facts and rows without the empty ones; order shelf, cards, steps.
    */
-  it('builds the service tree from the scope table and the audit', () => {
+  it('builds the services of the shelf and the further development', () => {
     const page = fixture.componentInstance;
-    page.t = { ...page.t, pricing: {
-      packages: [{ id: 'web-app', name: 'Web app', description: 'Portal' }, { id: 'odd', name: 'Odd' }, { id: 'desktop', name: 'Desktop' }],
-      features: [{ key: 'code', label: 'Code', values: { 'web-app': true, desktop: true } }, { key: 'offline', label: 'Offline', values: { 'web-app': false, desktop: 'by project' } }],
-    } };
+    const own = (name: string, more = {}) => ({ name, title: `${name} title`, text: `${name} text`, includes: ['One', ''], button: 'Ask', ...more });
+    const next = (text: string) => ({ text, includes: ['One'], facts: [{ label: 'Time', value: '1 month' }], button: 'Ask' });
+    page.t = { ...page.t,
+      offer: { ...page.t.offer, main: {
+        'web-presentation': own('Web', { facts: [{ label: 'Price', value: 'from 1', note: 'without VAT' }, { label: 'Time', value: '' }] }),
+        'web-app': own('App'), eshop: own('Shop'), monitoring: own('Monitoring'),
+      }, next: { title: 'Further development', desktop: next('Tool'), mobile: next('Phone'), audit: next('Check') } },
+      pricing: { packages: [{ id: 'web-app', name: 'Web app' }, { id: 'odd', name: 'Odd' }, { id: 'desktop', name: 'Desktop' }, { id: 'mobile', name: 'Mobile' }], features: [] } };
     (page as unknown as { onTranslationsLoaded(): void }).onTranslationsLoaded();
-    expect(page.offerItems.map(item => item.key)).toEqual(['web-app', 'desktop', 'audit']);
-    expect(page.offerItems[0].includes).toEqual(['Code']);
-    expect(page.offerItems[1].includes).toEqual(['Code', 'Offline (by project)']);
-    expect(page.offerItems[1].tags).toEqual(['Windows', 'macOS', 'Linux']);
-    expect(page.offerItems[0].tags).toEqual([]);
-    expect(page.offerItems[2].tags).toEqual(['Risks']);
-    expect(page.offerItems[2].cta).toEqual({ label: 'Ask', type: 'audit' });
+    expect(page.offerItems.map(item => `${item.key}:${item.model}`)).toEqual(['web-presentation:web', 'web-app:app', 'eshop:shop', 'monitoring:server']);
+    expect(page.offerItems[0]).toEqual({ key: 'web-presentation', model: 'web', name: 'Web', title: 'Web title', text: 'Web text', includes: ['One'],
+      facts: [{ label: 'Price', value: 'from 1', note: 'without VAT' }], cta: { label: 'Ask' } });
+    expect(page.offerItems[3].cta).toEqual({ label: 'Ask', type: 'support' });
+    expect(page.nextItems.map(item => `${item.key}:${item.name}`)).toEqual(['desktop:Desktop', 'mobile:Mobile', 'audit:Audit']);
+    expect(page.nextItems[0].facts).toEqual([{ label: 'Time', value: '1 month' }]);
+    expect(page.nextItems[2].cta).toEqual({ label: 'Ask', type: 'audit' });
+    fixture.componentRef.changeDetectorRef.markForCheck();
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('#svc-offer-title')).not.toBeNull();
-    const tree = el.querySelector('app-services-map')!;
-    const steps = el.querySelector('app-scroll-steps')!;
-    expect(tree.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const blocks = Array.from(el.querySelectorAll('app-services-shelf, app-services-branches, app-scroll-steps')).map(node => node.tagName.toLowerCase());
+    expect(blocks).toEqual(['app-services-shelf', 'app-services-branches', 'app-scroll-steps', 'app-scroll-steps']);
+    expect(el.querySelector('.branches-title')!.textContent).toBe('Further development');
   });
 
   /**
-   * @description The own texts of a project type (t.offer.details) come before the short ones of
-   *   the scope table; a missing, empty or 'Cannot load text' one falls back to the table.
-   * @input web-app with its own text + list (one item empty); desktop with MISSING_TEXT only.
-   * @output web-app: own text, includes ['Accounts']; desktop: description and rows of the table;
-   *   the audit: own text and list.
+   * @description A language without the texts of the offer: the project types fall back to the scope
+   *   table (a card takes at most four rows, "label (value)" where it depends), the audit to its card;
+   *   a service with no text anywhere is left out.
+   * @input no own texts, eshop with MISSING_TEXT only; web-app and desktop in the table, five rows.
+   * @output shelf only web-app 'Web app' / 'Portal' / five rows without a button; cards desktop with
+   *   four rows and the audit with its text and button.
    */
-  it('prefers the own texts of a project type and falls back to the scope table', () => {
+  it('falls back to the scope table', () => {
     const page = fixture.componentInstance;
+    const row = (label: string, desktop: string | boolean) => ({ key: label, label, values: { 'web-app': true, desktop } });
     page.t = { ...page.t,
-      offer: { ...page.t.offer, details: {
-        'web-app': { text: 'Your daily system', includes: ['Accounts', ''] },
-        desktop: { text: MISSING_TEXT, includes: [MISSING_TEXT] },
-        audit: { text: 'A full check', includes: ['Security'] },
-      } },
+      offer: { ...page.t.offer, main: { eshop: { name: MISSING_TEXT, text: MISSING_TEXT, includes: [MISSING_TEXT] } }, next: undefined },
       pricing: {
         packages: [{ id: 'web-app', name: 'Web app', description: 'Portal' }, { id: 'desktop', name: 'Desktop', description: 'Tool' }],
-        features: [{ key: 'code', label: 'Code', values: { 'web-app': true, desktop: true } }],
+        features: [row('A', true), row('B', 'by project'), row('C', true), row('D', true), row('E', true)],
       } };
     (page as unknown as { onTranslationsLoaded(): void }).onTranslationsLoaded();
-    expect(page.offerItems[0].description).toBe('Your daily system');
-    expect(page.offerItems[0].includes).toEqual(['Accounts']);
-    expect(page.offerItems[1].description).toBe('Tool');
-    expect(page.offerItems[1].includes).toEqual(['Code']);
-    expect(page.offerItems[2].description).toBe('A full check');
-    expect(page.offerItems[2].includes).toEqual(['Security']);
+    expect(page.offerItems).toEqual([{ key: 'web-app', model: 'app', name: 'Web app', title: 'Web app', text: 'Portal', includes: ['A', 'B', 'C', 'D', 'E'], facts: [] }]);
+    expect(page.nextItems.map(item => item.key)).toEqual(['desktop', 'audit']);
+    expect(page.nextItems[0].includes).toEqual(['A', 'B (by project)', 'C', 'D']);
+    expect(page.nextItems[1].text).toBe('We go through it');
+    expect(page.nextItems[1].cta).toEqual({ label: 'Ask', type: 'audit' });
   });
 
   /**

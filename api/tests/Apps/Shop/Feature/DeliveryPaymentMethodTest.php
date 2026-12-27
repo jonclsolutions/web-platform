@@ -73,8 +73,8 @@ class DeliveryPaymentMethodTest extends TestCase
      * @description Shipping create (COD price / free threshold default 0, active by default,
      *   delivery countries required - only the known ones, U-02), detail, edit (the code of a
      *   system method stays), validation, 404s, database errors.
-     * @input POST valid; POST same code; GET; PUT; system 'local_pickup' PUT {code 'x'}; /999; failures.
-     * @output 201 cod_price 0, active; 422; 200; 200; code still local_pickup; 404; 500 / 500.
+     * @input POST valid; POST same code; GET; PUT; the pickup in a store without countries; system 'local_pickup' PUT {code 'x'}; /999; failures.
+     * @output 201 cod_price 0, active; 422; 200; 200; 201, 200, 422 when it becomes a delivery; code still local_pickup; 404; 500 / 500.
      */
     public function test_shipping_store_show_update(): void
     {
@@ -92,6 +92,12 @@ class DeliveryPaymentMethodTest extends TestCase
         $this->getJson('/api/shop/shipping_methods/999')->assertStatus(404);
         $this->putJson("/api/shop/shipping_methods/{$id}", $this->shipping(['base_price' => 6, 'is_active' => false]))->assertOk()->assertJsonPath('data.base_price', '6.00')->assertJsonPath('data.is_active', false);
         $this->assertShopLog('update', 'Updated shipping method: DPD');
+
+        // The pickup in a store goes to no country: it is saved without them, and kept ones are dropped.
+        $store = $this->shipping(['code' => 'store', 'name' => 'Pickup in the store', 'shipping_type' => 'store']);
+        $storeId = $this->postJson('/api/shop/shipping_methods', $store)->assertCreated()->assertJsonPath('data.countries', [])->json('data.id');
+        $this->putJson("/api/shop/shipping_methods/{$storeId}", ['countries' => [], 'is_active' => false] + $store)->assertOk()->assertJsonPath('data.is_active', false);
+        $this->putJson("/api/shop/shipping_methods/{$storeId}", ['countries' => [], 'shipping_type' => 'address'] + $store)->assertStatus(422)->assertJsonValidationErrors(['countries']);
 
         $system = $this->shippingMethod(['code' => 'local_pickup', 'name' => 'Pickup']);
         $this->putJson("/api/shop/shipping_methods/{$system->id}", $this->shipping(['code' => 'renamed', 'name' => 'Own pickup']))

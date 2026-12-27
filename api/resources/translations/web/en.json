@@ -121,76 +121,172 @@
         },
         "offer": {
             "header": "What we build for you",
-            "lead": "Websites, web systems, desktop and mobile applications – and an audit of what you already have.",
-            "hub": "Our services",
-            "more": "What the project includes",
-            "tags": {
-                "web-presentation": ["Company website", "Landing page", "Portfolio"],
-                "web-app": ["E-shop", "Portal", "CRM", "Internal system"],
-                "desktop": ["Windows", "macOS", "Linux"],
-                "mobile": ["iOS", "Android", "Cross-platform"],
-                "audit": ["Risks", "Weak points", "Steps to improve"]
-            },
-            "details": {
+            "lead": "Choose what you need. Once the system is running, we can watch its server too.",
+            "main": {
                 "web-presentation": {
-                    "text": "A website where customers quickly find out what you offer, who it is for and how to contact you. It suits a company, a sole trader or a single campaign.\n\nFirst we go through what the website should say and who will visit it. We then design the pages, build the website and deploy it to a server. Inquiries from the form are in the administration, where you see at once which ones nobody has handled yet.\n\nAfter the launch you change texts, images and frequent questions yourself, without programming. A simple website takes about a week, one with more pages one to two weeks.",
+                    "name": "Website",
+                    "title": "A website you can edit yourself",
+                    "text": "A company website where customers quickly find out what you offer, who it is for and how to reach you. It suits a company, a sole trader or a single campaign.\n\nFirst we go through what the website should say and who will visit it. We then design the pages, build them to work on phones and computers and launch the website on a server. You can handle everyday changes without us.",
                     "includes": [
-                        "Pages as agreed, such as services, references, FAQ and contact",
-                        "Contact form with attachments, protected against bots",
-                        "Edit texts right in the page preview and change images in the administration",
-                        "Several language versions, each with its own address",
-                        "Sitemap and description for Google, link preview on social networks",
-                        "Cookie bar and a record of consents under the GDPR",
-                        "Layout for phones, tablets and computers",
-                        "Deployment to a server, documentation, manual and training"
-                    ]
+                        "Texts edited by a click right on the page",
+                        "Your own images and videos that never break the design",
+                        "Inquiries from the website in the administration, from receipt to completion",
+                        "References as case studies",
+                        "Job offers and applications in one place",
+                        "Help center and frequent questions for customers",
+                        "Bookings and surveys placed right in the pages",
+                        "Several languages, each with its own address for Google"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Price",
+                            "value": "from CZK 12,099",
+                            "note": "incl. VAT"
+                        },
+                        {
+                            "label": "Development",
+                            "value": "1 to 2 weeks",
+                            "note": "depending on the number of pages"
+                        }
+                    ],
+                    "button": "Request a website"
                 },
                 "web-app": {
-                    "text": "A system your company works in every day: an online shop, records of customers and orders, a client portal or an internal system. It runs in the browser, so there is nothing to install and you can reach it from the office or your phone.\n\nWe start with how you work today: who enters what, who approves it and what is copied by hand. That gives us the features and roles. Sales then see their orders, the warehouse its stock and the management its overviews, and everyone works with the same data.\n\nMore features can be added later, when you need them. A smaller application takes one to two months, an online shop, CRM or ERP two months or more.",
+                    "name": "Custom web application",
+                    "title": "A system that follows how you work",
+                    "text": "A system your company works in every day: records of customers, orders or stock, or a whole CRM or ERP. It runs in the browser, so there is nothing to install and you can open it on your phone too.\n\nWe start with how you work today: who enters what, who approves it and what is copied by hand. We design the system around that. You do not need everything at once, more parts can be added later.",
                     "includes": [
-                        "Accounts, roles and permissions: everyone sees only what they should",
-                        "Online shop with product variants, stock, coupons, delivery and payments",
-                        "Records of customers, orders or stock, based on how you work",
-                        "Search, filters, charts and data export to a spreadsheet",
-                        "Connection to a payment gateway, accounting and other programs with an API",
-                        "Automatic e-mails, such as an order confirmation",
-                        "Change log: who changed what and when",
-                        "Automated tests, documentation, manual and training"
-                    ]
+                        "Roles and permissions down to single actions, two-factor sign-in",
+                        "Change history: who changed what and when",
+                        "The path of a job from an inquiry through an order to a project",
+                        "Client portal: progress, files, approvals and messages",
+                        "Bookings with capacity and exceptions",
+                        "Surveys with evaluated answers",
+                        "Shared calendar and alerts about what is waiting",
+                        "Bulk data import and connection to other programs with an API"
+                    ],
+                    "facts": [
+                        {
+                            "label": "CRM and ERP",
+                            "value": "from CZK 36,300",
+                            "note": "incl. VAT"
+                        },
+                        {
+                            "label": "Development",
+                            "value": "1 to 2 months",
+                            "note": "CRM and ERP longer"
+                        }
+                    ],
+                    "button": "Request an application"
                 },
-                "desktop": {
-                    "text": "A program installed on a computer. It pays off where a browser is not enough: when you work offline, with files on the disk or with a connected device.\n\nWe agree on which computers it will run, what data it will use and who will work with it. The data can stay only with you, or we connect the program to your website or database so that everyone sees the same thing.\n\nWe install the program, hand over a manual and show you how to use it. Development usually takes one to two months.",
+                "eshop": {
+                    "name": "Online shop",
+                    "title": "An online shop with stock and invoices",
+                    "text": "A shop where customers choose products, pay by card, bank transfer or cash on delivery, and follow their order on one page. They do not have to create an account.\n\nYou have everything in one administration. For every order you see which step is next and can e-mail the customer about it right away. You switch on only the parts you need and add more as the shop grows.",
                     "includes": [
-                        "A version for Windows, macOS or Linux, depending on what you use",
-                        "Offline work if you need it",
-                        "Files and data processed right on the computer",
-                        "Connection to your website, database or another program",
-                        "Accounts and permissions when several people use the program",
-                        "Installation, documentation, manual and training"
-                    ]
+                        "Several warehouses and stores, transfers and personal pickup",
+                        "Receiving, stocktaking and packing with a barcode scanner",
+                        "Orders to suppliers with a suggestion of what to buy",
+                        "Invoices and credit notes, export for accountants incl. ISDOC",
+                        "Several currencies and languages, VAT by EU country",
+                        "Complaints with watched deadlines and refunds to the card",
+                        "Coupons, reviews from real buyers and a basket reminder",
+                        "Overview of best sellers, slow movers and margins"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Price",
+                            "value": "from CZK 24,200",
+                            "note": "incl. VAT"
+                        },
+                        {
+                            "label": "Development",
+                            "value": "2 months or more",
+                            "note": "depending on the scope"
+                        }
+                    ],
+                    "button": "Request an online shop"
+                },
+                "monitoring": {
+                    "name": "Server monitoring",
+                    "title": "We watch the server for you",
+                    "text": "We should know about an outage before your customers do. The system we build for you therefore checks its own status regularly and sends us a secured report. When it is silent for 30 minutes or a check fails, we get an alert.\n\nMaintenance is included, so you do not have to look after the operation yourself. The service is optional, we fix bugs in our code free of charge even without it.",
+                    "includes": [
+                        "Checks of the database, disk, certificate, background jobs and backups",
+                        "Status history by the hour for the last 7 days",
+                        "Nightly backups of the database and files, kept for 14 days",
+                        "Backup before every update and a return when it fails",
+                        "Updates of the application, PHP, libraries and the server",
+                        "Weekly check of known security vulnerabilities",
+                        "Record of attacks and suspicious sign-in attempts",
+                        "Technical data only, no data of your customers"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Price",
+                            "value": "CZK 300 per month",
+                            "note": "incl. VAT"
+                        },
+                        {
+                            "label": "Starts",
+                            "value": "after the system is launched"
+                        }
+                    ],
+                    "button": "Arrange monitoring"
+                }
+            },
+            "next": {
+                "title": "Further development",
+                "desktop": {
+                    "text": "A program installed on a computer. It pays off where a browser is not enough: when you work offline or with a connected device, such as a scanner or a printer. The data can stay only with you.",
+                    "includes": [
+                        "A version for Windows, macOS or Linux",
+                        "Files processed right on the computer",
+                        "Connection to your website or database",
+                        "Installation, manual and training"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Development",
+                            "value": "1 to 2 months",
+                            "note": "depending on the scope"
+                        }
+                    ],
+                    "button": "Request a program"
                 },
                 "mobile": {
-                    "text": "An application for phones and tablets, for your customers or employees. Customers can, for example, order and follow their order, and a technician in the field records the work on the spot.\n\nIt can work on its own or share data with your website or company system. What you enter on the phone is visible to colleagues in the office. We build one application for iOS and Android, so you do not pay for two separate developments.\n\nWe also take care of publishing in the App Store and Google Play. Development usually takes one to two months. Allow extra time for the approval in the stores, which is up to Apple and Google.",
+                    "text": "An application for phones and tablets, for your customers or employees. Customers can order and follow their job, a technician records the work on the spot and colleagues in the office see the same.",
                     "includes": [
                         "One application for iOS and Android",
                         "Connection to your website, online shop or database",
-                        "Sign-in with the same account as in your system",
-                        "Work without a signal and later data sync if you need it",
-                        "Camera, location or notifications as required",
-                        "Publishing in the App Store and Google Play",
-                        "Documentation, manual and training"
-                    ]
+                        "Camera, location or notifications",
+                        "Publishing in the App Store and Google Play"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Development",
+                            "value": "1 to 2 months",
+                            "note": "plus the approval in the stores"
+                        }
+                    ],
+                    "button": "Request a mobile application"
                 },
                 "audit": {
-                    "text": "A check of the system you already use. It helps when you do not know whether it is safe, why it is slow or whether it is worth developing further.\n\nWe try out the controls and features and use penetration tests to see how the system stands up to an attack. If you give us access, we check the code and the server too. We start the tests only with the written consent of the owner of the system and at an agreed time.\n\nYou get a report you will understand without knowing IT: what is fine, what to improve, why and how. We can then make the changes, or you give them to someone else. The price starts at CZK 6,049 incl. VAT.",
+                    "text": "A check of the website, online shop or system you already use. It helps when you do not know whether it is safe, why it is slow or whether it is worth developing further. You will understand the result without knowing IT.",
                     "includes": [
-                        "Controls: whether users easily find what they need",
-                        "Features: whether they do what they should",
-                        "Security: sign-in, permissions and penetration tests",
+                        "Controls and features",
+                        "Security, penetration tests only with written consent",
                         "Code and server, if you give us access",
-                        "Advice on whether to adjust the system or build it again",
-                        "Report with the test results and proposed changes"
-                    ]
+                        "Report with proposed changes"
+                    ],
+                    "facts": [
+                        {
+                            "label": "Price",
+                            "value": "from CZK 6,049",
+                            "note": "incl. VAT"
+                        }
+                    ],
+                    "button": "Request an audit"
                 }
             }
         },
@@ -213,7 +309,7 @@
                 "header": "Monitoring and maintenance",
                 "name": "Application monitoring and maintenance",
                 "text": "When your application is connected to our JS Servers monitoring, we watch its status around the clock and learn about a problem right away.",
-                "price": "CZK 250 per month excl. VAT (CZK 302.50 incl. VAT)",
+                "price": "CZK 300 per month incl. VAT",
                 "points": [
                     "After every status check the application sends a secured report to our monitoring",
                     "When the application is silent for 30 minutes or a check fails, we get an alert",
@@ -491,7 +587,7 @@
             "free_button": "Suggest a date",
             "audit_header": "System audit",
             "audit_text": "Do you have a website, e-shop or application that no longer meets your needs, but you're not sure why? We'll go through the system in depth and prepare a clear report with risks, weak points and specific steps for improvement.",
-            "audit_button": "Request from CZK 4,999"
+            "audit_button": "Request an audit"
         },
         "colab": {
             "colab_procces_header": "How we work together",

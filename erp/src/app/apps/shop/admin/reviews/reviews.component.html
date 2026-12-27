@@ -43,6 +43,7 @@
             [columns]="columns"
             [currentFilters]="filters"
             [detailsColumns]="detailsColumns"
+            [exportRowMap]="exportRowMap"
             [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
             (refreshRequested)="forceFullRefresh(filters)"
             [isFullWidth]="isTableFullWidth"
@@ -73,6 +74,7 @@
     [recordActions]="recordActions"
     (recordAction)="onRecordAction($event)"
     [itemDetailColumns]="detailsColumns"
+    [heading]="selectedItemForDetails?.product_name ?? ''"
     [itemData]="selectedItemForDetails"
     (closeDetails)="handleCloseDetails()">
   </app-details-builder>

@@ -83,12 +83,8 @@ export class OrderSourceModalComponent implements OnInit {
           this.alert.open(this.i18n.getValue('shared.success'), this.t('source_saved'), 'success');
           this.closed.emit(order);
         },
-        // The other refusals are shown by the data handler.
-        error: err => {
-          if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
-            this.alert.open(this.i18n.getValue('shared.error'), this.t('source_short').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
-          }
-        }
+        // The data handler has shown the reason; the window stays.
+        error: () => { /* nothing was changed */ }
       });
   }
 }

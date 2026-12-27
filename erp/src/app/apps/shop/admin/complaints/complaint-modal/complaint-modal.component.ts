@@ -126,11 +126,8 @@ export class ComplaintModalComponent {
         this.resolving = false;
         this.alert.open(this.i18n.getValue('shared.success'), this.t(notify ? 'resolved_notified' : 'resolved_message'), 'success');
       },
-      error: err => {
-        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
-          this.alert.open(this.i18n.getValue('shared.error'), this.t('stock_error').replace('{available}', String(err.error.available)), 'danger');
-        }
-      },
+      // The data handler has shown the reason; the complaint stays open.
+      error: () => { /* nothing was saved */ },
     });
   }
 

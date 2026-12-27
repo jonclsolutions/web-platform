@@ -220,12 +220,8 @@ export class StockReceiptModalComponent implements OnInit {
         this.alert.open(this.i18n.getValue('shared.success'), this.m('saved_message'), 'success');
         this.closed.emit(true);
       },
-      // The other refusals are shown by the data handler; the entered lines stay.
-      error: err => {
-        if (err?.error?.error_code === 'SHOP_OUT_OF_STOCK') {
-          this.alert.open(this.i18n.getValue('shared.error'), this.t('transfer_error_message').replace('{item}', err.error.item).replace('{available}', String(err.error.available)), 'danger');
-        }
-      },
+      // The data handler has shown the reason; the entered lines stay.
+      error: () => { /* nothing was saved */ },
     });
   }
 }
