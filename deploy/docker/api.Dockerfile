@@ -25,7 +25,7 @@
 #   api.Dockerfile.dockerignore to the code - no .env, no keys, no storage). expose_php off.
 # =============================================================================
 
-FROM composer:2@sha256:5b2137f112f939a92788ceb5e55f54859d9dbf467a44037cf7760bdda949f365 AS composer
+FROM composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 AS composer
 FROM mlocati/php-extension-installer:2@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de AS php-ext
 
 # -----------------------------------------------------------------------------
