@@ -25,13 +25,13 @@
 #   api.Dockerfile.dockerignore to the code - no .env, no keys, no storage). expose_php off.
 # =============================================================================
 
-FROM composer:2@sha256:d301f89c4b4af25be5c735b80cac42e3caaa06c638006b10fa81ab39c4d92646 AS composer
+FROM composer:2@sha256:e9b7acaf51666397cca0df2e570b7e1bf01a3bb8154737244025b6e215baaa0e AS composer
 FROM mlocati/php-extension-installer:2@sha256:584fcc217b94a10187367552f6571cd8680ee4bf22bd752f1087a7d55e35e7de AS php-ext
 
 # -----------------------------------------------------------------------------
 # base: PHP-FPM with the extensions and the production php.ini / pool settings.
 # -----------------------------------------------------------------------------
-FROM php:8.5-fpm-trixie@sha256:d553ecd923f2c205b416b0823015d9dc1553ac6f45cc9eda534eccb5fa7fd1d9 AS base
+FROM php:8.5-fpm-trixie@sha256:e4a0ce80fc551507e3cd4181d23bb29f6fcc7dd1e03421126abe57a5603320a2 AS base
 
 # libfcgi-bin = cgi-fcgi for the healthcheck (php-fpm ping); unzip for Composer dist archives.
 RUN apt-get update \
