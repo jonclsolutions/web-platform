@@ -78,6 +78,11 @@ i na centrální instalaci jonclsolutions.com, jejíž aplikace **JS Servery** u
 klientů na jednom místě a posílá e-mail, když některý selže nebo zmlkne
 ([docs/deploy/js_servers.md](js_servers.md)).
 
+**Helpdesk** (hlášení klientů) běží také jen na centrální instalaci – `HELPDESK_ENABLED=true`
+v `/srv/app/.env`, zapíše ho `provision.sh`. Ruční zapnutí a ověření:
+[docs/apps/helpdesk/README.md](../apps/helpdesk/README.md), tlačítko u klienta:
+[button.md](../apps/helpdesk/button.md).
+
 `/srv/app/deploy.sh check` odmítne produkční `.env`, které by produkci rozbilo nebo otevřelo díru
 (zapnutý debug, http URL, chybějící / neplatný `APP_KEY`, mailer `log`, testovací klíče Turnstile,
 simulace platby, databázový uživatel `root`, čitelný `.env` …).

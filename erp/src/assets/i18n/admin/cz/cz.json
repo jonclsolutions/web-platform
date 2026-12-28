@@ -380,6 +380,8 @@
     "success_maintenance": "Údržba zapnuta – návštěvníci aplikace {app} vidí stránku údržby."
   },
     "admin-layout": {
+      "nav_support": "Hlášení chyb",
+      "report_problem": "Nahlásit chybu",
       "clock_zone": "Časy v pásmu {zone}",
       "clock_zone_installation": "Časy v pásmu {zone} (pásmo prohlížeče). E-maily a noční úlohy jedou v pásmu instalace {installation}.",
     "nav_system_status": "Stav systému",
@@ -835,6 +837,8 @@
   "social_deleted_message": "Odkaz „{name}\" byl smazán."
 },
 "permission-descriptions": {
+  "core-support-use": "Nahlásit chybu podpoře z menu účtu (odešle jméno a e-mail účtu)",
+  "core-support-manage": "Nastavit klíč tlačítka „Nahlásit chybu“ a vyzkoušet spojení s podporou",
   "core-logs-delete": "Zkrátit dobu uchování auditních logů (core i aplikací) – smaže jejich starší historii; potvrzuje se heslem",
   "core-languages-delete": "Smazat centrální jazyk i se všemi jeho texty a obsahem ve všech aplikacích",
   "core-languages-update": "Přejmenovat centrální jazyk a změnit jeho vlajku",
@@ -865,6 +869,7 @@
   "core-security-delete": "Ručně smazat bezpečnostní záznam nebo spustit okamžitý purge starých záznamů"
 },
 "edit-roles": {
+  "resource_core_support": "Hlášení chyb",
   "page_title": "Role a oprávnění",
 
   "btn_new_role": "Nová role",
@@ -1416,6 +1421,8 @@
     "event_security_retention_denied": "Zkrácení retence monitoringu zamítnuto",
     "event_retention_purge": "Ruční úklid starých dat",
     "event_retention_denied": "Zkrácení retence logů zamítnuto",
+    "event_support_key_changed": "Klíč tlačítka uložen",
+    "event_support_key_removed": "Klíč tlačítka odebrán",
     "event_retention_updated": "Změněna doba uchování dat",
     "event_email_access_sessions_revoked": "Odhlášeny účty mimo povolené domény",
     "event_email_access_change_refused": "Změna e-mailových domén odmítnuta",
@@ -2746,5 +2753,32 @@
     "too_large_message": "Obrázek má {size}. Zmenšit umíme soubory do 50 MB, větší prosím zmenšete ve svém počítači.",
     "failed_title": "Obrázek se nepodařilo zmenšit",
     "failed_message": "Soubor může být poškozený nebo má příliš velké rozměry. Zkuste ho zmenšit ve svém počítači nebo vyberte jiný."
+  },
+  "support-settings": {
+    "title": "Hlášení chyb",
+    "subtitle": "Tlačítko „Nahlásit chybu“ v menu účtu otevře stránku podpory s vaším projektem.",
+    "state_on": "Klíč je uložený, tlačítko je v menu účtu",
+    "state_off": "Klíč chybí, tlačítko se nezobrazuje",
+    "changed": "Uložený",
+    "key": "Klíč tlačítka",
+    "key_new": "Nový klíč (nahradí ten uložený)",
+    "key_placeholder": "Vložte klíč",
+    "key_hint": "Klíč dostanete od podpory. Není to kód podpory (JS-…). Ukládá se šifrovaně a znovu ho zobrazit nejde.",
+    "save": "Uložit a vyzkoušet",
+    "test": "Vyzkoušet spojení",
+    "remove": "Odebrat klíč",
+    "test_ok": "Spojení funguje. Projekt: {project}",
+    "test_refused": "Podpora klíč nepřijala. Vyžádejte si nový.",
+    "test_unreachable": "Podpora teď neodpovídá. Tlačítko zatím otevře její stránku bez vyplněného projektu.",
+    "test_no_key": "Klíč není uložený.",
+    "what_is_sent": "Při kliknutí na „Nahlásit chybu“ se podpoře předá vaše jméno, e-mail, otevřená stránka administrace a verze systému. Na pozadí se nic neposílá.",
+    "error_key": "Tohle není klíč tlačítka. Zkopírujte ho celý.",
+    "error_save": "Klíč se nepodařilo uložit. Zkuste to znovu.",
+    "ask_remove_title": "Odebrat klíč?",
+    "ask_remove_text": "Tlačítko „Nahlásit chybu“ zmizí z menu účtu.",
+    "ask_remove_confirm": "Odebrat",
+    "loading": "Načítám…",
+    "load_failed": "Nastavení se nepodařilo načíst.",
+    "retry": "Zkusit znovu"
   }
 }

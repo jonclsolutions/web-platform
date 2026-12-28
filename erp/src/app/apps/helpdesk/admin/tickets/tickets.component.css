@@ -1,0 +1,40 @@
+/*
+    @file: tickets.component.css
+    @path: /src/app/apps/helpdesk/admin/tickets/tickets.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The tabs of the views above the table and the envelope of the own e-mails in the
+        header (on = a full icon with a green dot, also in aria-pressed). Only colour tokens.
+    @dependencies: admin/shared-styles/page.css
+*/
+.ht-views { display: block; margin-bottom: 16px; }
+
+.ht-mail {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: 1px solid var(--color-sand-300);
+  background: var(--color-white);
+  color: var(--color-zinc-500);
+  cursor: pointer;
+}
+.ht-mail:hover:not(:disabled) { color: var(--color-zinc-900); border-color: var(--color-zinc-400); }
+.ht-mail:disabled { opacity: 0.5; cursor: default; }
+.ht-mail:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 2px; }
+.ht-mail--on { color: var(--color-zinc-900); }
+.ht-mail--on::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-emerald-500);
+  box-shadow: 0 0 0 2px var(--color-white);
+}

@@ -5,7 +5,7 @@
     @author: JS
     @created: 2025
     @description: Template of the job item component (position of the database: title, type,
-        place, blocks of the description; application form).
+        place, blocks of the description, under them the application form).
 -->
 
 @if (t) {
@@ -53,7 +53,7 @@
         }
       </article>
 
-      <aside class="job-form-aside" appReveal [revealDelay]="0.3">
+      <section class="job-form-section" appReveal [revealDelay]="0.3">
         <div class="form-card">
 
           @if (!isSubmitted) {
@@ -222,9 +222,8 @@
 
           } @else {
 
-            <div class="success-panel">
-              <div class="success-icon" aria-hidden="true">✓</div>
-              <h3 class="success-title">{{ t?.success_title }}</h3>
+            <div class="success-panel" role="status" #successPanel>
+              <h2 class="form-card-title">{{ t?.success_title }}</h2>
               <p class="success-text">
                 {{ t?.success_text_before }} <strong>{{ job.title }}</strong> {{ t?.success_text_after }}
               </p>
@@ -234,7 +233,7 @@
           }
 
         </div>
-      </aside>
+      </section>
 
     </div>
 

@@ -242,6 +242,12 @@ describe('JobItemComponent', () => {
     send();
     expect(component.errorMessage).toBe('Check the fields');
     expect(component.applicationForm.get('phone')!.hasError('server')).toBeTrue();
+
+    // the thank-you stands under the description, without a tick
+    fixture.detectChanges();
+    const page = fixture.nativeElement as HTMLElement;
+    expect(page.querySelector('.success-panel')!.textContent).not.toContain('✓');
+    expect(page.querySelector('.job-description')!.compareDocumentPosition(page.querySelector('.success-panel')!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   /**

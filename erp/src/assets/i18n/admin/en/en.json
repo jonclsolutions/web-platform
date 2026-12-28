@@ -380,6 +380,8 @@
     "success_maintenance": "Maintenance started – visitors of {app} see the maintenance page."
   },
     "admin-layout": {
+      "nav_support": "Problem reports",
+      "report_problem": "Report a problem",
       "clock_zone": "Times in the zone {zone}",
       "clock_zone_installation": "Times in the zone {zone} (of the browser). E-mails and nightly tasks use the zone of the installation {installation}.",
     "nav_system_status": "System status",
@@ -835,6 +837,8 @@
   "social_deleted_message": "Link \"{name}\" was deleted."
 },
 "permission-descriptions": {
+  "core-support-use": "Report a problem to the support from the account menu (sends the name and e-mail of the account)",
+  "core-support-manage": "Set the key of the button “Report a problem” and test the connection to the support",
   "core-logs-delete": "Shorten the retention of the audit logs (core and applications) - deletes their older history; confirmed by the password",
   "core-languages-delete": "Delete a central language with all its texts and content in every application",
   "core-languages-update": "Rename a central language and change its flag",
@@ -865,6 +869,7 @@
   "core-security-delete": "Delete a security event manually or purge old events immediately"
 },
 "edit-roles": {
+  "resource_core_support": "Problem reports",
   "page_title": "Roles & permissions",
 
   "btn_new_role": "New role",
@@ -1416,6 +1421,8 @@
     "event_security_retention_denied": "Shortening of the monitoring retention refused",
     "event_retention_purge": "Old data cleaned up by hand",
     "event_retention_denied": "Shortening of the log retention refused",
+    "event_support_key_changed": "Key of the button stored",
+    "event_support_key_removed": "Key of the button removed",
     "event_retention_updated": "Data retention changed",
     "event_email_access_sessions_revoked": "Accounts outside the allowed domains signed out",
     "event_email_access_change_refused": "E-mail domain change refused",
@@ -2745,5 +2752,32 @@
     "too_large_message": "The image has {size}. We can shrink files up to 50 MB, please make a larger one smaller in your computer.",
     "failed_title": "The image could not be shrunk",
     "failed_message": "The file may be damaged or its dimensions are too large. Try to shrink it in your computer or choose another one."
+  },
+  "support-settings": {
+    "title": "Problem reports",
+    "subtitle": "The button “Report a problem” in the account menu opens the page of the support with your project.",
+    "state_on": "The key is stored, the button is in the account menu",
+    "state_off": "The key is missing, the button is not shown",
+    "changed": "Stored",
+    "key": "Key of the button",
+    "key_new": "A new key (replaces the stored one)",
+    "key_placeholder": "Paste the key",
+    "key_hint": "You get the key from the support. It is not the support code (JS-…). It is stored encrypted and cannot be shown again.",
+    "save": "Save and test",
+    "test": "Test the connection",
+    "remove": "Remove the key",
+    "test_ok": "The connection works. Project: {project}",
+    "test_refused": "The support did not accept the key. Ask for a new one.",
+    "test_unreachable": "The support does not answer now. The button opens its page without the project for now.",
+    "test_no_key": "No key is stored.",
+    "what_is_sent": "A click on “Report a problem” gives the support your name, e-mail, the open page of the administration and the version of the system. Nothing is sent in the background.",
+    "error_key": "This is not a key of the button. Copy all of it.",
+    "error_save": "The key could not be saved. Try again.",
+    "ask_remove_title": "Remove the key?",
+    "ask_remove_text": "The button “Report a problem” disappears from the account menu.",
+    "ask_remove_confirm": "Remove",
+    "loading": "Loading…",
+    "load_failed": "The settings could not be loaded.",
+    "retry": "Try again"
   }
 }

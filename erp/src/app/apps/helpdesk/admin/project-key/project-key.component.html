@@ -1,0 +1,32 @@
+<!--
+    @file: project-key.component.html
+    @path: /src/app/apps/helpdesk/admin/project-key/project-key.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The key of the button shown once: the warning, the key with its copy button, where
+        it belongs, "Hotovo"; Escape / ✕ first ask.
+    @dependencies: ProjectKeyComponent, AdminModalComponent
+-->
+<app-admin-modal [heading]="strings.key_title" [subheading]="result().project.name + ' · ' + result().project.client"
+                 size="md" [closeOnBackdrop]="false" (dismissed)="requestClose()">
+  <p class="hpk-warning" role="note">{{ strings.key_once }}</p>
+  <pre class="hpk-key" data-autofocus tabindex="0">{{ result().key }}</pre>
+  <div class="hpk-copy">
+    <button type="button" class="am-btn am-btn--secondary" (click)="copy()">{{ strings.key_copy }}</button>
+    @if (copied() !== null) {
+      <span class="hpk-copied" [class.hpk-copied--failed]="!copied()" role="status">{{ copied() ? strings.copied : strings.copy_failed }}</span>
+    }
+  </div>
+  <p class="hpk-text">{{ strings.key_where }}</p>
+
+  <ng-container modal-footer>
+    @if (askingToClose()) {
+      <p class="hpk-ask" role="alert">{{ strings.key_close_ask }}</p>
+      <button type="button" class="am-btn am-btn--secondary" (click)="askingToClose.set(false)">{{ strings.key_close_back }}</button>
+      <button type="button" class="am-btn am-btn--danger" (click)="closed.emit()">{{ strings.key_close_confirm }}</button>
+    } @else {
+      <button type="button" class="am-btn am-btn--primary" (click)="closed.emit()">{{ strings.key_done }}</button>
+    }
+  </ng-container>
+</app-admin-modal>

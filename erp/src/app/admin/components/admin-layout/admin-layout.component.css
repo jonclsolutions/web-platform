@@ -429,7 +429,7 @@
   gap: 2px;
 }
 
-.ap-links a {
+.ap-links a, .ap-link-btn {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -442,7 +442,10 @@
   transition: background var(--ease), color var(--ease);
 }
 
-.ap-links a:hover { background: var(--surface-2); color: var(--text); }
+.ap-links a:hover, .ap-link-btn:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+
+.ap-link-btn { border: 0; background: none; font-family: inherit; text-align: left; cursor: pointer; }
+.ap-link-btn:disabled { opacity: 0.6; cursor: default; }
 
 /* Title above the languages of the account panel. */
 .ap-lang-label {

@@ -1,0 +1,25 @@
+{
+  "pages": [
+    {
+      "id": "helpdesk-tickets",
+      "group": "helpdesk",
+      "order": 5,
+      "permission": "helpdesk-tickets-view",
+      "devNote": "TicketsComponent (apps/helpdesk/admin/tickets) = BaseDataComponent nad GET helpdesk/tickets (preset open|resolved, project_id, search, podmínky number/status/type/impact/priority/reporter_name/reporter_email/created_at). TicketDetailComponent (tickets/:id): PUT helpdesk/tickets/{id} {status?,priority?} (resolved = HelpdeskTicketMail RESOLVED), POST …/{id}/messages {body,is_internal,status?,attachments[]} (odpověď = e-mail REPLY / RESOLVED, new → in_progress), DELETE …/{id} (heslo helpdesk-ticket:{id}). GET/PUT helpdesk/my-mail {email} = HelpdeskRecipients (HelpdeskTeamMail o novém hlášení a odpovědi klienta). Klient: GET helpdesk/public/tickets, tickets/{number}, POST tickets/{number}/messages (waiting/resolved → in_progress), odkaz hlášení #HD-RRRR-NNNN.<hmac> (HelpdeskTicket::linkToken, POST helpdesk/public/open). Retence helpdesk_tickets 730 dní od resolved_at."
+    },
+    {
+      "id": "helpdesk-projects",
+      "group": "helpdesk",
+      "order": 10,
+      "permission": "helpdesk-projects-view",
+      "devNote": "ProjectsComponent (apps/helpdesk/admin/projects) = BaseDataComponent nad GET helpdesk/projects (search name/client/domain; podmínky id/name/client/domain/type/status open|closed/connection button|code/created_at). Detail projects/:id (ProjectDetailComponent) = GET helpdesk/projects/{id}. POST helpdesk/projects, PUT …/{id} (contacts[] = celý seznam {name,email}, bez klíče contacts se nemění; nejvýš config helpdesk.max_contacts 20, max_projects 1000 → 422 PROJECT_LIMIT), POST …/{id}/code, POST …/{id}/key (odpověď {project,key} jen jednou; existující klíč = potvrzení heslem helpdesk-key:{id}), DELETE …/{id}/key, PUT …/{id}/closed {closed}, DELETE …/{id} (helpdesk-delete:{id}). support_code je v odpovědi jen s helpdesk-projects-manage; uložený šifrovaně + HMAC (APP_KEY) pro hledání, takže po změně APP_KEY je potřeba vytvořit nové kódy i klíče. DELETE projektu s hlášeními = 409 PROJECT_HAS_TICKETS. Veřejná stránka /helpdesk: HelpdeskPublicController (helpdesk/public/status, code, link, open, session, tickets), relace HelpdeskSession v cookie jsw_helpdesk_session (8 h), odkaz e-mailem HelpdeskLinkMail (15 min, jednou)."
+    },
+    {
+      "id": "helpdesk-logs",
+      "group": "helpdesk",
+      "order": 900,
+      "permission": "helpdesk-view-logs",
+      "devNote": "AuditLogPageComponent (core) with HELPDESK_AUDIT_LOG (helpdesk-logs.config.ts), route 'helpdesk/logs', API GET helpdesk/logs (HelpdeskLogController, table helpdesk_logs), permission 'helpdesk-view-logs'."
+    }
+  ]
+}

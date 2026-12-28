@@ -47,6 +47,7 @@ use App\Http\Controllers\Api\Core\CoreMediaController;
 use App\Http\Controllers\Api\Core\CoreEmbedController;
 use App\Http\Controllers\Api\Core\CoreAppStatusController;
 use App\Http\Controllers\Api\Core\CoreReleaseController;
+use App\Http\Controllers\Api\Core\CoreSupportController;
 use App\Http\Controllers\Api\Core\CoreSystemStatusController;
 use App\Http\Controllers\Api\AttachmentDownloadController;
 use App\Http\Controllers\Api\UploadRulesController;
@@ -357,6 +358,20 @@ Route::middleware(['auth:sanctum', 'throttle:300,1'])->group(function () {
                 ->middleware('permission:core-legal-config-update');
             Route::post('/purge', [CoreRetentionSettingController::class, 'purge'])
                 ->middleware(['throttle:5,1,retention-purge', 'permission:core-legal-config-update']);
+        });
+
+        // ── core/support ("Nahlásit chybu" of the account menu + its key) ─────────────
+        Route::prefix('support')->group(function () {
+            Route::get('/', [CoreSupportController::class, 'state'])
+                ->middleware('permission:core-support-use');
+            Route::post('/link', [CoreSupportController::class, 'link'])
+                ->middleware(['permission:core-support-use', 'throttle:20,1,core-support-link']);
+            Route::get('/settings', [CoreSupportController::class, 'show'])
+                ->middleware('permission:core-support-manage');
+            Route::put('/settings', [CoreSupportController::class, 'update'])
+                ->middleware('permission:core-support-manage');
+            Route::post('/test', [CoreSupportController::class, 'test'])
+                ->middleware(['permission:core-support-manage', 'throttle:20,1,core-support-test']);
         });
 
         // ── core/email-access-policy ────────────────────────────────────────────

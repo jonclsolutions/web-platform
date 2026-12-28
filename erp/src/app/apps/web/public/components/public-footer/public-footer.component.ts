@@ -88,6 +88,9 @@ export class PublicFooterComponent extends BasePublicComponent {
     },
   ];
 
+  /** Pages of other applications where a client gets help (web/public/status) - only of those running here. */
+  private supportLinks: { path: string; label_i18n: Record<string, string> }[] = [];
+
   /** The copyright line is shown (web/public/status; shown until the answer comes). */
   showCopyright = true;
 
@@ -97,13 +100,15 @@ export class PublicFooterComponent extends BasePublicComponent {
     this.localizationService.setModule('web');
   }
 
-  /** @description Reads whether the copyright line is switched on (Texty webu). */
+  /** @description Reads whether the copyright line is switched on (Texty webu) and the links of the support. */
   protected override onInit(): void {
-    this.publicDataService.get<{ show_footer_copyright?: boolean }>('web/public/status')
+    this.publicDataService.get<{ show_footer_copyright?: boolean; support_links?: PublicFooterComponent['supportLinks'] }>('web/public/status')
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: status => {
           this.showCopyright = status?.show_footer_copyright !== false;
+          this.supportLinks = status?.support_links ?? [];
+          this.loadFooterLinkGroups();
           this.cdr.markForCheck();
         },
         error: () => {},
@@ -150,9 +155,11 @@ export class PublicFooterComponent extends BasePublicComponent {
   }
 
   private loadFooterLinkGroups(): void {
+    const lang = this.localizationService.getCurrentLanguage();
+    const support = this.supportLinks.map(link => ({ route: link.path, text: link.label_i18n[lang] ?? link.label_i18n['en'] ?? '' }));
     this.footerLinkGroups = this.linkGroupDefs.map(group => ({
       title: this.t?.[group.titleKey] ?? '',
-      links: group.links.map(def => this.toNavLink(def)),
+      links: [...group.links.map(def => this.toNavLink(def)), ...(group.titleKey === 'group_support' ? support : [])],
     }));
   }
 

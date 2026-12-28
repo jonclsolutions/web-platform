@@ -23,6 +23,7 @@ import { JS_CREATOR_APP } from './js-creator/js-creator.app';
 import { JS_SERVERS_APP } from './js-servers/js-servers.app';
 import { BOOKING_APP } from './booking/booking.app';
 import { SURVEYS_APP } from './surveys/surveys.app';
+import { HELPDESK_APP } from './helpdesk/helpdesk.app';
 
 export type { AppId, AppManifest } from './app-manifest';
 
@@ -35,6 +36,7 @@ export const APPS: readonly AppManifest[] = [
   JS_SERVERS_APP,
   BOOKING_APP,
   SURVEYS_APP,
+  HELPDESK_APP,
 ];
 
 /** The admin routes of one application. */

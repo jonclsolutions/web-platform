@@ -134,6 +134,13 @@
       "devNote": "AuditLogPageComponent with CORE_AUDIT_LOG (core-pages/logs/logs.config.ts), route 'core/logs', permission 'core-logs-view'. Labels of every written type (+ the common log_*/export_*/attachment_* of audit-log), date filters, readable detail, export by pages (50 000 / all). A failed sign-in names only the e-mail of an existing account, any other typed value is a keyed hash (unknown-…)."
     },
     {
+      "id": "support",
+      "group": "core",
+      "order": 30,
+      "permission": "core-support-manage",
+      "devNote": "SupportComponent (core-pages/support), route 'core/support'. GET/PUT core/support/settings {key} (core_support_settings, šifrovaně), POST core/support/test, GET core/support {available}, POST core/support/link {page,lang} → {url,is_direct} (SupportLink: podepsaný požadavek na config support.link_url, selhání = config support.page_url). Položka menu účtu: SupportLinkService."
+    },
+    {
       "id": "security-events",
       "group": "core",
       "order": 26,

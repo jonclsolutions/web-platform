@@ -282,6 +282,13 @@ final class TestSchema
             $t->dateTime('updated_at')->useCurrent();
         });
 
+        Schema::create('core_support_settings', function (Blueprint $t) {
+            \App\Support\Audit\Authorship::columns($t);
+            $t->id();
+            $t->text('secret')->nullable();
+            $t->timestamp('secret_changed_at')->nullable();
+            $t->timestamps();
+        });
         Schema::create('core_retention_settings', function (Blueprint $t) {
             $t->increments('id');
             $t->string('data_key', 50)->unique();

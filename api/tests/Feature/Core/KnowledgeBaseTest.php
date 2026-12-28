@@ -261,7 +261,7 @@ class KnowledgeBaseTest extends TestCase
         }
 
         $perModule = array_count_values(array_map(fn (string $route) => strtok($route, '/'), array_keys($checked)));
-        $this->assertSame(15, $perModule['core'] ?? 0, 'core pages');
+        $this->assertSame(16, $perModule['core'] ?? 0, 'core pages');
         foreach (glob(base_path('../erp/src/app/apps/*/admin/*-admin.routes.ts')) as $file) {
             $app = basename(dirname($file, 2));
             $this->assertGreaterThan(0, $perModule[$app] ?? 0, "{$app} pages");

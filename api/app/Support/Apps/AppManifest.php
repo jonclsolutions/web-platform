@@ -331,7 +331,7 @@ abstract class AppManifest
     /**
      * @description Public availability of the application (its maintenance switch) - read fresh
      *   from the database by the status overview of the core. Null = the application has no
-     *   switch (e.g. no public pages).
+     *   public pages; public pages without a switch are always active.
      * @return AppAvailability|null
      */
     public function availability(): ?AppAvailability
@@ -359,6 +359,17 @@ abstract class AppManifest
      *   portals with tokens and forms do not belong here).
      */
     public function sitemapPaths(): array
+    {
+        return [];
+    }
+
+    /**
+     * @description Pages of the application where a client of the company gets help - the footer of the
+     *   public web lists them in its column of the support while the application runs.
+     * @return array<int, array{path: string, label_i18n: array<string, string>}> Path without the
+     *   language (`/helpdesk`), language code => text; none by default.
+     */
+    public function supportLinks(): array
     {
         return [];
     }

@@ -1,0 +1,22 @@
+/*
+    @file: support.component.css
+    @path: /src/app/admin/core-pages/support/support.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The card of the key of the support. Only colour tokens.
+    @dependencies: admin/shared-styles/status.css, welcome-links.css
+*/
+.sup-card { display: flex; flex-direction: column; gap: 14px; max-width: 720px; padding: 20px 22px; background: var(--color-white); border: 1px solid var(--color-sand-200); border-radius: 14px; }
+.sup-card p { margin: 0; }
+.sup-state { font-weight: 700; color: var(--color-zinc-600); }
+.sup-state--on { color: var(--color-emerald-700); }
+.sup-text { font-size: 0.86rem; color: var(--color-zinc-600); }
+.sup-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.sup-field { display: flex; flex: 1 1 260px; flex-direction: column; gap: 5px; min-width: 0; font-size: 0.8rem; font-weight: 600; color: var(--color-zinc-700); }
+.sup-field input { min-height: 40px; min-width: 0; padding: 0 12px; border: 1px solid var(--color-zinc-300); border-radius: 10px; background: var(--color-white); color: var(--color-zinc-900); font: inherit; font-size: 0.9rem; font-weight: 400; }
+.sup-field input:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+.sup-form .ss-btn { min-height: 40px; }
+.sup-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 14px; border-top: 1px solid var(--color-zinc-200); }
+.sup-hint { max-width: 720px; font-size: 0.78rem; line-height: 1.5; color: var(--color-zinc-500); }
+.sup-ok { border-color: var(--color-emerald-200); background: var(--color-emerald-50); color: var(--color-emerald-700); }

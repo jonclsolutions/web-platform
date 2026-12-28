@@ -99,6 +99,7 @@ nemění. V obou případech ho před prvním startem zkontroluj:
 | `DB_DATABASE` | databáze, kterou skript vytvoří – po změně spusť znovu `./init-workspace.sh`. Hostitele, port, uživatele a heslo databáze a Mailpitu nastavuje uvnitř Dockeru `dev/compose.yaml` (`db:3306`, `mailpit:1025`) a mají přednost před `api/.env` |
 | `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME` | odesílatel e-mailů – lokálně veškerou poštu zachytí Mailpit |
 | `TURNSTILE_SECRET_KEY` | captcha – pro lokální použití je přednastavený veřejný **testovací** klíč Cloudflare |
+| `SUPPORT_PAGE_URL`, `SUPPORT_LINK_URL` | jen v repozitáři centrály: tlačítko „Nahlásit chybu“ míří na místní Helpdesk ([button.md](apps/helpdesk/button.md)); jinde řádky zůstanou zakomentované |
 | další klíče aplikace | klíče API, platební brána, … – viz `api/.env.example` |
 
 `api/.env` a `dev/.env` jsou ignorované gitem – nikdy je necommituj.
@@ -199,6 +200,7 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 ./dev.sh artisan demo:booking          # 2 archived link-only events, reservations (past, today, next week), log
 ./dev.sh artisan demo:shop --parts     # something in every table of the e-shop, offered goods too
 ./dev.sh artisan demo:surveys          # 3 link-only surveys (published, closed, draft), responses, log
+./dev.sh artisan demo:helpdesk         # 4 projects with contacts, reports of every state with answers, log
 ```
 
 | Příkaz | Jak je označené |
@@ -208,6 +210,7 @@ Stejně se naplní nástěnky, seznamy a logy aplikací (každý příkaz má `-
 | `demo:booking` | název události (rezervace jdou s ní) a popis řádku logu začínají `[demo] ` |
 | `demo:shop` | SKU, kupón, číslo objednávky a dokladů `DEMO…`, adresa kategorie a kód dopravy `demo-…`, název číselníku a skladu končí `(demo)`, e-mail zákazníka `demo-zakaznik-…@example.com`, popis řádku logu `[demo] ` |
 | `demo:surveys` | český název dotazníku (oddíly, otázky a odpovědi jdou s ním) a popis řádku logu začínají `[demo] ` |
+| `demo:helpdesk` | název projektu (kontakty a hlášení jdou s ním, i ta zadaná ručně jeho kódem), text obecného dotazu a popis řádku logu začínají `[demo] ` |
 
 Ani aplikační data nezakládají účty, role, oprávnění ani nastavení a kromě e-shopu na veřejných
 stránkách nic nového neukážou: ukázkové události rezervací jsou archivované a jen na odkaz, ukázkové
@@ -244,6 +247,9 @@ git remote add origin git@github.com:jonclsolutions/app-two.git
 ```
 
 Později, pro převzetí změn ze základu: `git fetch upstream && git merge upstream/main`.
+
+Až bude nová aplikace na serveru, zapni v ní ručně tlačítko „Nahlásit chybu“
+([deploy_workflow.md, kapitola 13](deploy/deploy_workflow.md#13-nový-klient-kopie-platformy), krok 5).
 
 Každá aplikace má vlastní kontejnery, síť a volume databáze (projekt Dockeru = název složky).
 Ve výchozím stavu všechny aplikace používají stejné porty (API 8000, ERP 4200, …), takže **běží

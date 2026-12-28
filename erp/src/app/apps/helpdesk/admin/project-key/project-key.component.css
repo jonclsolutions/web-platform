@@ -1,0 +1,45 @@
+/*
+    @file: project-key.component.css
+    @path: /src/app/apps/helpdesk/admin/project-key/project-key.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The window of the key of the button: warning, the key (monospace, wraps), the copy
+        button and the question of the footer. Only colour tokens.
+    @dependencies: admin/shared-styles/modal.css
+*/
+.hpk-warning {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-amber-200);
+  background: var(--color-amber-50);
+  color: var(--color-amber-800);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.hpk-key {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-zinc-200);
+  background: var(--color-zinc-50);
+  color: var(--color-zinc-900);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.82rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.hpk-key:focus-visible { outline: 2px solid var(--color-zinc-900); outline-offset: 1px; }
+
+.hpk-copy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 0; }
+
+.hpk-copied { font-size: 0.8rem; color: var(--color-emerald-700); }
+.hpk-copied--failed { color: var(--color-rose-700); }
+
+.hpk-text { margin: 14px 0 0; font-size: 0.84rem; line-height: 1.55; color: var(--color-zinc-700); }
+
+.hpk-ask { flex: 1 1 100%; margin: 0; font-size: 0.84rem; font-weight: 600; color: var(--color-rose-700); }

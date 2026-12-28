@@ -19,7 +19,6 @@
   --clr-text:        #fafafa;
   --clr-muted:       #909091;
   --clr-error:       #f08080;
-  --clr-success:     #5dcaa5;
   --ff-display:      'Source Sans Pro', 'Segoe UI', sans-serif;
   --ff-body:         'Segoe UI', system-ui, sans-serif;
   --radius:          10px;
@@ -201,6 +200,9 @@
   padding: var(--hero-top) 0 var(--section-y) var(--panel-pad);
   overflow-y: auto;
 }
+
+/* The thank-you is short: at the top beside the title of the page, not in the middle of the panel */
+.panel-right--sent { justify-content: flex-start; }
 
 /*
   @module: enquiry card (design A, 2026-12)
@@ -529,33 +531,8 @@
 .success-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
-  max-width: 440px;
-  margin: 0 auto;
-  padding: 24px 0;
+  align-items: flex-start;
   gap: 20px;
-}
-
-.success-icon {
-  width: 68px;
-  height: 68px;
-  border-radius: 50%;
-  background: rgba(93, 202, 165, 0.12);
-  border: 1px solid rgba(93, 202, 165, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.8rem;
-  color: var(--clr-success);
-}
-
-.success-title {
-  font-family: var(--ff-display);
-  font-size: 2.2rem;
-  font-weight: 700;
-  color: var(--color-white);
-  margin: 0;
 }
 
 .success-text {

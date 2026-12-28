@@ -33,6 +33,7 @@ import { LanguagesComponent } from './core-pages/languages/languages.component';
 import { ADMIN_HELP_PAGES, helpPagesOf } from './intranet/knowledge-base/kb-links/admin-help-pages';
 import { PersonalInfoComponent } from './core-pages/personal-info/personal-info.component';
 import { CalendarComponent } from './core-pages/calendar/calendar.component';
+import { SupportComponent } from './core-pages/support/support.component';
 import { SettingsComponent } from './core-pages/settings/settings.component';
 import { ExternalLinksComponent } from './core-pages/external-links/external-links.component';
 import { EditRolesComponent } from './core-pages/edit-roles/edit-roles.component';
@@ -113,6 +114,8 @@ export const adminRoutes = (tables: AppRouteTable[]): Routes => [
           { path: 'releases', component: ReleasesComponent, data: { help: 'releases' } },
           // unsavedTextsGuard: leaving the company profile with unsaved edits of a tab asks first
           { path: 'settings', component: SettingsComponent, canDeactivate: [unsavedTextsGuard], data: { help: 'settings', permission: 'core-legal-config-view' } },
+          // the key of the button "Nahlásit chybu" of the account menu
+          { path: 'support', component: SupportComponent, data: { help: 'support', permission: 'core-support-manage' } },
           // the central languages - the applications choose from them (window "Jazyky" of their texts)
           { path: 'languages', component: LanguagesComponent, canMatch: [corePageGuard], data: { help: 'languages', permission: 'core-languages-view', [CORE_PAGE_KEY]: 'languages' } },
           { path: 'external-links', component: ExternalLinksComponent, data: { help: 'external-links', permission: 'core-external-links-view' } },

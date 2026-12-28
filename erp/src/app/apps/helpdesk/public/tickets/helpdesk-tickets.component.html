@@ -1,0 +1,32 @@
+<!--
+    @file: helpdesk-tickets.component.html
+    @path: src/app/apps/helpdesk/public/tickets/helpdesk-tickets.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The reports of the client as cards with the number, the state, the first words, the
+        project and the last change; loading, an empty list, an error with a retry.
+    @dependencies: HelpdeskTicketsComponent
+-->
+@if (failed()) {
+  <p class="sp-alert" role="alert">{{ errorTexts()?.['load'] }}</p>
+  <p><button type="button" class="sp-btn sp-btn--ghost" (click)="load()">{{ texts()?.['retry'] }}</button></p>
+} @else if (tickets(); as list) {
+  @if (list.length) {
+    <ul class="hl-list">
+      @for (ticket of list; track ticket.number) {
+        <li>
+          <button type="button" class="sp-card hl-item" (click)="opened.emit(ticket.number)">
+            <span class="hl-top"><strong>{{ ticket.number }}</strong><span class="hs-status hs-status--{{ ticket.status }}">{{ texts()?.['status_' + ticket.status] }}</span></span>
+            <span class="hl-text">{{ ticket.summary }}</span>
+            <span class="hl-meta">{{ ticket.project_name ?? texts()?.['general'] }} · {{ changed(ticket) }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="sp-card sp-muted hl-empty">{{ texts()?.['empty'] }}</p>
+  }
+} @else {
+  <div class="sp-spinner" role="status"><span class="sp-sr">{{ texts()?.['loading'] }}</span></div>
+}

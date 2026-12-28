@@ -37,6 +37,7 @@ manuál …) a do něj zapojené **aplikace**, které jde přidat i odebrat, ani
 | [JS Servery](docs/apps/js-servers/README.md) | servery klientů na jednom místě (jen centrální instalace, jen sysadmin) |
 | [JS Rezervace](docs/apps/booking/README.md) | rezervační události, veřejné stránky rezervací, rezervace v administraci |
 | [JS Dotazníky](docs/apps/surveys/README.md) | dotazníky s vlastním odkazem, anonymní odpovědi a jejich výsledky |
+| [Helpdesk](docs/apps/helpdesk/README.md) | hlášení klientů k jejich projektům – jen na centrální instalaci |
 
 Jak core a aplikace spolupracují: [docs/architecture.md](docs/architecture.md).
 

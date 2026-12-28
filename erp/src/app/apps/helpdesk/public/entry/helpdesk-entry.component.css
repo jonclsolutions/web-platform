@@ -1,0 +1,27 @@
+/*
+    @file: helpdesk-entry.component.css
+    @path: src/app/apps/helpdesk/public/entry/helpdesk-entry.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The two cards of the entry side by side (one column on a phone) with their buttons
+        in one line, and the line with the contacts.
+    @dependencies: helpdesk-theme.css (tokens, .sp-card, .sp-input)
+*/
+.he-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 18px; }
+.he-card { display: flex; flex-direction: column; gap: 16px; }
+.he-card + .he-card { margin-top: 0; }
+.he-card .sp-card-title { margin: 0; }
+.he-text { margin: -8px 0 0; color: var(--text-muted); font-size: 0.94rem; line-height: 1.55; }
+.he-code { letter-spacing: 0.06em; }
+.he-submit { align-self: flex-start; margin-top: auto; }
+.he-again { align-self: flex-start; }
+.he-other { margin: 0; color: var(--text-muted); line-height: 1.6; }
+.he-other a { color: var(--accent); white-space: nowrap; }
+.he-other span { margin: 0 6px; }
+.he-other a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+
+@media (max-width: 760px) {
+  .he-grid { grid-template-columns: minmax(0, 1fr); }
+  .he-submit { width: 100%; }
+}

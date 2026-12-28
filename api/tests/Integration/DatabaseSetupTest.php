@@ -426,7 +426,7 @@ class DatabaseSetupTest extends TestCase
         $sysadmin = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertTrue($sysadmin->isProtected());
         $this->assertSame(count($expected), $sysadmin->permissions()->count());
-        $this->assertSame(43, DB::table('legal_page_titles')->count());
+        $this->assertSame(46, DB::table('legal_page_titles')->count());
         $this->assertTrue(DB::table('legal_page_titles')->where(['area' => 'web', 'page_key' => 'not-found'])->exists());
         $this->assertSame('/projects/login/:token', DB::table('legal_page_titles')->where(['area' => 'project-portal', 'page_key' => 'login'])->value('route_path'));
         $this->assertSame('/booking/cancel/:token', DB::table('legal_page_titles')->where(['area' => 'booking', 'page_key' => 'cancel'])->value('route_path'));
@@ -485,9 +485,9 @@ class DatabaseSetupTest extends TestCase
      *   sysadmin role gets the core permissions only.
      * @input config apps.apps = [missing manifest, a non-manifest class]; BaseDataSeeder; then
      *   only the web application registered.
-     * @output modules() []; 28 core permissions incl. view-core, no web-/shop- key; sysadmin 28;
+     * @output modules() []; 30 core permissions incl. view-core, no web-/shop- key; sysadmin 30;
      *   no page title (the administration has none); no web / shop settings rows; logo and the flag
-     *   of Czech (central languages); company details + legal types; then web only: 43 permissions incl. view-web (no project-portal-* - they
+     *   of Czech (central languages); company details + legal types; then web only: 45 permissions incl. view-web (no project-portal-* - they
      *   belong to the project portal), web settings row, no shop row.
      */
     public function test_base_data_seeder_without_modules(): void
@@ -499,10 +499,10 @@ class DatabaseSetupTest extends TestCase
         $this->seed(BaseDataSeeder::class);
 
         $keys = CorePermission::pluck('permission_key')->all();
-        $this->assertCount(28, $keys);
+        $this->assertCount(30, $keys);
         $this->assertContains('view-core', $keys);
         $this->assertSame([], array_values(array_filter($keys, fn ($k) => preg_match('/^(web|shop)-|^view-(web|eshop)$/', $k))));
-        $this->assertSame(28, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
+        $this->assertSame(30, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
         $this->assertSame(0, DB::table('legal_page_titles')->count());
         $this->assertSame(0, WebSiteSetting::count());
         $this->assertSame(0, ShopSiteSetting::count());
@@ -515,8 +515,8 @@ class DatabaseSetupTest extends TestCase
         config(['apps.apps' => [\App\Apps\Web\WebApp::class]]);
         $this->seed(BaseDataSeeder::class);
 
-        $this->assertSame(43, CorePermission::count());
-        $this->assertSame(43, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
+        $this->assertSame(45, CorePermission::count());
+        $this->assertSame(45, CoreRole::where('role_name', 'sysadmin')->firstOrFail()->permissions()->count());
         $this->assertTrue(CorePermission::where('permission_key', 'view-web')->exists());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(0, ProjectPortalSetting::count());
@@ -557,7 +557,7 @@ class DatabaseSetupTest extends TestCase
         $role = CoreRole::where('role_name', 'sysadmin')->firstOrFail();
         $this->assertSame(count(BaseDataSeeder::permissions()), $role->permissions()->count());
         $this->assertSame(count(BaseDataSeeder::permissions()), CorePermission::count());
-        $this->assertSame(43, DB::table('legal_page_titles')->count());
+        $this->assertSame(46, DB::table('legal_page_titles')->count());
         $this->assertSame(1, WebSiteSetting::count());
         $this->assertSame(1, ProjectPortalSetting::count());
         $this->assertSame(1, BookingSetting::count());

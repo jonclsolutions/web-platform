@@ -1,0 +1,108 @@
+<!--
+    @file: project-detail.component.html
+    @path: /src/app/apps/helpdesk/admin/project-detail/project-detail.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Detail of a project: back to the list, the header with the state and the "⋯" menu,
+        the author; the cards of the support code, the key of the button, the project, the contacts
+        and the internal note; the windows of editing and of the new key.
+    @dependencies: ProjectDetailComponent, ProjectFormComponent, ProjectKeyComponent
+-->
+<div class="wp-page ss-page">
+  <a class="hpd-back" routerLink="/admin/helpdesk/projects">← {{ strings.back }}</a>
+
+  @if (notFound()) {
+    <div class="ss-note ss-note--fail" role="alert">{{ strings.not_found }}</div>
+  } @else if (loadFailed() && !project()) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (project(); as p) {
+    <div class="hpd-top">
+      <app-page-header [title]="p.name" [subtitle]="p.client">
+        @if (canManage) {
+          <app-action-menu-builder [configs]="actions" [compact]="true" [triggerLabel]="strings.actions"
+                                   [primaryAction]="null" [filterAction]="null" (actionTriggered)="onAction($event)" />
+        }
+      </app-page-header>
+      @if (p.is_closed) { <div class="ss-note">{{ strings.note_closed }}</div> }
+      <app-record-authorship [item]="p" [recordName]="p.name" />
+    </div>
+
+    <div class="hpd-grid">
+      @if (p.support_code) {
+        <section class="hpd-card">
+          <h2 class="hpd-title">{{ strings.code_title }}</h2>
+          <p class="hpd-code" [class.hpd-code--off]="p.is_closed">{{ p.support_code }}</p>
+          <p class="hpd-text">{{ strings.code_text }}</p>
+          <div class="hpd-buttons">
+            <button type="button" class="ss-btn" (click)="copyCode()">{{ strings.copy }}</button>
+            <button type="button" class="ss-btn" (click)="renewCode()" [disabled]="busy()">{{ strings.code_new }}</button>
+            @if (copied() !== null) {
+              <span class="hpd-copied" [class.hpd-copied--failed]="!copied()" role="status">{{ copied() ? strings.copied : strings.copy_failed }}</span>
+            }
+          </div>
+        </section>
+      }
+
+      <section class="hpd-card">
+        <h2 class="hpd-title">{{ strings.button_title }}</h2>
+        @if (p.connection === 'button') {
+          <p class="hpd-state hpd-state--on">{{ strings.button_on }}</p>
+          <dl class="hpd-list">
+            <div><dt>{{ strings.key_changed }}</dt><dd>{{ p.key_changed_at | adminDate:'datetime' }}</dd></div>
+            <div><dt>{{ strings.key_used }}</dt><dd>{{ p.key_used_at ? (p.key_used_at | adminDate:'datetime') : strings.key_unused }}</dd></div>
+          </dl>
+        } @else {
+          <p class="hpd-state">{{ strings.button_off }}</p>
+          <p class="hpd-text">{{ strings.button_text }}</p>
+        }
+        @if (canManage) {
+          <div class="hpd-buttons">
+            <button type="button" class="ss-btn" (click)="renewKey()" [disabled]="busy()">{{ p.connection === 'button' ? strings.key_new : strings.key_create }}</button>
+            @if (p.connection === 'button') {
+              <button type="button" class="ss-btn" (click)="removeKey()" [disabled]="busy()">{{ strings.key_remove }}</button>
+            }
+          </div>
+        }
+      </section>
+
+      <section class="hpd-card">
+        <h2 class="hpd-title">{{ strings.contacts_label }}</h2>
+        @if (p.contacts?.length) {
+          <ul class="hpd-contacts">
+            @for (contact of p.contacts; track contact.email) {
+              <li><span class="hpd-name">{{ contact.name }}</span><a class="hpd-mail" [href]="'mailto:' + contact.email">{{ contact.email }}</a></li>
+            }
+          </ul>
+        } @else {
+          <p class="hpd-text">{{ strings.contacts_none }}</p>
+        }
+      </section>
+
+      <section class="hpd-card">
+        <h2 class="hpd-title">{{ strings.about_title }}</h2>
+        <dl class="hpd-list">
+          <div><dt>{{ strings.field_type }}</dt><dd>{{ label('type_' + p.type) }}</dd></div>
+          @if (p.domain) { <div><dt>{{ label('col_domain') }}</dt><dd>{{ p.domain }}</dd></div> }
+          <div><dt>{{ strings.public_id }}</dt><dd class="hpd-id">{{ p.public_id }}</dd></div>
+        </dl>
+        @if (p.note) {
+          <h3 class="hpd-subtitle">{{ strings.field_note }}</h3>
+          <p class="hpd-note">{{ p.note }}</p>
+        }
+      </section>
+    </div>
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>
+
+@if (editing()) {
+  <app-helpdesk-project-form [project]="project()" (saved)="onSaved($event)" (closed)="editing.set(false)" />
+}
+@if (newKey(); as result) {
+  <app-helpdesk-project-key [result]="result" (closed)="newKey.set(null)" />
+}

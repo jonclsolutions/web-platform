@@ -1,0 +1,345 @@
+{
+  "pages": {
+    "helpdesk-tickets": {
+      "navLabel": "Reports",
+      "header": "Helpdesk – Reports",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Problems, questions and ideas the clients sent from the page /helpdesk. The default view shows only the open reports."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The e-mails about the reports are off at first. Switch them on with the envelope in the header of the list – everyone only for the own account. If nobody has them on, nobody is told about a new report."
+            }
+          ]
+        },
+        {
+          "heading": "01. From receiving to resolving",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Open a report in the state New. The client already has an e-mail with its number.",
+                "Set the priority by the impact and the description.",
+                "Answer the client even if you do not have a solution yet. The state changes to In progress.",
+                "Do you need more details? Ask in the answer and choose Waiting for the client.",
+                "Write what is only for the team as an internal note.",
+                "After the fix write what has changed and choose Resolved. The client gets one e-mail with the answer.",
+                "If the client answers that it is still wrong, the report goes back to In progress by itself."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. States",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "New",
+                  "text": "Nobody took it over yet."
+                },
+                {
+                  "title": "In progress",
+                  "text": "Set by the first answer."
+                },
+                {
+                  "title": "Waiting for the client",
+                  "text": "You need more from the client. The answer returns the report to In progress."
+                },
+                {
+                  "title": "Resolved",
+                  "text": "The client gets an e-mail. An answer opens the report again."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. An answer and a note",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "An answer to the client",
+                  "text": "Comes by e-mail with a link to the report. The client does not see your name, only Support. You can change the state at once."
+                },
+                {
+                  "title": "Internal note",
+                  "text": "Only for the team. The client never sees it and gets nothing."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "04. Impact and priority",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The client chose the impact (Cannot work, Limits, A detail). You set the priority and the client does not see it. The label Unverified person means somebody reported only with the support code."
+            }
+          ]
+        },
+        {
+          "heading": "05. When the client gets no answers",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Check the e-mail in the detail of the report. With the support code the client types it by hand and it is not verified.",
+                "Is there a typo? It cannot be corrected in the report. Contact the client another way and ask for a new report with the right address.",
+                "Write the number of the new report into an internal note of the old one and mark the old one as resolved.",
+                "Is the address right? Ask the client to look into the spam folder."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. Deletion",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The resolved reports are deleted 2 years after the solution, with the messages and attachments (change the period in Core → Data retention). By hand only an account with the permission and its password."
+            }
+          ]
+        },
+        {
+          "heading": "07. Who sees what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "helpdesk-tickets-view",
+                  "text": "The list and the detail, the own e-mails."
+                },
+                {
+                  "title": "helpdesk-tickets-manage",
+                  "text": "Answers, notes, the state and the priority."
+                },
+                {
+                  "title": "helpdesk-tickets-delete",
+                  "text": "Permanent deletion."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "helpdesk-projects": {
+      "navLabel": "Projects",
+      "header": "Helpdesk – Projects",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "A project is what a client reports problems and sends questions about – a website, an administration, a mobile or a desktop app. Every report belongs to one project."
+            },
+            {
+              "type": "note",
+              "highlight": "Without a server",
+              "content": "A project needs neither a monitored server nor a domain. A client with own code and an own server can report too."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "The application runs only on the central installation (HELPDESK_ENABLED=true). It is not in the administration of the clients."
+            }
+          ]
+        },
+        {
+          "heading": "01. A new project",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "New project",
+                  "text": "Fill in the project name, the client and the type. The domain is optional.",
+                  "active": true
+                },
+                {
+                  "label": "Who may report",
+                  "text": "Add the name and e-mail of the people of the client. There may be nobody – the support code is enough.",
+                  "active": false
+                },
+                {
+                  "label": "Support code",
+                  "text": "Created by itself. You find it in the detail and give it to the client.",
+                  "active": false
+                },
+                {
+                  "label": "Key of the button",
+                  "text": "Only when the client has our administration or its programmer adds the button.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Project portal",
+              "content": "A project in the helpdesk and a project in the project portal are two separate records. They are not connected, each is created on its own. If a client has more systems, create a project for each."
+            }
+          ]
+        },
+        {
+          "heading": "02. What to give the client",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Send it in writing when you hand the project over. The client must have it outside their system, to be able to report also during an outage."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "The address of the page: jonclsolutions.com/en/helpdesk.",
+                "The support code from the detail of the project.",
+                "Your phone number – for the case that the helpdesk does not run either.",
+                "Who may report by e-mail. Enter at least two people, ideally with an address that does not run on the client's server.",
+                "The key of the button only to the person who puts it into the administration, separately from other accesses."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. How the client proves who it is",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Button",
+                  "text": "The key goes into the administration of the client: Core → Problem reports. The “Report a problem” button opens the helpdesk with the right project."
+                },
+                {
+                  "title": "Support code",
+                  "text": "For example JS-7K4M-92QX. The client types it – also when the website is down. Case, spaces and dashes do not matter."
+                },
+                {
+                  "title": "E-mail",
+                  "text": "The people of the list Who may report get a link. They do not need the code."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Code or key?",
+              "content": "The support code is typed by the client on the page /helpdesk. The key of the button is pasted into the administration once and the client does not need it any more."
+            }
+          ]
+        },
+        {
+          "heading": "04. Changing the code and the key",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "New code – the old one stops working at once. Send the new one to the client.",
+                "New key – shown only once, the old one stops working at once. Until it is replaced in the administration of the client, the button opens the helpdesk without the project. Replacing and removing the key ask for your password.",
+                "The reports belong to the project by its id, which never changes. A new code or key does not touch them."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Closing and deleting",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Close the project",
+                  "text": "The client ended: the code, the button and the e-mails of the contacts take no reports, the history stays. The client still sees the reports by the link of the e-mail, but cannot answer. The project can be opened again. Remove the people from it when you do not need them any more."
+                },
+                {
+                  "title": "Delete",
+                  "text": "Deletes the project and the list of people. Asks for your password and cannot be undone."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Reports",
+              "content": "A project that already has a report cannot be deleted – close it."
+            }
+          ]
+        },
+        {
+          "heading": "06. Who sees what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "helpdesk-projects-view",
+                  "text": "The list and the detail of the projects with the contacts, without the support code."
+                },
+                {
+                  "title": "helpdesk-projects-manage",
+                  "text": "Also the support code, the key, creating, editing, closing and deleting."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. The page for the clients",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The client writes on the page /helpdesk. The entry is the support code, or a link sent to the e-mail (valid for 15 minutes, works once). Then the type, the description and attachments are filled in and the client gets the number of the report, for example HD-2026-0001."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Support code",
+                  "text": "Reports only about the project of the code and is marked as an unverified person."
+                },
+                {
+                  "title": "Link to the e-mail",
+                  "text": "Chooses from own projects, or sends a general question."
+                },
+                {
+                  "title": "Attachments",
+                  "text": "At most 5 files of 10 MB, images and PDF. They are not publicly available."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "helpdesk-logs": {
+      "navLabel": "Logs – Helpdesk",
+      "header": "Helpdesk – logs",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Audit log of the Helpdesk application: who changed what and when."
+            },
+            {
+              "type": "text",
+              "content": "The records can be filtered by user, event, module and IP address, exported and charted. The log holds no support codes, keys, contacts or internal notes."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

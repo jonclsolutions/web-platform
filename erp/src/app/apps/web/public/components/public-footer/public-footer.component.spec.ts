@@ -139,4 +139,24 @@ describe('PublicFooterComponent', () => {
     expect(el.querySelector('.footer-brand-tagline')?.textContent).toContain('Tag');
     expect(el.querySelector('.footer-copy')?.textContent).toContain('© RPSW');
   });
+
+  /**
+   * @description Links of the support come from the API (only of the applications running there), in the
+   *   language of the page; an older answer without them adds nothing.
+   * @input support_links with cz / en; language cz, en, de; an answer without the list.
+   * @output The last link of the column of the support /helpdesk: 'Nahlásit chybu', 'Report', 'Report'; none.
+   */
+  it('lists the links of the support', () => {
+    const last = () => footer.footerLinkGroups[2].links.map(link => [link.route, link.text]).filter(([route]) => route === '/helpdesk');
+    expect(last()).toEqual([]);
+    ctx.publicData.get.and.returnValue(of({ support_links: [{ path: '/helpdesk', label_i18n: { cz: 'Nahlásit chybu', en: 'Report' } }] }));
+    for (const [lang, text] of [['cz', 'Nahlásit chybu'], ['en', 'Report'], ['de', 'Report']]) {
+      ctx.localization.currentLanguage$.next(lang);
+      (footer as any).onInit();
+      expect(last()).toEqual([['/helpdesk', text]]);
+    }
+    ctx.publicData.get.and.returnValue(of({}));
+    (footer as any).onInit();
+    expect(last()).toEqual([]);
+  });
 });

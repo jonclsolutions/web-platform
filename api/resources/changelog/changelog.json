@@ -2,6 +2,84 @@
     "unreleased": [
         {
             "type": "changed",
+            "area": "web",
+            "part": "public",
+            "text": "Careers: the application form is under the description of the position. The thank-you of the forms has no tick; on Contact it stands beside the title and the dashed line leads to it."
+        },
+        {
+            "type": "changed",
+            "area": "project-portal",
+            "part": "public",
+            "text": "Order form: the thank-you without a tick."
+        },
+        {
+            "type": "changed",
+            "area": "surveys",
+            "part": "public",
+            "text": "The thank-you of a survey without a tick."
+        },
+        {
+            "type": "fixed",
+            "area": "helpdesk",
+            "part": "admin",
+            "text": "Page Applications: the Helpdesk is shown as on, not as an application without a public part."
+        },
+        {
+            "type": "changed",
+            "area": "core",
+            "part": "admin",
+            "text": "Manual: how to report a problem when the administration does not work. The key in Core → Problem reports is now called the key of the button, so it is not mistaken for the support code."
+        },
+        {
+            "type": "fixed",
+            "area": "web",
+            "part": "public",
+            "text": "About us, Who we work for: the dashed line no longer runs over the labels of the cards not reached yet."
+        },
+        {
+            "type": "added",
+            "area": "web",
+            "part": "public",
+            "text": "Link “Report a problem” in the footer where the Helpdesk runs."
+        },
+        {
+            "type": "fixed",
+            "area": "helpdesk",
+            "part": "public",
+            "text": "A closed project takes no more answers by the link of an older e-mail; the report can still be read."
+        },
+        {
+            "type": "added",
+            "area": "core",
+            "part": "admin",
+            "text": "Button “Report a problem” in the account menu: opens the page of the support with the project, person and page filled in. Its key is stored in Core → Problem reports; without a key it is hidden."
+        },
+        {
+            "type": "added",
+            "area": "helpdesk",
+            "part": "admin",
+            "text": "Reports of the clients: the list by state, the detail with answers, internal notes and attachments, the state and priority, optional e-mails about new reports (off by default)."
+        },
+        {
+            "type": "added",
+            "area": "helpdesk",
+            "part": "public",
+            "text": "The client follows a report by the link of the e-mail or in the list of own reports, and answers there. An answer opens a resolved report again."
+        },
+        {
+            "type": "added",
+            "area": "helpdesk",
+            "part": "public",
+            "text": "New page /helpdesk (central installation only): entry with a support code or a link sent by e-mail, a report with its type, impact, description and attachments, and its number."
+        },
+        {
+            "type": "added",
+            "area": "helpdesk",
+            "part": "admin",
+            "text": "New application Helpdesk (central installation only): projects of the clients with the people who may report, a support code and a key of the “Report a problem” button."
+        },
+        {
+            "type": "changed",
             "area": "surveys",
             "part": "public",
             "text": "Whoever comes through a secret link finds the survey in the list too (logo, All surveys) while the page is open. Nobody else sees it."

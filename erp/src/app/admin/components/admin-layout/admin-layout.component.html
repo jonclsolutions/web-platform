@@ -152,6 +152,13 @@
           {{ strings.nav_calendar }}
         </a>
       }
+      <!-- the page of the support in a new tab - only when its key is stored -->
+      @if (support.available()) {
+        <button type="button" class="ap-link-btn" [disabled]="support.opening()" (click)="reportProblem()">
+          <app-admin-icon name="message" [size]="15" />
+          {{ strings.report_problem }}
+        </button>
+      }
     </div>
 
     <!-- Language of the administration (kept in this browser) - only when there is a choice. -->

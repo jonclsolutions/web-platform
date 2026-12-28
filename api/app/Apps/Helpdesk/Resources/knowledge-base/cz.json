@@ -1,0 +1,345 @@
+{
+  "pages": {
+    "helpdesk-tickets": {
+      "navLabel": "Hlášení",
+      "header": "Helpdesk – Hlášení",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Chyby, dotazy a nápady, které klienti poslali ze stránky /helpdesk. Výchozí zobrazení ukazuje jen otevřená hlášení."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "E-maily o hlášeních jsou na začátku vypnuté. Zapnete si je obálkou v záhlaví seznamu – každý jen pro svůj účet. Když je nemá zapnuté nikdo, na nové hlášení nikdo neupozorní."
+            }
+          ]
+        },
+        {
+          "heading": "01. Postup od přijetí po vyřešení",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Otevřete hlášení se stavem Nové. Klient už má e-mail s jeho číslem.",
+                "Podle dopadu a popisu nastavte prioritu.",
+                "Odpovězte klientovi, i když řešení ještě nemáte. Stav se změní na Řeší se.",
+                "Potřebujete něco doplnit? Napište to v odpovědi a zvolte stav Čeká na klienta.",
+                "Co je jen pro tým, zapište jako interní poznámku.",
+                "Po opravě napište, co se změnilo, a zvolte Vyřešené. Klient dostane jeden e-mail s odpovědí.",
+                "Odpoví-li klient, že to stále nesedí, hlášení se samo vrátí do Řeší se."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Stavy",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Nové",
+                  "text": "Nikdo se ho ještě neujal."
+                },
+                {
+                  "title": "Řeší se",
+                  "text": "Nastaví se samo první odpovědí."
+                },
+                {
+                  "title": "Čeká na klienta",
+                  "text": "Potřebujete od klienta doplnění. Jeho odpověď hlášení vrátí do Řeší se."
+                },
+                {
+                  "title": "Vyřešené",
+                  "text": "Klientovi přijde e-mail. Když odpoví, hlášení se znovu otevře."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Odpověď a poznámka",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Odpověď klientovi",
+                  "text": "Přijde mu e-mailem i s odkazem na hlášení. Vaše jméno neuvidí, jen Podpora. Rovnou můžete změnit stav."
+                },
+                {
+                  "title": "Interní poznámka",
+                  "text": "Jen pro tým. Klient ji nikdy neuvidí a nic mu nepřijde."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "04. Dopad a priorita",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Dopad zvolil klient (Nejde pracovat, Omezuje, Drobnost). Prioritu nastavujete vy a klient ji nevidí. Štítek Neověřená osoba znamená, že hlásil někdo jen s kódem podpory."
+            }
+          ]
+        },
+        {
+          "heading": "05. Když klientovi nechodí odpovědi",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Zkontrolujte jeho e-mail v detailu hlášení. U hlášení s kódem podpory ho klient píše ručně a neověřuje se.",
+                "Je v něm překlep? V hlášení ho opravit nejde. Ozvěte se klientovi jinak a požádejte ho o nové hlášení se správnou adresou.",
+                "Do starého hlášení si napište interní poznámku s číslem nového a označte ho jako vyřešené.",
+                "Je adresa správně? Ať se klient podívá do nevyžádané pošty."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "06. Mazání",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Vyřešená hlášení se smažou sama 2 roky po vyřešení, i se zprávami a přílohami (dobu změníte v Core → Uchovávání dat). Ručně je smaže jen účet s oprávněním a svým heslem."
+            }
+          ]
+        },
+        {
+          "heading": "07. Kdo co vidí",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "helpdesk-tickets-view",
+                  "text": "Seznam a detail hlášení, vlastní e-maily."
+                },
+                {
+                  "title": "helpdesk-tickets-manage",
+                  "text": "Odpovědi, poznámky, stav a priorita."
+                },
+                {
+                  "title": "helpdesk-tickets-delete",
+                  "text": "Trvalé smazání."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "helpdesk-projects": {
+      "navLabel": "Projekty",
+      "header": "Helpdesk – Projekty",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Projekt je to, za co klient hlásí chyby a posílá dotazy – web, administrace, mobilní nebo desktopová aplikace. Každé hlášení patří k jednomu projektu."
+            },
+            {
+              "type": "note",
+              "highlight": "Bez serveru",
+              "content": "Projekt nemusí mít monitorovaný server ani doménu. Hlásit tak může i klient s vlastním kódem a vlastním serverem."
+            },
+            {
+              "type": "alert",
+              "variant": "warning",
+              "content": "Aplikace běží jen na centrální instalaci (HELPDESK_ENABLED=true). V administraci klientů není."
+            }
+          ]
+        },
+        {
+          "heading": "01. Nový projekt",
+          "blocks": [
+            {
+              "type": "flow",
+              "steps": [
+                {
+                  "label": "Nový projekt",
+                  "text": "Vyplňte název projektu, klienta a typ. Doména je nepovinná.",
+                  "active": true
+                },
+                {
+                  "label": "Kdo smí hlásit",
+                  "text": "Přidejte jméno a e-mail lidí od klienta. Nemusí být nikdo – stačí kód podpory.",
+                  "active": false
+                },
+                {
+                  "label": "Kód podpory",
+                  "text": "Vznikne sám. Najdete ho v detailu a dáte ho klientovi.",
+                  "active": false
+                },
+                {
+                  "label": "Klíč tlačítka",
+                  "text": "Jen když má klient naši administraci nebo si tlačítko přidá jeho programátor.",
+                  "active": false
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Portál projektů",
+              "content": "Projekt v helpdesku a projekt v portálu projektů jsou dva samostatné záznamy. Nepropojí se, každý se zakládá zvlášť. Má-li klient víc systémů, založte projekt pro každý."
+            }
+          ]
+        },
+        {
+          "heading": "02. Co předat klientovi",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Pošlete mu to písemně při předání projektu. Musí to mít mimo svůj systém, aby chybu nahlásil i při výpadku."
+            },
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Adresu stránky: jonclsolutions.com/helpdesk.",
+                "Kód podpory z detailu projektu.",
+                "Váš telefon – když nepojede ani helpdesk.",
+                "Kdo smí hlásit e-mailem. Zapište aspoň dva lidi, nejlépe s adresou, která neběží na jeho serveru.",
+                "Klíč tlačítka jen tomu, kdo ho vloží do administrace, a zvlášť od ostatních přístupů."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "03. Jak klient prokáže, že je to on",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Tlačítko",
+                  "text": "Klíč se vloží v administraci klienta: Core → Hlášení chyb. Tlačítko „Nahlásit chybu“ otevře helpdesk rovnou s jeho projektem."
+                },
+                {
+                  "title": "Kód podpory",
+                  "text": "Například JS-7K4M-92QX. Klient ho zadá ručně – i když mu web nejede. Velikost písmen, mezery a pomlčky nehrají roli."
+                },
+                {
+                  "title": "E-mail",
+                  "text": "Lidem ze seznamu Kdo smí hlásit přijde odkaz. Kód nepotřebují."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Kód, nebo klíč?",
+              "content": "Kód podpory píše klient ručně na stránce /helpdesk. Klíč tlačítka se jednou vloží do administrace a klient ho dál nepotřebuje."
+            }
+          ]
+        },
+        {
+          "heading": "04. Změna kódu a klíče",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": false,
+              "items": [
+                "Nový kód – starý přestane hned platit. Nový klientovi pošlete.",
+                "Nový klíč – ukáže se jen jednou a starý přestane hned platit. Než ho v administraci klienta vyměníte, tlačítko otevře helpdesk bez vyplněného projektu. Výměna i odebrání klíče chtějí vaše heslo.",
+                "Hlášení se k projektu váží podle jeho čísla, které se nikdy nemění. Změna kódu ani klíče se jich nedotkne."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "05. Uzavření a smazání",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Uzavřít projekt",
+                  "text": "Klient skončil: kód, tlačítko i e-maily kontaktů přestanou přijímat hlášení, historie zůstane. Klient uvidí svá hlášení přes odkaz z e-mailu, ale neodpoví. Projekt jde znovu otevřít. Seznam lidí z něj odeberte, až ho nebudete potřebovat."
+                },
+                {
+                  "title": "Smazat",
+                  "text": "Smaže projekt i seznam lidí. Chce vaše heslo a nejde vrátit."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Hlášení",
+              "content": "Projekt, ke kterému už přišlo hlášení, smazat nejde – uzavřete ho."
+            }
+          ]
+        },
+        {
+          "heading": "06. Kdo co vidí",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "helpdesk-projects-view",
+                  "text": "Seznam a detail projektů s kontakty, bez kódu podpory."
+                },
+                {
+                  "title": "helpdesk-projects-manage",
+                  "text": "Navíc kód podpory, klíč, zakládání, úpravy, uzavření a mazání."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "07. Stránka pro klienty",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Klient píše na stránce /helpdesk. Vstoupí kódem podpory, nebo si nechá poslat odkaz na e-mail (platí 15 minut a jde použít jednou). Pak vyplní, o co jde, popis a případně přílohy, a dostane číslo hlášení, například HD-2026-0001."
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Kód podpory",
+                  "text": "Hlásí jen za projekt kódu a je označený jako neověřená osoba."
+                },
+                {
+                  "title": "Odkaz na e-mail",
+                  "text": "Vybere si ze svých projektů, nebo pošle obecný dotaz."
+                },
+                {
+                  "title": "Přílohy",
+                  "text": "Nejvýš 5 souborů po 10 MB, obrázky a PDF. Nejsou veřejně dostupné."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "helpdesk-logs": {
+      "navLabel": "Logy – Helpdesk",
+      "header": "Helpdesk – logy",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Auditní log aplikace Helpdesk: kdo, kdy a co v aplikaci změnil."
+            },
+            {
+              "type": "text",
+              "content": "Záznamy jde filtrovat podle uživatele, události, modulu a IP adresy, exportovat a vykreslit do grafů. Kódy podpory, klíče, kontakty ani interní poznámky v logu nejsou."
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

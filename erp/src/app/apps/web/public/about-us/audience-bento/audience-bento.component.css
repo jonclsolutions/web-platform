@@ -18,8 +18,9 @@
     (h3 + .bento-index) + p.bento-text + ul.bento-chips > li.bento-chip
   @note: Stacking: the line is above the cards and below the chips (it runs behind them). Without
     motion (reduced motion, before the script runs) everything is lit and the line drawn - only
-    .bento--live dims what is not reached yet. Only transform / opacity / stroke-dashoffset
-    change. Below 1000 px one column: the line runs down on the left of the cards.
+    .bento--live dims what is not reached yet. A waiting card is dimmed by its parts, never by
+    opacity of the whole card: that would put its chips below the line. Its chips keep a solid
+    background. Only transform / opacity / stroke-dashoffset and these colours change. Below 1000 px one column: the line runs down on the left of the cards.
 */
 
 :host {
@@ -85,12 +86,27 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  transition: opacity 0.5s var(--ease-out);
+  transition: background-color 0.5s var(--ease-out), border-color 0.5s var(--ease-out);
 }
+
+.bento-top,
+.bento-text { transition: opacity 0.5s var(--ease-out); }
 
 .bento-card--wide { grid-column: span 2; }
 
-.bento--live .bento-card:not(.bento-card--on) { opacity: 0.5; }
+/* Waiting card: half-way to the background of the page, see the note above */
+.bento--live .bento-card:not(.bento-card--on) {
+  background: color-mix(in srgb, var(--surface) 50%, transparent);
+  border-color: color-mix(in srgb, var(--border) 50%, transparent);
+}
+
+.bento--live .bento-card:not(.bento-card--on) :is(.bento-top, .bento-text, .bento-chip app-web-icon) { opacity: 0.5; }
+
+.bento--live .bento-card:not(.bento-card--on) .bento-chip {
+  background: color-mix(in srgb, var(--surface-2) 50%, var(--bg));
+  border-color: color-mix(in srgb, var(--border-mid) 50%, transparent);
+  color: color-mix(in srgb, var(--text-soft) 50%, var(--bg));
+}
 
 .bento-top {
   display: flex;
@@ -147,9 +163,10 @@
   color: var(--text-soft);
   font: 600 0.85rem/1 var(--ff-text);
   white-space: nowrap;
+  transition: background-color 0.5s var(--ease-out), border-color 0.5s var(--ease-out), color 0.5s var(--ease-out);
 }
 
-.bento-chip app-web-icon { color: var(--accent); }
+.bento-chip app-web-icon { color: var(--accent); transition: opacity 0.5s var(--ease-out); }
 
 /* Filled layer of the current chip: only its opacity changes */
 .bento-chip::before {
@@ -190,5 +207,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bento-card,
+  .bento-top,
+  .bento-text,
+  .bento-chip,
+  .bento-chip app-web-icon,
   .bento-chip::before { transition: none; }
 }

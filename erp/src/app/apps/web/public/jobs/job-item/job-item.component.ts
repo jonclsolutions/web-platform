@@ -21,7 +21,7 @@
  * - RevealDirective, RevealTextDirective (public web motion).
  */
 
-import { Component, ChangeDetectionStrategy, ViewChild, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ElementRef, Injector, ViewChild, afterNextRender, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
@@ -111,6 +111,9 @@ export class JobItemComponent extends BasePublicComponent {
   readonly messageMaxLength = JOB_MESSAGE_MAX_LENGTH;
   /** Invisible bot protection (Turnstile + honeypot) - supplies the token on submit. */
   @ViewChild(CaptchaComponent) captcha!: CaptchaComponent;
+  private readonly injector = inject(Injector);
+  /** The thank-you that takes the place of the form. */
+  @ViewChild('successPanel') private successPanel?: ElementRef<HTMLElement>;
 
   public loadingService = inject(LoadingService);
   private route = inject(ActivatedRoute);
@@ -209,6 +212,8 @@ export class JobItemComponent extends BasePublicComponent {
           this.isSubmitted = true;
           this.loadingService.hide();
           this.cdr.markForCheck();
+          // the page becomes shorter by the whole form - keep the thank-you on the screen
+          afterNextRender(() => this.successPanel?.nativeElement.scrollIntoView({ block: 'center' }), { injector: this.injector });
         },
         error: (err) => {
           // The token is single-use - the server consumed it, the next attempt needs a new one.

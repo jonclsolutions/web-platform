@@ -1,0 +1,71 @@
+<!--
+    @file: tickets.component.html
+    @path: /src/app/apps/helpdesk/admin/tickets/tickets.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page Hlášení of the Helpdesk: header with the envelope of the own e-mails and the
+        actions, the views, the filter panel, the list (a row opens the detail).
+    @dependencies: TicketsComponent
+-->
+<div class="container mx-auto p-4">
+  @if (errorMessage) {
+    <div class="error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
+  } @else {
+    <app-page-header [title]="t('table_header')" [subtitle]="t('subtitle')">
+      <!-- the own e-mails about the reports - off by default -->
+      @if (myMail(); as mine) {
+        <button type="button" class="ht-mail" [class.ht-mail--on]="mine.email" [attr.aria-pressed]="mine.email" [disabled]="savingMail()"
+                [title]="t('my_mail_label') + ': ' + t(mine.email ? 'my_mail_on' : 'my_mail_off')" [attr.aria-label]="t('my_mail_label')" (click)="flipMail()">
+          <app-admin-icon name="mail" [size]="16" />
+        </button>
+      }
+      <app-action-menu-builder
+        [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
+        [configs]="toolbarButtons"
+        [triggerLabel]="t('toolbar_action_trigger')"
+        (actionTriggered)="handleToolbarAction($event)">
+      </app-action-menu-builder>
+    </app-page-header>
+    <app-row-button-builder class="ht-views" kind="tabs" [stretch]="true" [items]="viewTabs" [active]="view" [ariaLabel]="t('views_label')" (selected)="selectView($event)" />
+    <div class="main-content-layout">
+      <div class="filter-side-panel" [class.active]="isFilterVisible">
+        <app-filter-form-builder
+          [filterColumns]="filterColumns"
+          [initialFilters]="filters"
+          (closed)="toggleFilters()"
+          (filtersApplied)="applyFilters($event)"
+          (filtersCleared)="clearFilters()">
+        </app-filter-form-builder>
+      </div>
+      <div class="table-and-pagination-container">
+        <app-table-builder [footer]="tablePager" #activeTable
+          [openOnRowClick]="true"
+          (rowOpened)="openRow($event)"
+          [buttons]="buttons"
+          [data]="data"
+          [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
+          (refreshRequested)="forceFullRefresh(filters)"
+          [currentFilters]="filters"
+          [detailsColumns]="detailsColumns"
+          [exportRowMap]="exportRow"
+          [columns]="columns"
+          [isFullWidth]="isTableFullWidth"
+          [tableCaption]="tableCaption"
+          [apiEndpoint]="apiEndpoint"
+          (viewDetailsOpened)="openRow($event)">
+        </app-table-builder>
+        <ng-template #tablePager>
+          <app-pagination-buttons-builder layout="inline"
+            [currentPage]="currentPage"
+            [totalPages]="totalPages"
+            [totalItems]="totalItems"
+            [itemsPerPage]="itemsPerPage"
+            (pageChange)="handlePageChange($event)"
+            (itemsPerPageChange)="handleItemsPerPageChange($event)">
+          </app-pagination-buttons-builder>
+        </ng-template>
+      </div>
+    </div>
+  }
+</div>

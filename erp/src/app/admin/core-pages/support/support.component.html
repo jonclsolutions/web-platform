@@ -1,0 +1,41 @@
+<!--
+    @file: support.component.html
+    @path: /src/app/admin/core-pages/support/support.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page Hlášení chyb: whether the key is stored, the field of a new key, the test of the
+        connection, what is sent.
+    @dependencies: SupportComponent
+-->
+<div class="wp-page ss-page">
+  <app-page-header [title]="strings.title" [subtitle]="strings.subtitle" />
+  @if (loadFailed()) {
+    <div class="ss-note ss-note--fail" role="alert"><span>{{ strings.load_failed }}</span><button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button></div>
+  } @else if (settings(); as s) {
+    <section class="sup-card">
+      <p class="sup-state" [class.sup-state--on]="s.has_key">{{ s.has_key ? strings.state_on : strings.state_off }}</p>
+      @if (s.has_key) { <p class="sup-text">{{ strings.changed }} {{ s.key_changed_at | adminDate:'datetime' }}</p> }
+      <form class="sup-form" (ngSubmit)="save()">
+        <label class="sup-field">
+          <span>{{ s.has_key ? strings.key_new : strings.key }}</span>
+          <input type="password" name="support_key" [ngModel]="key()" (ngModelChange)="key.set($event); error.set(null)" maxlength="140"
+                 autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore="true" spellcheck="false" [placeholder]="strings.key_placeholder" />
+        </label>
+        <button type="submit" class="ss-btn" [disabled]="busy() || !key().trim()">{{ strings.save }}</button>
+      </form>
+      <p class="sup-hint">{{ strings.key_hint }}</p>
+      @if (error(); as message) { <p class="ss-note ss-note--fail" role="alert">{{ strings[message] }}</p> }
+      @if (s.has_key) {
+        <div class="sup-actions">
+          <button type="button" class="ss-btn" [disabled]="busy()" (click)="tryConnection()">{{ strings.test }}</button>
+          <button type="button" class="ss-btn" [disabled]="busy()" (click)="remove()">{{ strings.remove }}</button>
+        </div>
+      }
+      @if (test(); as result) { <p class="ss-note" [class.ss-note--fail]="result.result !== 'ok'" [class.sup-ok]="result.result === 'ok'" role="status">{{ testText(result) }}</p> }
+    </section>
+    <p class="sup-hint">{{ strings.what_is_sent }}</p>
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>

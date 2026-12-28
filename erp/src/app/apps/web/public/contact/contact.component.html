@@ -50,7 +50,7 @@
     </div>
 </aside>
 
-<main class="panel-right">
+<main class="panel-right" [class.panel-right--sent]="isSubmitted()">
 
 <!--
   @component: enquiry card
@@ -186,9 +186,9 @@
 
 } @else {
 
-<div class="success-panel" role="status">
-<div class="success-icon" aria-hidden="true">✓</div>
-<h2 class="success-title">{{ t.thank_you?.title }}</h2>
+<div class="success-panel" role="status" #successPanel>
+<!-- the heading of the card again: the branch of the contact network leads to it -->
+<h2 class="card-title">{{ t.thank_you?.title }}</h2>
 <p class="success-text">{{ t.thank_you?.text }}</p>
 <a routerLink="/home" class="back-btn">{{ t.buttons?.go_home }}</a>
 </div>

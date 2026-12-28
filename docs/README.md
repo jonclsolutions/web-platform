@@ -75,6 +75,7 @@ s ní.
 | [apps/js-servers/README.md](apps/js-servers/README.md) | **JS Servery** – servery klientů na centrální instalaci (jen sysadmin) |
 | [apps/booking/README.md](apps/booking/README.md) | **JS Rezervace** – rezervační události, veřejné stránky, rezervace |
 | [apps/surveys/README.md](apps/surveys/README.md) | **JS Dotazníky** – dotazníky, veřejné stránky, anonymní odpovědi a výsledky |
+| [apps/helpdesk/README.md](apps/helpdesk/README.md) | **Helpdesk** – projekty klientů, kód podpory a klíč tlačítka; jen na centrální instalaci |
 | [apps/web/content.md](apps/web/content.md) | obsah veřejného webu – FAQ a volné pozice v administraci |
 | [apps/web/design.md](apps/web/design.md) | design veřejného webu – rozměry, barvy, typografie, komponenty, pohyb, přístupnost |
 | [apps/js-creator/assets.md](apps/js-creator/assets.md) | JS Creator – sada písem a ikon, licence, přidání písma |

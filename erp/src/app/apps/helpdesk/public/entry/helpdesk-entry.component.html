@@ -1,0 +1,54 @@
+<!--
+    @file: helpdesk-entry.component.html
+    @path: src/app/apps/helpdesk/public/entry/helpdesk-entry.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Two cards - the support code with an address for the answer, and a link to the
+        e-mail; under them the captcha and the contacts for those who have neither.
+    @dependencies: HelpdeskEntryComponent, CaptchaComponent
+-->
+<div class="he-grid">
+  <form class="sp-card he-card" (ngSubmit)="submitCode()" novalidate>
+    <h2 class="sp-card-title">{{ texts()?.['code_title'] }}</h2>
+    <p class="he-text">{{ texts()?.['code_text'] }}</p>
+    <label class="sp-field">
+      <span>{{ texts()?.['code_label'] }}</span>
+      <input class="sp-input he-code" type="text" name="code" [ngModel]="code()" (ngModelChange)="code.set($event); error.set(null)" maxlength="40"
+             autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="JS-XXXX-XXXX">
+    </label>
+    <label class="sp-field">
+      <span>{{ texts()?.['code_email_label'] }}</span>
+      <input class="sp-input" type="email" name="code_email" [ngModel]="codeEmail()" (ngModelChange)="codeEmail.set($event); error.set(null)" maxlength="190" autocomplete="email">
+    </label>
+    @if (errorOf('code'); as message) { <p class="sp-alert" role="alert">{{ message }}</p> }
+    <button type="submit" class="sp-btn he-submit" [disabled]="sending() !== null">{{ sending() === 'code' ? texts()?.['sending'] : texts()?.['code_button'] }}</button>
+  </form>
+
+  <form class="sp-card he-card" (ngSubmit)="submitLink()" novalidate>
+    <h2 class="sp-card-title">{{ texts()?.['link_title'] }}</h2>
+    <p class="he-text">{{ texts()?.['link_text'] }}</p>
+    @if (linkSentTo()) {
+      <p class="sp-alert sp-alert--success" role="status">{{ linkSentText }}</p>
+      <button type="button" class="sp-link he-again" (click)="linkSentTo.set('')">{{ texts()?.['link_again'] }}</button>
+    } @else {
+      <label class="sp-field">
+        <span>{{ texts()?.['link_email_label'] }}</span>
+        <input class="sp-input" type="email" name="link_email" [ngModel]="linkEmail()" (ngModelChange)="linkEmail.set($event); error.set(null)" maxlength="190" autocomplete="email">
+      </label>
+      @if (errorOf('link'); as message) { <p class="sp-alert" role="alert">{{ message }}</p> }
+      <button type="submit" class="sp-btn sp-btn--ghost he-submit" [disabled]="sending() !== null">{{ sending() === 'link' ? texts()?.['sending'] : texts()?.['link_button'] }}</button>
+    }
+  </form>
+</div>
+
+<app-captcha theme="dark" [loadErrorText]="errorTexts()?.['captcha_load'] ?? ''" />
+
+@if (phone() || email()) {
+  <p class="he-other">
+    {{ texts()?.['other_text'] }}
+    @if (phone()) { <a [href]="phoneHref">{{ phone() }}</a> }
+    @if (phone() && email()) { <span aria-hidden="true">·</span> }
+    @if (email()) { <a [href]="'mailto:' + email()">{{ email() }}</a> }
+  </p>
+}

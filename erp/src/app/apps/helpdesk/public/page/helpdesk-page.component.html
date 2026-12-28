@@ -1,0 +1,69 @@
+<!--
+    @file: helpdesk-page.component.html
+    @path: src/app/apps/helpdesk/public/page/helpdesk-page.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The page /helpdesk by its state: loading, the entry, the report, the number of the
+        sent report, an error with a retry.
+    @dependencies: HelpdeskPageComponent
+-->
+<section class="sp-page" [class.sp-page--narrow]="state !== 'entry'">
+  @switch (state) {
+    @case ('loading') {
+      <div class="sp-spinner" role="status"><span class="sp-sr">{{ t?.loading }}</span></div>
+    }
+    @case ('entry') {
+      <h1 class="sp-title hd-heading" tabindex="-1">{{ t?.heading }}</h1>
+      <p class="sp-lead">{{ t?.lead }}</p>
+      @if (notice) { <p class="sp-alert sp-alert--warning hd-notice" role="alert">{{ texts?.errors?.[notice] }}</p> }
+      <app-helpdesk-entry [texts]="texts?.entry" [errorTexts]="texts?.errors" [email]="settings?.contact_email ?? ''" [phone]="settings?.contact_phone ?? ''"
+                          (entered)="enter($event)" />
+    }
+    @case ('list') {
+      <h1 class="sp-title hd-heading" tabindex="-1">{{ texts?.tickets?.heading }}</h1>
+      <ng-container [ngTemplateOutlet]="tabs" />
+      <app-helpdesk-tickets-list [texts]="texts?.tickets" [errorTexts]="texts?.errors" [lang]="lang" (opened)="openTicket($event)" (expired)="onExpired()" />
+    }
+    @case ('ticket') {
+      @if (entry?.is_verified) { <button type="button" class="sp-link hd-back" (click)="showList()">← {{ texts?.tickets?.heading }}</button> }
+      <h1 class="sp-title hd-heading" tabindex="-1">{{ number }}</h1>
+      <app-helpdesk-ticket [number]="number" [texts]="texts?.tickets" [reportTexts]="texts?.report" [errorTexts]="texts?.errors" [lang]="lang"
+                           (written)="answer = $event" (expired)="onExpired()" />
+    }
+    @case ('report') {
+      <h1 class="sp-title hd-heading" tabindex="-1">{{ t?.report_heading }}</h1>
+      <ng-container [ngTemplateOutlet]="tabs" />
+      @if (entry) {
+        <app-helpdesk-report [entry]="entry" [draft]="draft" [texts]="texts?.report" [errorTexts]="texts?.errors"
+                             (sent)="onSent($event)" (expired)="onExpired()" (leave)="leave()" />
+      }
+    }
+    @case ('sent') {
+      <div class="sp-card hd-sent">
+        <h1 class="sp-title hd-heading" tabindex="-1">{{ t?.sent_heading }}</h1>
+        <p class="hd-number">{{ number }}</p>
+        <p class="sp-lead">{{ (t?.sent_text ?? '').replace('{email}', entry?.email ?? '') }}</p>
+        <div class="hd-sent-actions">
+          @if (entry?.is_verified) { <button type="button" class="sp-btn" (click)="openTicket(number)">{{ t?.sent_open }}</button> }
+          <button type="button" class="sp-btn" [class.sp-btn--ghost]="entry?.is_verified" (click)="again()">{{ t?.sent_again }}</button>
+        </div>
+      </div>
+    }
+    @case ('error') {
+      <h1 class="sp-title hd-heading" tabindex="-1">{{ t?.heading }}</h1>
+      <p class="sp-alert" role="alert">{{ texts?.errors?.load }}</p>
+      <p><button type="button" class="sp-btn sp-btn--ghost" (click)="start()">{{ t?.retry }}</button></p>
+    }
+  }
+</section>
+
+<!-- a contact sees his reports too -->
+<ng-template #tabs>
+  @if (entry?.is_verified) {
+    <nav class="hd-tabs" [attr.aria-label]="t?.heading">
+      <button type="button" class="hd-tab" [class.hd-tab--on]="state === 'report'" [attr.aria-current]="state === 'report' ? 'page' : null" (click)="again()">{{ t?.report_heading }}</button>
+      <button type="button" class="hd-tab" [class.hd-tab--on]="state === 'list'" [attr.aria-current]="state === 'list' ? 'page' : null" (click)="showList()">{{ texts?.tickets?.heading }}</button>
+    </nav>
+  }
+</ng-template>

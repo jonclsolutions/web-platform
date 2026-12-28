@@ -58,6 +58,7 @@ import { UserAvatarComponent } from '../user-avatar/user-avatar.component';
 import { KNOWLEDGE_BASE_URL } from '../page-help/page-help.component';
 import { ReleaseNoticeComponent } from '../releases/release-notice.component';
 import { NewVersionBarComponent } from '../releases/new-version-bar.component';
+import { SupportLinkService } from '../../core-pages/support/support-link.service';
 import { AdminNotificationsService, NavBadge } from '../../../core/services/admin-notifications.service';
 import { AdminRealtimeService } from '../../../core/realtime/admin-realtime.service';
 import { UiThemeService } from '../../../core/services/ui-theme.service';
@@ -179,6 +180,8 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
 
   /** Unread records of the signed-in admin (numbers in the menus). */
   readonly notifications = inject(AdminNotificationsService);
+  /** "Nahlásit chybu" of the account panel. */
+  readonly support = inject(SupportLinkService);
   /** Instant updates of the session (backlog B-02) - started / stopped with the sign-in. */
   private readonly realtime = inject(AdminRealtimeService);
   /** Colour mode of the account (light / dark) - applies while the administration is shown. */
@@ -314,6 +317,7 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
       if (loggedIn) {
         this.realtime.start();
         this.notifications.start();
+        this.support.load();
       } else {
         this.notifications.stop();
         this.realtime.stop();
@@ -716,6 +720,12 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
     this.isAccountPanelOpen = false;
     this.updateScrollLock();
     this.cdr.markForCheck();
+  }
+
+  /** @description "Nahlásit chybu": the page of the support in a new tab, with the current page filled in. */
+  reportProblem(): void {
+    this.support.open(this.router.url);
+    this.closeAccountPanel();
   }
 
   /** @description Escape closes the open account panel. */

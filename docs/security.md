@@ -41,6 +41,9 @@
   a potřebuje `payment_token`, který create-order vrátí kupujícímu.
 - Jednorázová hesla projektového portálu se ukazují jen v otevřeném okně administrace – nikdy se
   neukládají v prohlížeči; ztracené heslo jde jen vygenerovat znovu.
+- Tlačítko „Nahlásit chybu“ (`core/support`): klíč tlačítka je v databázi šifrovaný `APP_KEY`, znovu se neukáže a k prohlížeči
+  se nedostane. Požadavek (jméno, e-mail, otevřená stránka bez parametrů, verze) odejde jen po kliknutí, podepsaný HMAC-SHA256
+  a přes HTTPS; adresa mimo web podpory se odmítne. Viz [button.md](apps/helpdesk/button.md).
 - `dev/.env`, `dev/logs/`, `dev/pids/` jsou ignorované gitem; před každým commitem zkontroluj `git status`.
 - **Politika e-mailového přístupu** (administrace → Správa účtů → E-mailové domény) platí pro každou
   roli včetně sysadmina: účet mimo povolené domény / výjimky se nepřihlásí a jeho otevřené relace

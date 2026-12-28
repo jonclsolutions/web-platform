@@ -39,6 +39,9 @@
         <testsuite name="Surveys">
             <directory>tests/Apps/Surveys</directory>
         </testsuite>
+        <testsuite name="Helpdesk">
+            <directory>tests/Apps/Helpdesk</directory>
+        </testsuite>
         <testsuite name="Other">
             <directory>tests/Unit/Other</directory>
             <directory>tests/Feature/Other</directory>
@@ -64,8 +67,9 @@
         <env name="DB_DATABASE" value=":memory:" force="true"/>
         <env name="LOG_CHANNEL" value="null"/>
         <env name="MAIL_MAILER" value="array"/>
-        <!-- JS Servery is switched on only on the central installation; the tests need its routes -->
+        <!-- JS Servery and Helpdesk are switched on only on the central installation; the tests need their routes -->
         <env name="JS_SERVERS_ENABLED" value="true" force="true"/>
+        <env name="HELPDESK_ENABLED" value="true" force="true"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>
         <env name="PULSE_ENABLED" value="false"/>

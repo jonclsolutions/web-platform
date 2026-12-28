@@ -135,4 +135,22 @@ describe('AudienceBentoComponent', () => {
     expect(el.querySelector('.bento-track')!.getAttribute('d')).toMatch(/^M/);
     expect(el.querySelectorAll('.bento-card--on').length).toBe(4);
   });
+
+  /**
+   * @description Regression: the line must not run over the chips of a waiting (dimmed) card - the card
+   *   makes no stacking context of its own and its chips have a solid background.
+   * @input Width 1100, the scene at 0 (cards waiting).
+   * @output Opacity of the card 1, of its text 0.5; background of the chip without transparency; the
+   *   chip above the line.
+   */
+  it('keeps the chips of a waiting card above the line', async () => {
+    const el = create(new FakeWebMotion()).nativeElement as HTMLElement;
+    const card = el.querySelector('.bento--live .bento-card:not(.bento-card--on)') as HTMLElement;
+    await Promise.all(card.getAnimations({ subtree: true }).map(animation => { animation.finish(); return animation.finished; }));
+    const chip = getComputedStyle(card.querySelector('.bento-chip')!);
+    expect([getComputedStyle(card).opacity, getComputedStyle(card).zIndex]).toEqual(['1', 'auto']);
+    expect(getComputedStyle(card.querySelector('.bento-text')!).opacity).toBe('0.5');
+    expect(chip.backgroundColor).not.toMatch(/rgba|\/|transparent/);
+    expect(+chip.zIndex).toBeGreaterThan(+getComputedStyle(el.querySelector('.bento-line')!).zIndex);
+  });
 });

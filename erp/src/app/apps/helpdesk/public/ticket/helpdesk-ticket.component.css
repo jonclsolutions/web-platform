@@ -1,0 +1,25 @@
+/*
+    @file: helpdesk-ticket.component.css
+    @path: src/app/apps/helpdesk/public/ticket/helpdesk-ticket.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: One report of the client: the facts, the messages (the answers of the team with a
+        lime line) and the form of an answer.
+    @dependencies: helpdesk-theme.css (tokens, .sp-card), helpdesk-status.css
+*/
+.ht-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 18px; color: var(--text-muted); font-size: 0.92rem; }
+.ht-thread { display: flex; flex-direction: column; gap: 10px; margin: 0 0 18px; padding: 0; list-style: none; }
+.ht-message { padding: 18px 20px; margin: 0; }
+.ht-message + .ht-message { margin-top: 0; }
+.ht-message--team { border-left: 3px solid var(--accent); }
+.ht-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; margin: 0 0 8px; font-size: 0.84rem; color: var(--text-muted); }
+.ht-head strong { font-size: 0.94rem; color: var(--heading); }
+.ht-body { margin: 0; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.ht-files { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 0.88rem; }
+.ht-files a { color: var(--accent); overflow-wrap: anywhere; }
+.ht-files a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.ht-form { display: flex; flex-direction: column; gap: 16px; }
+.ht-form p { margin: 0; }
+.ht-submit { align-self: flex-start; }
+@media (max-width: 640px) { .ht-submit { width: 100%; } }

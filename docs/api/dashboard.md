@@ -207,6 +207,7 @@ Pro vizuální kontrolu na **lokální** instalaci (`APP_ENV=local`, jinde pří
 | `php artisan demo:booking` | 2 archivované události jen na odkaz, rezervace (minulé, dnešní, příští týden), log | název události / popis `[demo] ` |
 | `php artisan demo:shop` | všechny tabulky e-shopu ([setup.md](../setup.md#ukázková-data)); zboží je v prodeji, `--parts` zapne všechny části | `DEMO…` kód a číslo, `(demo)` v názvu, `demo-zakaznik-` e-mail, `[demo] ` |
 | `php artisan demo:surveys` | 3 dotazníky jen na odkaz (zveřejněný, uzavřený, koncept), odpovědi, log | český název dotazníku / popis `[demo] ` |
+| `php artisan demo:helpdesk` | 4 projekty s kontakty (jeden s klíčem, jeden uzavřený), hlášení ve všech stavech s odpověďmi, log | název projektu / obecný dotaz / popis `[demo] ` |
 
 Všechny mají `--days=180` (7–365) a `--remove`; nový běh nejdřív smaže data předchozího.
 Všechny příkazy dědí `App\Console\Commands\Demo\DemoDataCommand` (prostředí, `--days`, odstranění,

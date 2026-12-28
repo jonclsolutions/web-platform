@@ -15,6 +15,7 @@ namespace App\Apps\Web\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Apps\Web\Models\WebSiteSetting;
+use App\Support\Apps\AppRegistry;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Cache;
 
@@ -39,6 +40,8 @@ class WebPublicController extends Controller
             'maintenance_message' => $settings->is_web_active ? null : ($settings->web_maintenance_message ?: null),
             // the footer shows the copyright line (texts page of the admin)
             'show_footer_copyright' => (bool) ($settings->show_footer_copyright ?? true),
+            // links of the applications in the footer (only of those running here)
+            'support_links' => AppRegistry::supportLinks(),
         ]);
     }
 }

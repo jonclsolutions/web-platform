@@ -658,14 +658,20 @@ setup_laravel() {
         env_set ANGULAR_I18N_PATH ../erp/src/assets/i18n
         # Cloudflare Turnstile official always-pass TEST secret (public, local only).
         [[ -n "$(env_get TURNSTILE_SECRET_KEY)" ]] || env_set TURNSTILE_SECRET_KEY 1x0000000000000000000000000000000AA
-        # JS Servery (the overview of the servers of the clients) belongs to the central
-        # installation: on in its own repository, off in the repository of a client (a fork) -
+        # JS Servery (the overview of the servers of the clients) and Helpdesk (their reports)
+        # belong to the central installation: on in its own repository, off in the repository of a client (a fork) -
         # the same as on their servers (docs/deploy/js_servers.md).
         if is_central_repo; then
             env_set JS_SERVERS_ENABLED true
-            done_ "JS Servery on (repository of the central installation, $CENTRAL_REPO)"
+            env_set HELPDESK_ENABLED true
+            # The button "Nahlásit chybu" asks the Helpdesk of this computer, not the live one
+            # (docs/apps/helpdesk/button.md). 8000 = the port inside the container of the API.
+            env_set SUPPORT_PAGE_URL "https://localhost:4200/helpdesk"
+            env_set SUPPORT_LINK_URL "http://localhost:8000/api/helpdesk/button"
+            done_ "JS Servery and Helpdesk on (repository of the central installation, $CENTRAL_REPO)"
         else
             env_set JS_SERVERS_ENABLED false
+            env_set HELPDESK_ENABLED false
         fi
         ENV_CREATED=1
         done_ "api/.env created with local defaults (database: ${APP_SLUG//-/_}) – review it, see the summary"

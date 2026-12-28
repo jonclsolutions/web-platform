@@ -1,5 +1,79 @@
 {
   "pages": {
+    "support": {
+      "navLabel": "Hlášení chyb",
+      "header": "Hlášení chyb",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "Tlačítko „Nahlásit chybu“ v menu vašeho účtu (vpravo nahoře) otevře v nové kartě stránku podpory. Projekt, vaše jméno, e-mail a stránka, na které jste byli, jsou už vyplněné."
+            }
+          ]
+        },
+        {
+          "heading": "01. Zapnutí tlačítka",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Vyžádejte si od podpory klíč tlačítka. Není to kód podpory – ten se zadává ručně na stránce podpory.",
+                "Otevřete Core → Hlášení chyb a klíč vložte.",
+                "Uložit a vyzkoušet – stránka řekne, jestli spojení funguje a pro který projekt.",
+                "Dejte oprávnění core-support-use těm, kdo smějí hlásit. Správce systému ho má vždy."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. Když spojení nefunguje",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Tlačítko otevře stránku podpory i tak, jen bez vyplněného projektu. Vstoupíte s kódem podpory nebo odkazem na e-mail. Když podpora klíč nepřijme, vyžádejte si nový a uložte ho – starý se přepíše."
+            }
+          ]
+        },
+        {
+          "heading": "03. Když nefunguje celá administrace",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Tlačítko je uvnitř administrace, při jejím výpadku ho nepoužijete. Co dělat pak, je v kapitole [Kontakty a pomoc](kb:contacts#chapter-04), kterou vidí každý."
+            }
+          ]
+        },
+        {
+          "heading": "04. Co se podpoře předá",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Jen při kliknutí: vaše jméno a e-mail, adresa otevřené stránky administrace a verze systému. Na pozadí se nic neposílá."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kdo co smí",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "core-support-use",
+                  "text": "Vidí v menu účtu Nahlásit chybu. Na stránce podpory uvidí všechna hlášení vašeho projektu, i od kolegů."
+                },
+                {
+                  "title": "core-support-manage",
+                  "text": "Ukládá, zkouší a odebírá klíč. Uložený klíč neuvidí nikdo."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "introductions": {
       "navLabel": "Úvod a práce s administrací",
       "header": "Jak pracovat s administrací",
@@ -939,6 +1013,10 @@
               "content": "Systém vytvořila a technicky spravuje firma JonclSolutions. Kontakt je i na konci každé kapitoly tohoto manuálu."
             },
             {
+              "type": "text",
+              "content": "Chybu nahlásíte v menu svého účtu tlačítkem Nahlásit chybu. Když ho tam nemáte nebo administrace nefunguje, otevřete jonclsolutions.com/helpdesk ([postup](#chapter-04)). Napsat můžete i e-mailem:"
+            },
+            {
               "type": "link",
               "label": "info@jonclsolutions.com",
               "url": "mailto:info@jonclsolutions.com",
@@ -967,7 +1045,39 @@
           ]
         },
         {
-          "heading": "04. Kontaktní údaje firmy pro návštěvníky",
+          "key": "chapter-04",
+          "heading": "04. Když nefunguje celá administrace",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Stránka podpory běží mimo vaši administraci. Otevřete ji z telefonu nebo počítače na jonclsolutions.com/helpdesk. Účet ani heslo nepotřebujete, stačí jedna možnost:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Kód podpory",
+                  "text": "Zadáte kód ve tvaru JS-XXXX-XXXX a svůj e-mail pro odpověď. Zkontrolujte ho – na špatnou adresu odpověď nepřijde."
+                },
+                {
+                  "title": "Odkaz na e-mail",
+                  "text": "Zadáte e-mail, který má podpora u vašeho projektu. Přijde na něj odkaz, platí 15 minut."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Připravte se předem",
+              "content": "Tento manuál při výpadku neotevřete. Adresu stránky, kód a telefon na podporu si proto uložte mimo systém. Kód dostanete od podpory."
+            },
+            {
+              "type": "text",
+              "content": "Kód nemáte a odkaz nepřišel? Telefon a e-mail podpory jsou na stejné stránce."
+            }
+          ]
+        },
+        {
+          "heading": "05. Kontaktní údaje firmy pro návštěvníky",
           "blocks": [
             {
               "type": "text",
@@ -4182,7 +4292,7 @@
               "cards": [
                 {
                   "title": "Zapnuto (zelená)",
-                  "text": "Veřejná část je zapnutá a za poslední hodinu aplikace nehlásí žádnou chybu."
+                  "text": "Veřejná část je zapnutá a za poslední hodinu aplikace nehlásí žádnou chybu. Aplikace, u které chybí Zapnout údržbu i sysadminovi, vypínač nemá a její veřejná část běží stále."
                 },
                 {
                   "title": "Zapnuto · chyby (oranžová)",

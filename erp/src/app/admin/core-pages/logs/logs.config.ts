@@ -34,7 +34,7 @@ export const CORE_AUDIT_LOG: AuditLogPageConfig = {
     'export', 'error',
     'email_access_rule_created', 'email_access_rule_deleted', 'email_access_primary_domain_updated',
     'email_access_change_refused', 'email_access_sessions_revoked',
-    'retention_updated', 'retention_denied', 'retention_purge',
+    'retention_updated', 'retention_denied', 'retention_purge', 'support_key_changed', 'support_key_removed',
     'security_retention_updated', 'security_retention_denied', 'security_event_triaged',
     'security_event_deleted', 'security_events_purged', 'security_event_payload_viewed',
     'system_check_run', 'system_status_notifications_updated',

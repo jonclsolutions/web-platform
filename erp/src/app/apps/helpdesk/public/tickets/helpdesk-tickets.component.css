@@ -1,0 +1,17 @@
+/*
+    @file: helpdesk-tickets.component.css
+    @path: src/app/apps/helpdesk/public/tickets/helpdesk-tickets.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The list of the reports of a client.
+    @dependencies: helpdesk-theme.css (.sp-card), helpdesk-status.css
+*/
+.hl-list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.hl-item { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 18px 20px; text-align: left; color: inherit; font: inherit; cursor: pointer; transition: border-color 0.2s ease; }
+.hl-item:hover { border-color: var(--border-mid); }
+.hl-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.hl-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; color: var(--heading); }
+.hl-text { line-height: 1.5; overflow-wrap: anywhere; }
+.hl-meta { font-size: 0.84rem; color: var(--text-muted); overflow-wrap: anywhere; }
+.hl-empty { margin: 0; }

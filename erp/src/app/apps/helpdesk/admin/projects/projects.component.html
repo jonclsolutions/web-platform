@@ -1,0 +1,66 @@
+<!--
+    @file: projects.component.html
+    @path: /src/app/apps/helpdesk/admin/projects/projects.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Page Projekty of the Helpdesk: header with the actions, the filter panel, the list
+        (a row opens the detail) and the window of a new project.
+    @dependencies: ProjectsComponent, ProjectFormComponent
+-->
+<div class="container mx-auto p-4">
+  @if (errorMessage) {
+    <div class="error-banner"><app-admin-icon class="text-icon" name="alert" [size]="16" /> {{ errorMessage }}</div>
+  } @else {
+    <app-page-header [title]="t('table_header')" [subtitle]="t('subtitle')">
+      <app-action-menu-builder
+        [filterCount]="activeFilterCount" [filtersOpen]="isFilterVisible"
+        [configs]="toolbarButtons"
+        [triggerLabel]="t('toolbar_action_trigger')"
+        (actionTriggered)="handleToolbarAction($event)">
+      </app-action-menu-builder>
+    </app-page-header>
+    <div class="main-content-layout">
+      <div class="filter-side-panel" [class.active]="isFilterVisible">
+        <app-filter-form-builder
+          [filterColumns]="filterColumns"
+          [initialFilters]="filters"
+          (closed)="toggleFilters()"
+          (filtersApplied)="applyFilters($event)"
+          (filtersCleared)="clearFilters()">
+        </app-filter-form-builder>
+      </div>
+      <div class="table-and-pagination-container">
+        <app-table-builder [footer]="tablePager" #activeTable
+          [openOnRowClick]="true"
+          (rowOpened)="openRow($event)"
+          [buttons]="buttons"
+          [data]="data"
+          [lastUpdatedAt]="(activeLastUpdatedAt$ | async)"
+          (refreshRequested)="forceFullRefresh(filters)"
+          [currentFilters]="filters"
+          [detailsColumns]="detailsColumns"
+          [exportRowMap]="exportRow"
+          [columns]="columns"
+          [isFullWidth]="isTableFullWidth"
+          [tableCaption]="tableCaption"
+          [apiEndpoint]="apiEndpoint"
+          (viewDetailsOpened)="openRow($event)">
+        </app-table-builder>
+        <ng-template #tablePager>
+          <app-pagination-buttons-builder layout="inline"
+            [currentPage]="currentPage"
+            [totalPages]="totalPages"
+            [totalItems]="totalItems"
+            [itemsPerPage]="itemsPerPage"
+            (pageChange)="handlePageChange($event)"
+            (itemsPerPageChange)="handleItemsPerPageChange($event)">
+          </app-pagination-buttons-builder>
+        </ng-template>
+      </div>
+    </div>
+  }
+</div>
+@if (adding()) {
+  <app-helpdesk-project-form (saved)="onCreated($event)" (closed)="adding.set(false)" />
+}

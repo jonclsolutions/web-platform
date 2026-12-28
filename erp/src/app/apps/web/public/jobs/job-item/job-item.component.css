@@ -9,7 +9,6 @@
 
 :host {
   --clr-error:   #f08080;
-  --clr-success: #5dcaa5;
   --radius: 10px; /* local value – public web theme.css: 12px */
   --ease: 0.22s ease; /* local value – public web theme.css: 0.25s ease */
   --max-w:       1200px;
@@ -101,7 +100,7 @@
   padding: 5px 14px;
 }
 
-/* ── Two-panel layout ────────────────────────────────────────── */
+/* ── One column: the description, under it the application form ── */
 .job-layout {
   position: relative;
   z-index: 1;
@@ -109,12 +108,11 @@
   margin: 0 auto;
   padding: 0 var(--gutter) var(--section-y);
   display: grid;
-  grid-template-columns: 1fr 340px;
+  grid-template-columns: minmax(0, 760px);
   gap: 64px;
-  align-items: start;
 }
 
-/* ── Left – position description ─────────────────────────────── */
+/* ── Position description ─────────────────────────────── */
 .job-description {
   padding: 0;
   min-width: 0;
@@ -176,14 +174,8 @@
 
 .job-contact-sep { color: var(--border-mid); }
 
-/* ── Right – application form ───────────────────────────────── */
-.job-form-aside {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  position: sticky;
-  top: 24px;
-}
+/* ── Application form (as wide as the enquiry on Contact) ────── */
+.job-form-section { max-width: 640px; }
 
 /* No background -> no inner padding, form sits on the column edge */
 .form-card {
@@ -192,7 +184,7 @@
 
 .form-card-title {
   font-family: var(--ff-display);
-  font-size: 1.3rem;
+  font-size: 1.7rem;
   font-weight: 700;
   color: var(--color-white);
   line-height: 1.3;
@@ -369,31 +361,11 @@
 .success-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
   gap: 16px;
-  padding: 16px 0;
 }
 
-.success-icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: rgba(93, 202, 165, 0.12);
-  border: 1px solid rgba(93, 202, 165, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.5rem;
-  color: var(--clr-success);
-}
-
-.success-title {
-  font-family: var(--ff-display);
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: var(--color-white);
-}
+.success-panel .form-card-title { margin-bottom: 0; }
 
 .success-text {
   font-size: 0.88rem;
@@ -420,12 +392,7 @@
 
 /* ── Responsive ──────────────────────────────────────────────── */
 @media (max-width: 860px) {
-  .job-layout {
-    grid-template-columns: 1fr;
-    gap: var(--head-gap);
-  }
-
-  .job-form-aside { position: static; }
+  .job-layout { gap: var(--head-gap); }
 }
 
 @media (max-width: 600px) {

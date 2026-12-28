@@ -21,6 +21,7 @@ use App\Apps\Web\Models\WebSiteSetting;
 use App\Apps\Web\Support\RawRequestEmailTemplate;
 use Illuminate\Support\Facades\Cache;
 use Tests\Apps\Web\Support\WebFixtures;
+use App\Support\Apps\AppRegistry;
 use Tests\TestCase;
 
 /**
@@ -164,13 +165,13 @@ class SiteSettingTest extends TestCase
      */
     public function test_public_status(): void
     {
-        $this->getJson('/api/web/public/status')->assertOk()->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/web/public/status')->assertOk()->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true, 'support_links' => AppRegistry::supportLinks()]]);
         $this->assertNull(WebSiteSetting::query()->value('web_maintenance_message'));
         WebSiteSetting::query()->update(['is_web_active' => false, 'web_maintenance_message' => 'Back at 6']);
 
-        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true]]);
+        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => true, 'maintenance_message' => null, 'show_footer_copyright' => true, 'support_links' => AppRegistry::supportLinks()]]);
         Cache::flush();
-        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => false, 'maintenance_message' => 'Back at 6', 'show_footer_copyright' => true]]);
+        $this->getJson('/api/web/public/status')->assertExactJson(['data' => ['is_web_active' => false, 'maintenance_message' => 'Back at 6', 'show_footer_copyright' => true, 'support_links' => AppRegistry::supportLinks()]]);
     }
 
     /**

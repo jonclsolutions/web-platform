@@ -65,6 +65,7 @@ Platforma je **core** se zapojenými **aplikacemi**:
 | JS Servery | `api/app/Apps/JsServers` | `erp/src/app/apps/js-servers` | servery klientů na jednom místě – **jen na centrální instalaci** (`JS_SERVERS_ENABLED=true`) a **jen pro sysadmina** (žádná oprávnění); registrované servery s vlastním id a klíčem (ukázaným jednou, šifrovaným v klidu); podepsaná hlášení jejich stavu systému (`POST /api/js-servers/report`, HMAC, drží se 7 dní); přehled (problémy nahoře) a detail serveru (poslední hlášení, kontroly, mřížka 7 dní, SSH příkazy) – výsledky a mřížka jsou sdílené komponenty core `StatusChecksComponent` / `StatusHistoryGridComponent`; e-maily sysadminům, kteří si je zapnou (JS Servery → Nastavení): nová selhávající kontrola nebo server, který 30 minut mlčí, jeden e-mail na problém a jeden, když zmizí, nikdy se neztratí (`js-servers:alerts` každých 5 minut); oranžová tečka u serverů s problémem |
 | JS Rezervace | `api/app/Apps/Booking` | `erp/src/app/apps/booking` | rezervační události s vlastním odkazem a nastavením (pevné časy nebo volný začátek s délkou pobytu, kapacita v rezervacích nebo osobách, okno rezervací, výjimky na data, pole formuláře), veřejné stránky rezervací vedle webu (`/booking`, vlastní údržba a globální nebo jednotlivá pauza, captcha a limity na e-mail a IP), potvrzovací e-mail s `.ics` a odkazem na zrušení, rezervace v administraci (vytvoření i nad kapacitu, zrušení, docházka, interní poznámka), retence v Právní → Retence dat |
 | JS Dotazníky | `api/app/Apps/Surveys` | `erp/src/app/apps/surveys` | dotazníky s oddíly, devíti typy otázek a skoky podle odpovědi, veřejné stránky (`/survey`, i jen na tajný odkaz nebo vložené do webu), anonymní odpovědi (bez IP, účtu i cookie), výsledky se souhrnem a exportem CSV, retence odpovědí v Právní → Retence dat |
+| Helpdesk | `api/app/Apps/Helpdesk` | `erp/src/app/apps/helpdesk` | hlášení klientů k jejich projektům – **jen na centrální instalaci** (`HELPDESK_ENABLED=true`), nezávislý na JS Serverech; projekt s trvalým číslem, kódem podpory a klíčem tlačítka (šifrované v klidu, klíč ukázaný jednou), lidé klienta, kteří smějí hlásit; veřejná stránka `/helpdesk` (vstup kódem nebo odkazem na e-mail, hlášení s přílohami) – jinde než na centrále je to nenalezená stránka |
 
 - **Core nikdy nezávisí na aplikaci** – čte je jen z registrů `api/config/apps.php` (manifesty
   `AppManifest`: routy, migrace, view, oprávnění, logy, retence, kalendář, uploady, veřejná
@@ -85,7 +86,8 @@ Platforma je **core** se zapojenými **aplikacemi**:
   zapnutá – jinde nemá routy, záložku, plánované úlohy, upozornění, kalendář, manuál ani poznámky
   k vydání (`AppRegistry::apps()`); vytvoří se jen její tabulky (`AppRegistry::installed()`), takže
   zapnutí = proměnná + restart. Administrace se zapnuté aplikace dozví z relace (`apps`) a
-  `/admin/<id>` jiné aplikace pošle zpět na začátek (`appAccessGuard`). Pro aplikace bez veřejné části.
+  `/admin/<id>` jiné aplikace pošle zpět na začátek (`appAccessGuard`). Veřejnou část musí taková aplikace
+  schovat sama: `canMatch` svých veřejných rout podle 404 svého API (vzor `helpdeskInstalledGuard`).
 - **Volitelné stránky core:** Kalendář, Aplikace a Jazyky jde v repozitáři vypnout (menší web klienta
   je nepotřebuje, ale má stejné core jako platforma, takže opravy jdou přenášet beze změny). Přepínače
   jsou ve dvou souborech, které musí mít stejné hodnoty (hlídá `CorePagesTest`):

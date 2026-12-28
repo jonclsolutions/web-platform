@@ -29,11 +29,15 @@ return [
         App\Apps\JsServers\JsServersApp::class,
         App\Apps\Booking\BookingApp::class,
         App\Apps\Surveys\SurveysApp::class,
+        App\Apps\Helpdesk\HelpdeskApp::class,
     ],
 
     'enabled' => [
         // JS Servery - the overview of the servers of the clients: only on the central
         // installation (jonclsolutions.com); everywhere else off (docs/deploy/js_servers.md)
         'js-servers' => env('JS_SERVERS_ENABLED', false),
+        // Helpdesk - the reports of the clients: only on the central installation
+        // (docs/apps/helpdesk/README.md)
+        'helpdesk' => env('HELPDESK_ENABLED', false),
     ],
 ];

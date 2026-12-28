@@ -124,6 +124,7 @@ describe('OrderFormComponent (project portal)', () => {
     expect(component.isLoading).toBeFalse();
     fixture.detectChanges();
     expect(el().querySelector('.of-title')!.textContent).toContain('order_thanks_title');
+    expect(el().querySelector('.of-icon')).toBeNull();
 
     TestBed.resetTestingModule();
     create('abc');

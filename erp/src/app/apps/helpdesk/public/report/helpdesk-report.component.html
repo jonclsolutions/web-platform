@@ -1,0 +1,99 @@
+<!--
+    @file: helpdesk-report.component.html
+    @path: src/app/apps/helpdesk/public/report/helpdesk-report.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The form of a report: who reports and about what, the kind and the impact (choices),
+        the description, where / when / version, the name, the attachments, the privacy note.
+    @dependencies: HelpdeskReportComponent, MultiFileUploadComponent
+-->
+@let d = draft();
+<p class="hr-who">
+  {{ (texts()?.['who'] ?? '').replace('{email}', entry().email) }}
+  <button type="button" class="sp-link" (click)="leave.emit()">{{ texts()?.['who_change'] }}</button>
+</p>
+
+<form class="sp-card hr-form" (ngSubmit)="submit()" novalidate>
+  @if (entry().has_general) {
+    <label class="sp-field hr-field" [class.hr-field--error]="missing().has('project')">
+      <span>{{ texts()?.['project'] }}</span>
+      <select class="sp-input" name="project" [ngModel]="d.project" (ngModelChange)="set('project', $event)">
+        @if (d.project === null) { <option [ngValue]="null" disabled>{{ texts()?.['project_choose'] }}</option> }
+        @for (project of entry().projects; track project.id) { <option [value]="project.id">{{ project.name }}</option> }
+        <option value="">{{ texts()?.['project_general'] }}</option>
+      </select>
+      @if (missing().has('project')) { <small class="sp-error" role="alert">{{ errorTexts()?.['project'] }}</small> }
+    </label>
+  } @else {
+    <p class="hr-project"><span>{{ texts()?.['project'] }}</span><strong>{{ entry().projects[0]?.name }}</strong></p>
+  }
+
+  <fieldset class="hr-field" [class.hr-field--error]="missing().has('type')">
+    <legend>{{ texts()?.['type'] }}</legend>
+    <div class="hr-choices">
+      @for (type of types; track type) {
+        <label class="hr-choice" [class.hr-choice--on]="d.type === type">
+          <input type="radio" name="type" [checked]="d.type === type" (change)="setType(type)">
+          <span>{{ texts()?.['type_' + type] }}</span>
+        </label>
+      }
+    </div>
+    @if (missing().has('type')) { <p class="sp-error" role="alert">{{ errorTexts()?.['type'] }}</p> }
+  </fieldset>
+
+  @if (asksImpact) {
+    <fieldset class="hr-field" [class.hr-field--error]="missing().has('impact')">
+      <legend>{{ texts()?.['impact'] }}</legend>
+      <div class="hr-choices">
+        @for (impact of impacts; track impact) {
+          <label class="hr-choice" [class.hr-choice--on]="d.impact === impact">
+            <input type="radio" name="impact" [checked]="d.impact === impact" (change)="set('impact', impact)">
+            <span>{{ texts()?.['impact_' + impact] }}</span>
+          </label>
+        }
+      </div>
+      @if (missing().has('impact')) { <p class="sp-error" role="alert">{{ errorTexts()?.['impact'] }}</p> }
+    </fieldset>
+  }
+
+  <label class="sp-field hr-field" [class.hr-field--error]="missing().has('description')">
+    <span>{{ texts()?.['description'] }}</span>
+    <textarea class="sp-input" name="description" rows="6" [ngModel]="d.description" (ngModelChange)="set('description', $event)" [maxlength]="descriptionMax"
+              [placeholder]="texts()?.['description_placeholder'] ?? ''"></textarea>
+    @if (missing().has('description')) { <small class="sp-error" role="alert">{{ errorTexts()?.['description'] }}</small> }
+  </label>
+
+  <div class="hr-pair">
+    <label class="sp-field">
+      <span>{{ texts()?.['place'] }} <span class="sp-optional">{{ texts()?.['optional'] }}</span></span>
+      <input class="sp-input" type="text" name="place" [ngModel]="d.place" (ngModelChange)="set('place', $event)" maxlength="300" [placeholder]="texts()?.['place_placeholder'] ?? ''">
+    </label>
+    <label class="sp-field">
+      <span>{{ texts()?.['happened'] }} <span class="sp-optional">{{ texts()?.['optional'] }}</span></span>
+      <input class="sp-input" type="text" name="happened" [ngModel]="d.happened" (ngModelChange)="set('happened', $event)" maxlength="160" [placeholder]="texts()?.['happened_placeholder'] ?? ''">
+    </label>
+    <label class="sp-field">
+      <span>{{ texts()?.['version'] }} <span class="sp-optional">{{ texts()?.['optional'] }}</span></span>
+      <input class="sp-input" type="text" name="version" [ngModel]="d.version" (ngModelChange)="set('version', $event)" maxlength="60">
+    </label>
+    <label class="sp-field hr-field" [class.hr-field--error]="missing().has('name')">
+      <span>{{ texts()?.['name'] }}</span>
+      <input class="sp-input" type="text" name="name" [ngModel]="d.name" (ngModelChange)="set('name', $event)" maxlength="160" autocomplete="name">
+      @if (missing().has('name')) { <small class="sp-error" role="alert">{{ errorTexts()?.['name'] }}</small> }
+    </label>
+  </div>
+
+  <div class="hr-files">
+    <app-multi-file-upload [label]="texts()?.['attachments'] ?? ''" [maxFiles]="rules()?.max_files ?? 5" [maxFileSizeMb]="rules()?.max_file_size_mb ?? 10"
+                           [maxTotalSizeMb]="50" [allowedExtensions]="rules()?.extensions ?? []" [textOverrides]="uploaderTexts" (filesChanged)="onFiles($event)" />
+    <p class="sp-hint">{{ texts()?.['attachments_note'] }}</p>
+  </div>
+
+  <p class="sp-hint">
+    {{ texts()?.['privacy_note'] }}
+    <a class="sp-link" routerLink="/helpdesk/privacy-policy" target="_blank" rel="noopener">{{ texts()?.['privacy_link'] }}</a>
+  </p>
+  @if (errorKey(); as key) { <p class="sp-alert" role="alert">{{ errorTexts()?.[key] ?? errorTexts()?.['generic'] }}</p> }
+  <button type="submit" class="sp-btn hr-submit" [disabled]="sending()">{{ sending() ? texts()?.['sending'] : texts()?.['submit'] }}</button>
+</form>

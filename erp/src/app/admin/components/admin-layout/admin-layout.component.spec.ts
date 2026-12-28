@@ -1013,4 +1013,23 @@ describe('AdminLayoutComponent', () => {
     expect(links).toContain('/admin/core/logs');
     fixture.destroy();
   });
+
+  /**
+   * @description "Nahlásit chybu" of the account panel: only when the support is connected; it opens the
+   *   support with the current page and closes the panel.
+   * @input The panel without and with the connection; a click.
+   * @output No item; the item; support.open(url); the panel closed.
+   */
+  it('offers to report a problem when the support is connected', () => {
+    fixture.detectChanges();
+    component.toggleAccountPanel();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.ap-link-btn')).toBeNull();
+    component.support.available.set(true);
+    fixture.detectChanges();
+    const open = spyOn(component.support, 'open');
+    (fixture.nativeElement.querySelector('.ap-link-btn') as HTMLButtonElement).click();
+    expect(open).toHaveBeenCalledOnceWith(router.url);
+    expect(component.isAccountPanelOpen).toBeFalse();
+  });
 });

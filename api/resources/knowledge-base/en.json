@@ -1,5 +1,79 @@
 {
   "pages": {
+    "support": {
+      "navLabel": "Problem reports",
+      "header": "Problem reports",
+      "sections": [
+        {
+          "blocks": [
+            {
+              "type": "lead",
+              "content": "The button “Report a problem” in the menu of your account (top right) opens the page of the support in a new tab. The project, your name, your e-mail and the page you were on are already filled in."
+            }
+          ]
+        },
+        {
+          "heading": "01. Switching the button on",
+          "blocks": [
+            {
+              "type": "list",
+              "ordered": true,
+              "items": [
+                "Ask the support for the key of the button. It is not the support code – that one is typed on the page of the support.",
+                "Open Core → Problem reports and paste the key.",
+                "Save and test – the page says whether the connection works and for which project.",
+                "Give the permission core-support-use to those who may report. The system administrator always has it."
+              ]
+            }
+          ]
+        },
+        {
+          "heading": "02. When the connection does not work",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The button opens the page of the support anyway, only without the project. Enter with the support code or a link to your e-mail. If the support does not accept the key, ask for a new one and store it – the old one is replaced."
+            }
+          ]
+        },
+        {
+          "heading": "03. When the whole administration does not work",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The button is inside the administration, you cannot use it during an outage. What to do then is in the chapter [Contacts and help](kb:contacts#chapter-04), which everybody sees."
+            }
+          ]
+        },
+        {
+          "heading": "04. What the support gets",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "Only on a click: your name and e-mail, the address of the open page of the administration and the version of the system. Nothing is sent in the background."
+            }
+          ]
+        },
+        {
+          "heading": "05. Who may do what",
+          "blocks": [
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "core-support-use",
+                  "text": "Sees Report a problem in the account menu. On the page of the support they see all reports of your project, also those of colleagues."
+                },
+                {
+                  "title": "core-support-manage",
+                  "text": "Stores, tests and removes the key. Nobody sees the stored key."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "introductions": {
       "navLabel": "Introduction and working with the admin",
       "header": "How to work with the administration",
@@ -939,6 +1013,10 @@
               "content": "The system was created and is technically maintained by JonclSolutions. The contact is also at the end of every chapter of this manual."
             },
             {
+              "type": "text",
+              "content": "Report an error with Report a problem in the menu of your account. If you do not have it there or the administration does not work, open jonclsolutions.com/en/helpdesk ([the steps](#chapter-04)). You can also write an e-mail:"
+            },
+            {
               "type": "link",
               "label": "info@jonclsolutions.com",
               "url": "mailto:info@jonclsolutions.com",
@@ -967,7 +1045,39 @@
           ]
         },
         {
-          "heading": "04. Company contact details for visitors",
+          "key": "chapter-04",
+          "heading": "04. When the whole administration does not work",
+          "blocks": [
+            {
+              "type": "text",
+              "content": "The page of the support runs outside your administration. Open it on a phone or a computer at jonclsolutions.com/en/helpdesk. You need no account or password, one of these is enough:"
+            },
+            {
+              "type": "grid",
+              "cards": [
+                {
+                  "title": "Support code",
+                  "text": "Enter the code in the form JS-XXXX-XXXX and your e-mail for the answer. Check it – no answer reaches a wrong address."
+                },
+                {
+                  "title": "Link to your e-mail",
+                  "text": "Enter the e-mail the support has at your project. A link comes to it, valid for 15 minutes."
+                }
+              ]
+            },
+            {
+              "type": "note",
+              "highlight": "Get ready beforehand",
+              "content": "You cannot open this manual during an outage. Keep the address of the page, the code and the phone number of the support outside the system. You get the code from the support."
+            },
+            {
+              "type": "text",
+              "content": "No code and no link came? The phone and the e-mail of the support are on the same page."
+            }
+          ]
+        },
+        {
+          "heading": "05. Company contact details for visitors",
           "blocks": [
             {
               "type": "text",
@@ -4182,7 +4292,7 @@
               "cards": [
                 {
                   "title": "On (green)",
-                  "text": "The public part is switched on and the application reported no error in the last hour."
+                  "text": "The public part is switched on and the application reported no error in the last hour. An application where even the sysadmin does not see Start maintenance has no switch and its public part is always on."
                 },
                 {
                   "title": "On · errors (orange)",

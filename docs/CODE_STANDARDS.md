@@ -200,7 +200,7 @@ snake_case (`project_portal_`).
 | Trait | schopnost: `…s…` / `Has…` / `With…` | `LogsActivity`, `RespondsWithData`, `HasHistory`, `WithAuthorship` |
 | Metoda, proměnná | camelCase, sloveso pro akce, podstatné jméno pro hodnoty | `freeSlug()`, `withUpcomingCount()`, `$perPage` |
 | Konstanta | UPPER_SNAKE; sada hodnot jako konstanty `X_…` + seznam | `STATUS_CONFIRMED`, `STATUSES`, `AUDIT_MASKED` |
-| Tabulka | `<modul>_<entity>` snake_case v množném čísle (`core_`, `legal_`, `web_`, `shop_`, `project_portal_`, `js_creator_`, `js_servers_`, `booking_`, `surveys_` / `survey_`) | `booking_reservations`, `core_record_history` |
+| Tabulka | `<modul>_<entity>` snake_case v množném čísle (`core_`, `legal_`, `web_`, `shop_`, `project_portal_`, `js_creator_`, `js_servers_`, `booking_`, `surveys_` / `survey_`, `helpdesk_`) | `booking_reservations`, `core_record_history` |
 | Sloupec | snake_case; cizí klíč `<entita>_id`; čas `…_at` (UTC); text po jazycích `…_i18n` (JSON); příznak `is_…` / `show_…` / `has_…`; otisk `…_hash` | `starts_at`, `name_i18n`, `show_footer_copyright`, `cancel_token_hash` |
 | Migrace | `YYYY_MM_DD_NNNNNN_<sloveso>_<co>.php` | `2026_12_06_000006_add_show_footer_copyright_to_booking_settings.php` |
 | Routa (administrace) | `<modul>/<zdroje>[/{id}[/<akce>]]`, kebab-case, množné číslo | `booking/events/{id}/link`, `booking/events/bulk-delete` |
@@ -232,7 +232,7 @@ snake_case (`project_portal_`).
 ## 4. Architektura a hranice modulů
 
 Platforma je **core** s **aplikacemi** (`web`, `shop`, `project-portal`, `js-creator`,
-`js-servers`, `booking`, `surveys`) – viz [docs/architecture.md](architecture.md).
+`js-servers`, `booking`, `surveys`, `helpdesk`) – viz [docs/architecture.md](architecture.md).
 
 ```
 api/app/…                      core (účty, role, nastavení, právní dokumenty, logy, média, KB, …)

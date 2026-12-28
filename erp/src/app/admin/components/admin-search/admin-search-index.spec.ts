@@ -107,7 +107,7 @@ describe('admin search pages', () => {
       expect(page.keywords.length).withContext(page.url).toBeGreaterThanOrEqual(3);
       if (page.module === 'core') expect(page.title).withContext(page.url).not.toMatch(/^nav_/);
     }
-    expect(cz.length).toBe(1 + APPS.reduce((sum, app) => sum + app.nav.flatMap(group => group.items).length, 0) + 14);
+    expect(cz.length).toBe(1 + APPS.reduce((sum, app) => sum + app.nav.flatMap(group => group.items).length, 0) + 15);
     expect(searchPages('a', cz)).toEqual([]);
     const onlyLanguages = buildSearchPages(adminModules(), (module, path) => (path === 'languages' ? '/admin/core/languages' : null), key => key, module => module);
     expect(searchPages('jazyky', onlyLanguages).map(page => page.url)).toEqual(['/admin/core/languages', '/admin/core/personal-info']);

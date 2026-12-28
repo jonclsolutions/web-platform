@@ -100,6 +100,25 @@ final class AppRegistry
     }
 
     /**
+     * @description Pages of the applications where a client gets help (footer of the public web).
+     *   A failure of one application leaves only its links out.
+     * @return array<int, array{path: string, label_i18n: array<string, string>}>
+     */
+    public static function supportLinks(): array
+    {
+        $links = [];
+        foreach (self::apps() as $app) {
+            try {
+                array_push($links, ...$app->supportLinks());
+            } catch (\Throwable $e) {
+                report($e);
+            }
+        }
+
+        return $links;
+    }
+
+    /**
      * @description Base data seeders of all applications.
      * @return array<int, class-string<ModuleBaseDataSeeder>>
      */

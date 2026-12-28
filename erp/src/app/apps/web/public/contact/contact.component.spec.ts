@@ -190,7 +190,7 @@ describe('ContactComponent', () => {
    *   429 has its own text; a new submit clears the old error.
    * @input Pending request + second submit; error with API message; error without; 429; success.
    * @output One post, no contact_phone, 'Sending…'; 'Failed' twice; 'Slow down'; no error after
-   *   the success; no dialog, no alert.
+   *   the success, the thank-you with the heading of the card; no dialog, no alert.
    */
   it('prevents double submits and reports errors', () => {
     const pending = new Subject<any>();
@@ -221,6 +221,16 @@ describe('ContactComponent', () => {
     send();
     expect(component.submitError()).toBeNull();
     expect(component.isSubmitted()).toBeTrue();
+    fixture.detectChanges();
+    // the thank-you has the heading the branch of the network leads to, no tick
+    const done = (fixture.nativeElement as HTMLElement).querySelector('.form-card .success-panel')!;
+    expect(done.querySelectorAll('h2.card-title').length).toBe(1);
+    expect(done.textContent).not.toContain('✓');
+    // at the top of the panel (right under its padding), not in the middle
+    const panel = done.closest('.panel-right') as HTMLElement;
+    panel.style.minHeight = '2000px';
+    const top = panel.getBoundingClientRect().top + parseFloat(getComputedStyle(panel).paddingTop);
+    expect(Math.abs(done.closest('.form-card')!.getBoundingClientRect().top - top)).toBeLessThan(40);
     expect(alertSpy).not.toHaveBeenCalled();
     expect(nativeAlert).not.toHaveBeenCalled();
   });

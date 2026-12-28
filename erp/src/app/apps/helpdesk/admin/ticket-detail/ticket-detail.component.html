@@ -1,0 +1,130 @@
+<!--
+    @file: ticket-detail.component.html
+    @path: /src/app/apps/helpdesk/admin/ticket-detail/ticket-detail.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Detail of a report: back to the list, the header, on the left what the client wrote,
+        the messages and the form of an answer / a note, on the right the state, the priority and
+        the facts (first on a phone).
+    @dependencies: TicketDetailComponent, MultiFileUploadComponent
+-->
+<div class="wp-page ss-page">
+  <a class="htd-back" routerLink="/admin/helpdesk/tickets">← {{ strings.back }}</a>
+
+  @if (notFound()) {
+    <div class="ss-note ss-note--fail" role="alert">{{ strings.not_found }}</div>
+  } @else if (loadFailed() && !ticket()) {
+    <div class="ss-note ss-note--fail" role="alert">
+      <span>{{ strings.load_failed }}</span>
+      <button type="button" class="ss-link" (click)="load()">{{ strings.retry }}</button>
+    </div>
+  } @else if (ticket(); as t) {
+    <app-page-header [title]="t.number" [subtitle]="subtitle">
+      @if (actions.length) {
+        <app-action-menu-builder [configs]="actions" [compact]="true" [triggerLabel]="strings.actions"
+                                 [primaryAction]="null" [filterAction]="null" (actionTriggered)="onAction($event)" />
+      }
+    </app-page-header>
+
+    <div class="htd-grid">
+      <aside class="htd-card htd-side">
+        <label class="htd-field">
+          <span>{{ label('col_status') }}</span>
+          @if (canManage) {
+            <select #state class="htd-select" [value]="t.status" [disabled]="busy()" (change)="setStatus($any(state.value), state)">
+              @for (item of statuses; track item) { <option [value]="item" [selected]="item === t.status">{{ label('status_' + item) }}</option> }
+            </select>
+          } @else { <strong>{{ label('status_' + t.status) }}</strong> }
+        </label>
+        <label class="htd-field">
+          <span>{{ label('col_priority') }}</span>
+          @if (canManage) {
+            <select #priority class="htd-select" [value]="t.priority" [disabled]="busy()" (change)="setPriority($any(priority.value), priority)">
+              @for (item of priorities; track item) { <option [value]="item" [selected]="item === t.priority">{{ label('priority_' + item) }}</option> }
+            </select>
+          } @else { <strong>{{ label('priority_' + t.priority) }}</strong> }
+        </label>
+        <dl class="htd-facts">
+          <div><dt>{{ label('col_type') }}</dt><dd>{{ label('type_' + t.type) }}</dd></div>
+          @if (t.impact) { <div><dt>{{ label('col_impact') }}</dt><dd [class.htd-blocked]="t.impact === 'blocked'">{{ label('impact_' + t.impact) }}</dd></div> }
+          <div>
+            <dt>{{ label('col_reporter') }}</dt>
+            <dd>{{ t.reporter_name }}<br><a [href]="'mailto:' + t.reporter_email">{{ t.reporter_email }}</a>
+              @if (!t.is_verified) { <span class="htd-unverified" [title]="strings.unverified_hint">{{ strings.unverified }}</span> }
+            </dd>
+          </div>
+          @if (t.place) { <div><dt>{{ strings.place }}</dt><dd>{{ t.place }}</dd></div> }
+          @if (t.happened) { <div><dt>{{ strings.happened }}</dt><dd>{{ t.happened }}</dd></div> }
+          @if (t.version) { <div><dt>{{ strings.version }}</dt><dd>{{ t.version }}</dd></div> }
+          <div><dt>{{ label('col_created') }}</dt><dd>{{ t.created_at | adminDate:'datetime' }}</dd></div>
+          @if (t.resolved_at) { <div><dt>{{ label('col_resolved') }}</dt><dd>{{ t.resolved_at | adminDate:'datetime' }}</dd></div> }
+          @if (t.browser) { <div><dt>{{ strings.browser }}</dt><dd class="htd-browser">{{ t.browser }}</dd></div> }
+        </dl>
+      </aside>
+
+      <div class="htd-main">
+        <ol class="htd-thread">
+          <li class="htd-message">
+            <p class="htd-head"><strong>{{ t.reporter_name }}</strong><span>{{ t.created_at | adminDate:'datetime' }}</span></p>
+            <p class="htd-body">{{ t.description }}</p>
+            @if (t.attachments?.length) { <ng-container [ngTemplateOutlet]="files" [ngTemplateOutletContext]="{ $implicit: t.attachments }" /> }
+          </li>
+          @for (message of t.messages; track message.id) {
+            <li class="htd-message" [class.htd-message--team]="message.author === 'team' && !message.is_internal" [class.htd-message--note]="message.is_internal">
+              <p class="htd-head">
+                <strong>{{ message.author_name }}</strong>
+                @if (message.is_internal) { <span class="htd-tag">{{ strings.note }}</span> }
+                @else if (message.author === 'team') { <span class="htd-tag">{{ strings.team }}</span> }
+                <span>{{ message.created_at | adminDate:'datetime' }}</span>
+              </p>
+              <p class="htd-body">{{ message.body }}</p>
+              @if (message.attachments.length) { <ng-container [ngTemplateOutlet]="files" [ngTemplateOutletContext]="{ $implicit: message.attachments }" /> }
+            </li>
+          }
+        </ol>
+
+        @if (canManage) {
+          <form class="htd-card htd-form" (ngSubmit)="send()">
+            <div class="htd-kinds" role="group" [attr.aria-label]="strings.kind_label">
+              <button type="button" class="htd-kind" [class.is-on]="!internal()" [attr.aria-pressed]="!internal()" (click)="internal.set(false)">{{ strings.kind_reply }}</button>
+              <button type="button" class="htd-kind" [class.is-on]="internal()" [attr.aria-pressed]="internal()" (click)="internal.set(true)">{{ strings.kind_note }}</button>
+            </div>
+            <textarea class="htd-text" name="body" rows="5" [ngModel]="body()" (ngModelChange)="body.set($event)" [maxlength]="bodyMax"
+                      [attr.aria-label]="internal() ? strings.kind_note : strings.kind_reply" [placeholder]="internal() ? strings.note_placeholder : strings.reply_placeholder"></textarea>
+            @if (filesShown()) {
+              <app-multi-file-upload class="mfu--light" [label]="strings.files" [maxFiles]="rules()?.max_files ?? 5" [maxFileSizeMb]="rules()?.max_file_size_mb ?? 10" [maxTotalSizeMb]="50"
+                                     [allowedExtensions]="rules()?.extensions ?? []" [textOverrides]="uploaderTexts" (filesChanged)="onFiles($event)" />
+            }
+            <div class="htd-actions">
+              @if (!internal()) {
+                <label class="htd-next">
+                  <span>{{ strings.next_status }}</span>
+                  <select class="htd-select" name="next" [ngModel]="nextStatus()" (ngModelChange)="nextStatus.set($event)">
+                    <option value="">{{ t.status === 'new' ? label('status_in_progress') : strings.next_same }}</option>
+                    @if (t.status !== 'waiting') { <option value="waiting">{{ label('status_waiting') }}</option> }
+                    @if (t.status !== 'resolved') { <option value="resolved">{{ label('status_resolved') }}</option> }
+                  </select>
+                </label>
+              }
+              <button type="submit" class="ss-btn htd-send" [disabled]="busy() || !body().trim()">{{ busy() ? strings.sending : internal() ? strings.save_note : strings.send }}</button>
+            </div>
+            <p class="htd-hint">{{ internal() ? strings.note_hint : strings.reply_hint }}</p>
+          </form>
+        }
+      </div>
+    </div>
+  } @else {
+    <p class="ss-empty">{{ strings.loading }}</p>
+  }
+</div>
+
+<ng-template #files let-list>
+  <ul class="htd-files">
+    @for (file of list; track file.id) {
+      <li>
+        <a [href]="file.view_url || file.download_url" target="_blank" rel="noopener"><app-admin-icon name="file-lines" [size]="14" /> {{ file.original_filename }}</a>
+      </li>
+    }
+  </ul>
+</ng-template>

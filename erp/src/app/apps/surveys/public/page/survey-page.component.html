@@ -43,9 +43,6 @@
     }
     @case ('done') {
       <div class="sp-card sp-state-card sp-done" tabindex="-1" role="status">
-        <span class="sp-done-mark" aria-hidden="true">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-        </span>
         <h1 class="sp-title">{{ t?.thank_you_heading }}</h1>
         <p class="sp-lead">{{ thankYou || t?.thank_you_default }}</p>
         @if (!embedded && !viaLink) { <a class="sp-btn sp-btn--ghost sp-state-action" routerLink="/survey">{{ t?.back }}</a> }

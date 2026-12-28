@@ -190,6 +190,8 @@ Repozitář → **Settings → Environments → New environment** → název `pr
 ## 7. První vydání
 
 1. Na `main` je vše, co chceš nasadit (testy prošly v CI, `git status` čisté, pushnuté).
+   Jen centrální instalace (jonclsolutions.com): v `/srv/app/.env` je `JS_SERVERS_ENABLED=true`
+   a `HELPDESK_ENABLED=true` (zapíše `provision.sh`); u klientů zůstávají `false`.
 2. Vydání (changelog → commit → tag → push; u nové instalace bez záznamů v changelogu
    s poznámkou):
    ```bash
@@ -478,7 +480,14 @@ organizace a soukromý fork by GitHub smazal spolu s originálem.
 3. [setup_hosting.md](setup_hosting.md) pro klienta (doména, e-maily, VPS, `.env` s
    `IMAGE_PREFIX=ghcr.io/jonclsolutions/<repo klienta>` malými písmeny).
 4. Kroky 3–9 tohoto návodu v repozitáři klienta (vlastní deploy klíč, vlastní `production`).
-5. Opravy z platformy: `git fetch upstream && git cherry-pick <commit>` (jednotlivé opravy) nebo
+5. **Ručně po prvním vydání: tlačítko „Nahlásit chybu“** (žádný skript ho nenastaví, do `.env` se nic nepřidává):
+   - na centrále Helpdesk → Projekty → nový projekt klienta → **Vytvořit klíč**,
+   - v administraci klienta Core → **Hlášení chyb** → vložit klíč → **Uložit a vyzkoušet**,
+   - roli zaměstnanců klienta dát oprávnění `core-support-use`,
+   - klientovi poslat kód podpory, adresu `https://jonclsolutions.com/helpdesk` a telefon – mimo jeho systém.
+
+   Bez klíče se tlačítko nezobrazí; kód podpory funguje i tak. Podrobně [button.md](../apps/helpdesk/button.md).
+6. Opravy z platformy: `git fetch upstream && git cherry-pick <commit>` (jednotlivé opravy) nebo
    `git merge upstream/main` (vše) → testy → tag v repozitáři klienta → nasadí se jen u něj.
 
 ---
@@ -517,6 +526,7 @@ organizace a soukromý fork by GitHub smazal spolu s originálem.
 | Vydání spadlo na changelogu / testech / buildu (na server nic nešlo) | oprav, commitni a pushni; tag ještě nikdy nenasazený přesuň na opravený commit: `git tag -d vX && git push origin :refs/tags/vX && git tag -a vX -m "Release vX" && git push origin vX` (sekce changelogu zůstává) |
 | Vydání selhalo a vrátilo se | log v Actions; `cd /srv/app && docker compose logs --tail=200 app`; oprav, nový tag |
 | `the first release … failed` | první vydání nemá kam se vrátit – zůstane běžet pro diagnózu; oprav a spusť znovu (Run workflow → deploy) |
+| Helpdesk zapnutý v `.env`, ale záložka chybí | `docker compose up -d`, pak `docker compose exec app php artisan db:seed --force` ([README Helpdesku](../apps/helpdesk/README.md#zapnutí)) |
 | `no valid certificate yet` | DNS ještě neukazuje na VPS / CAA nepovoluje letsencrypt.org – setup_hosting.md krok 12, `docker compose logs proxy` |
 | E-maily nechodí (2FA) | `docker compose logs queue`; heslo `noreply@`, `MAIL_PORT=465`, `MAIL_SCHEME=smtps` |
 | Plný disk | `deploy.sh status`; `docker system df`; staré zálohy (`BACKUP_KEEP_DAYS`), `docker image prune` |

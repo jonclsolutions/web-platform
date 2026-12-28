@@ -1,0 +1,25 @@
+/*
+    @file: helpdesk-page.component.css
+    @path: src/app/apps/helpdesk/public/page/helpdesk-page.component.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The heading that takes the focus, the notice above the entry and the number of the
+        sent report.
+    @dependencies: helpdesk-theme.css (tokens, .sp-card)
+*/
+.hd-heading:focus { outline: none; }
+.hd-notice { margin-bottom: 20px; }
+.hd-sent { text-align: center; padding: 40px 24px; }
+.hd-number { margin: 6px 0 14px; font-family: var(--ff-heading); font-size: 1.5rem; font-weight: 600; letter-spacing: 0.02em; color: var(--accent); }
+.hd-sent .sp-lead { margin-bottom: 22px; }
+
+.hd-sent-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.hd-back { display: inline-block; margin-bottom: 10px; text-decoration: none; color: var(--text-muted); font-size: 0.9rem; }
+.hd-back:hover { color: var(--accent); }
+
+.hd-tabs { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 4px 0 20px; border-bottom: 1px solid var(--border); }
+.hd-tab { padding: 8px 0; margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-muted); font: inherit; font-weight: 600; cursor: pointer; }
+.hd-tab:hover { color: var(--text); }
+.hd-tab--on { color: var(--heading); border-bottom-color: var(--accent); }
+.hd-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }

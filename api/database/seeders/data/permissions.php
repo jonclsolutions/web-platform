@@ -26,6 +26,8 @@ return [
     ['permission_key' => 'core-external-links-create', 'description' => 'Create an external link', 'module' => 'core'],
     ['permission_key' => 'core-external-links-update', 'description' => 'Edit an external link', 'module' => 'core'],
     ['permission_key' => 'core-external-links-delete', 'description' => 'Delete / restore an external link from the trash', 'module' => 'core'],
+    ['permission_key' => 'core-support-use', 'description' => 'Report a problem to the support from the account menu (sends the name and e-mail of the account)', 'module' => 'core'],
+    ['permission_key' => 'core-support-manage', 'description' => 'Set the key of the button "Report a problem" and test the connection to the support', 'module' => 'core'],
     ['permission_key' => 'core-legal-documents-view', 'description' => 'View the legal documents of the web (GDPR, terms, cookies)', 'module' => 'core'],
     ['permission_key' => 'core-legal-documents-create', 'description' => 'Create a legal document section', 'module' => 'core'],
     ['permission_key' => 'core-legal-documents-update', 'description' => 'Edit a legal document section', 'module' => 'core'],

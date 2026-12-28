@@ -1,0 +1,13 @@
+/*
+    @file: helpdesk-status.css
+    @path: src/app/apps/helpdesk/public/helpdesk-status.css
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: The mark of the state of a report - the list and the detail share it.
+    @usage: span.hs-status.hs-status--new|in_progress|waiting|resolved
+    @dependencies: helpdesk-theme.css (tokens)
+*/
+.hs-status { padding: 3px 12px; border: 1px solid var(--border-mid); border-radius: 999px; font-size: 0.8rem; font-weight: 600; white-space: nowrap; color: var(--text); }
+.hs-status--waiting { color: var(--warning); background: var(--warning-dim); border-color: rgba(232, 195, 122, 0.25); }
+.hs-status--resolved { color: var(--success); background: var(--success-dim); border-color: rgba(93, 202, 165, 0.25); }

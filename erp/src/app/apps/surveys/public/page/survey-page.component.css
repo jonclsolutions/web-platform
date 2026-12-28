@@ -5,7 +5,7 @@
     @author: JS
     @created: 2026
     @description: The states of the page of a survey: the card of a closed survey and of the
-        thank-you with its round tick (lime only as the accent).
+        thank-you.
     @dependencies: survey-theme.css (tokens, .sp-card, .sp-title)
 */
 
@@ -26,16 +26,12 @@
 /*
     @module: States
     @description: Closed / sent: a card with the title of the survey above the heading.
-    @usage: .sp-card.sp-state-card(.sp-done) > p.sp-state-kicker / span.sp-done-mark + h1.sp-title + p.sp-lead
+    @usage: .sp-card.sp-state-card(.sp-done) > p.sp-state-kicker (closed) + h1.sp-title + p.sp-lead
 */
 .sp-state-card { text-align: center; padding: 40px 28px; }
 .sp-state-card .sp-lead { margin-bottom: 0; }
 .sp-state-card:focus { outline: none; }
 .sp-state-kicker { margin: 0 0 8px; font-size: 0.86rem; color: var(--text-muted); }
-.sp-done-mark {
-  display: inline-flex; align-items: center; justify-content: center; width: 54px; height: 54px; margin-bottom: 14px;
-  border-radius: 50%; border: 1px solid var(--accent); color: var(--accent); background: var(--accent-dim);
-}
 
 /* The badge of the preview of the administration (SurveyPreviewComponent). */
 .sp-preview-badge { margin-bottom: 18px; text-align: center; }

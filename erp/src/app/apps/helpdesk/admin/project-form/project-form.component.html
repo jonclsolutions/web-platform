@@ -1,0 +1,72 @@
+<!--
+    @file: project-form.component.html
+    @path: /src/app/apps/helpdesk/admin/project-form/project-form.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: Window of adding / editing a project: name, client, kind, domain, the contacts
+        (rows of a name and an e-mail), the internal note, the message of a refused save.
+    @dependencies: ProjectFormComponent, AdminModalComponent
+-->
+<app-admin-modal [heading]="project() ? strings.edit_title : strings.add_title" size="md"
+                 [closeDisabled]="saving()" [closeOnBackdrop]="false" (dismissed)="close()">
+  <form class="hpf-form" [id]="formId" (input)="error.set(null)" (submit)="submit($event)" novalidate>
+    <div class="hpf-pair">
+      <label class="hpf-field">
+        <span class="hpf-label">{{ strings.field_name }}</span>
+        <input type="text" name="name" [ngModel]="name()" (ngModelChange)="name.set($event)" [maxlength]="lineMax"
+               autocomplete="off" data-autofocus [placeholder]="strings.field_name_placeholder" />
+      </label>
+      <label class="hpf-field">
+        <span class="hpf-label">{{ strings.field_client }}</span>
+        <input type="text" name="client" [ngModel]="client()" (ngModelChange)="client.set($event)" [maxlength]="lineMax"
+               autocomplete="off" [placeholder]="strings.field_client_placeholder" />
+      </label>
+      <label class="hpf-field">
+        <span class="hpf-label">{{ strings.field_type }}</span>
+        <select name="type" [ngModel]="type()" (ngModelChange)="type.set($event)">
+          @for (item of types; track item) { <option [value]="item">{{ typeLabel(item) }}</option> }
+        </select>
+      </label>
+      <label class="hpf-field">
+        <span class="hpf-label">{{ strings.field_domain }}</span>
+        <input type="text" name="domain" [ngModel]="domain()" (ngModelChange)="domain.set($event)" maxlength="253"
+               autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" [placeholder]="strings.field_domain_placeholder" />
+      </label>
+    </div>
+
+    <fieldset class="hpf-contacts">
+      <legend class="hpf-label">{{ strings.contacts_label }}</legend>
+      <p class="hpf-hint">{{ strings.contacts_hint }}</p>
+      @for (contact of contacts(); track $index) {
+        <div class="hpf-contact">
+          <input type="text" [name]="'contact_name_' + $index" [ngModel]="contact.name" (ngModelChange)="setContact($index, { name: $event })"
+                 [maxlength]="lineMax" autocomplete="off" [attr.aria-label]="strings.contact_name" [placeholder]="strings.contact_name" />
+          <input type="email" [name]="'contact_email_' + $index" [ngModel]="contact.email" (ngModelChange)="setContact($index, { email: $event })"
+                 maxlength="190" autocomplete="off" [attr.aria-label]="strings.contact_email" [placeholder]="strings.contact_email" />
+          <button type="button" class="hpf-remove" (click)="removeContact($index)" [attr.aria-label]="strings.contact_remove" [title]="strings.contact_remove">
+            <app-admin-icon name="trash" [size]="16" />
+          </button>
+        </div>
+      }
+      @if (contacts().length < contactsMax) {
+        <button type="button" class="am-btn am-btn--secondary hpf-add" (click)="addContact()">{{ strings.contact_add }}</button>
+      }
+    </fieldset>
+
+    <label class="hpf-field">
+      <span class="hpf-label">{{ strings.field_note }}</span>
+      <textarea name="note" rows="3" [ngModel]="note()" (ngModelChange)="note.set($event)" [maxlength]="noteMax"></textarea>
+      <span class="hpf-hint">{{ strings.field_note_hint }}</span>
+    </label>
+    @if (error(); as message) {
+      <p class="hpf-error" role="alert">{{ message }}</p>
+    }
+  </form>
+  <ng-container modal-footer>
+    <button type="button" class="am-btn am-btn--secondary" (click)="close()" [disabled]="saving()">{{ strings.cancel }}</button>
+    <button type="submit" class="am-btn am-btn--primary" [attr.form]="formId" [disabled]="saving()">
+      {{ saving() ? strings.saving : (project() ? strings.save : strings.add) }}
+    </button>
+  </ng-container>
+</app-admin-modal>

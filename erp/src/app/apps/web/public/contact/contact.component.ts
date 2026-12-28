@@ -19,7 +19,7 @@
  * @dependencies CaptchaComponent, MultiFileUploadComponent, UploadRulesService, public-form-errors,
  *   phone-number
  */
-import { Component, ChangeDetectionStrategy, ViewChild, signal, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ViewChild, signal, inject, ElementRef, Injector, afterNextRender } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
@@ -58,6 +58,9 @@ protected override readonly loadSiteSettings = true;
 
 contactForm!: FormGroup;
 isSubmitted = signal(false);
+private readonly injector = inject(Injector);
+/** The thank-you that takes the place of the form. */
+@ViewChild('successPanel') private successPanel?: ElementRef<HTMLElement>;
 isLoading   = signal(false);
 /** Reason of the last refused submit, shown above the button (null = none). */
 submitError = signal<string | null>(null);
@@ -225,6 +228,8 @@ next: () => {
 this.submitError.set(null);
 this.isSubmitted.set(true);
 this.cdr.markForCheck();
+// the page has become shorter by the whole form - keep the thank-you on the screen
+afterNextRender(() => this.successPanel?.nativeElement.scrollIntoView({ block: 'center' }), { injector: this.injector });
         },
 error: (err) => {
 // The token is single-use - the server consumed it, the next attempt needs a new one.

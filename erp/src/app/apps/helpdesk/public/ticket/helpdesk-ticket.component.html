@@ -1,0 +1,61 @@
+<!--
+    @file: helpdesk-ticket.component.html
+    @path: src/app/apps/helpdesk/public/ticket/helpdesk-ticket.component.html
+    @project: JS web-platform
+    @author: JS
+    @created: 2026
+    @description: One report: the state and the facts, the messages from the oldest, the form of an
+        answer.
+    @dependencies: HelpdeskTicketComponent, MultiFileUploadComponent
+-->
+@if (loadError(); as key) {
+  <p class="sp-alert" role="alert">{{ errorTexts()?.[key] }}</p>
+  @if (key === 'load') { <p><button type="button" class="sp-btn sp-btn--ghost" (click)="load()">{{ texts()?.['retry'] }}</button></p> }
+} @else if (ticket(); as t) {
+  <p class="ht-facts">
+    <span class="hs-status hs-status--{{ t.status }}">{{ texts()?.['status_' + t.status] }}</span>
+    <span>{{ t.project_name ?? texts()?.['general'] }}</span>
+    <span>{{ reportTexts()?.['type_' + t.type] }}</span>
+  </p>
+  <ol class="ht-thread">
+    <li class="sp-card ht-message">
+      <p class="ht-head"><strong>{{ t.reporter_name }}</strong><span>{{ when(t.created_at) }}</span></p>
+      <p class="ht-body">{{ t.description }}</p>
+      @if (t.attachments?.length) { <ng-container [ngTemplateOutlet]="files" [ngTemplateOutletContext]="{ $implicit: t.attachments }" /> }
+    </li>
+    @for (message of t.messages; track $index) {
+      <li class="sp-card ht-message" [class.ht-message--team]="message.author === 'team'">
+        <p class="ht-head"><strong>{{ message.author === 'team' ? texts()?.['team'] : message.author_name }}</strong><span>{{ when(message.created_at) }}</span></p>
+        <p class="ht-body">{{ message.body }}</p>
+        @if (message.attachments.length) { <ng-container [ngTemplateOutlet]="files" [ngTemplateOutletContext]="{ $implicit: message.attachments }" /> }
+      </li>
+    }
+  </ol>
+
+  @if (t.can_answer === false) {
+    <p class="sp-card sp-muted">{{ errorTexts()?.['closed'] }}</p>
+  } @else {
+  <form class="sp-card ht-form" (ngSubmit)="submit()" novalidate>
+    <label class="sp-field">
+      <span>{{ texts()?.['answer_label'] }}</span>
+      <textarea class="sp-input" name="body" rows="4" [ngModel]="body()" (ngModelChange)="write($event)" [maxlength]="bodyMax"></textarea>
+    </label>
+    @if (t.status === 'resolved') { <p class="sp-hint">{{ texts()?.['answer_reopens'] }}</p> }
+    @if (filesShown()) {
+      <app-multi-file-upload [label]="reportTexts()?.['attachments'] ?? ''" [maxFiles]="rules()?.max_files ?? 5" [maxFileSizeMb]="rules()?.max_file_size_mb ?? 10" [maxTotalSizeMb]="50"
+                             [allowedExtensions]="rules()?.extensions ?? []" [textOverrides]="uploaderTexts" (filesChanged)="onFiles($event)" />
+    }
+    @if (errorKey(); as key) { <p class="sp-alert" role="alert">{{ key === 'expired' ? errorTexts()?.['expired_answer'] : errorTexts()?.[key] ?? errorTexts()?.['generic'] }}</p> }
+    @if (sent()) { <p class="sp-alert sp-alert--success" role="status">{{ texts()?.['answer_sent'] }}</p> }
+    <button type="submit" class="sp-btn ht-submit" [disabled]="sending()">{{ sending() ? reportTexts()?.['sending'] : texts()?.['answer_button'] }}</button>
+  </form>
+  }
+} @else {
+  <div class="sp-spinner" role="status"><span class="sp-sr">{{ texts()?.['loading'] }}</span></div>
+}
+
+<ng-template #files let-list>
+  <ul class="ht-files">
+    @for (file of list; track file.id) { <li><a [href]="file.view_url || file.download_url" target="_blank" rel="noopener">{{ file.original_filename }}</a></li> }
+  </ul>
+</ng-template>
