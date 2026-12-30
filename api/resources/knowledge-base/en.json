@@ -4389,6 +4389,10 @@
             },
             {
               "type": "text",
+              "content": "Search engines are told that the website, the e-shop, the reservations or the surveys are out only temporarily, so they keep the pages in the results. It holds only for a short time: after more than a few days of maintenance they may start to drop them. A change takes effect within a minute."
+            },
+            {
+              "type": "text",
               "content": "Only accounts with the maintenance permission of the application see the button, and only when the state of the application is known. Every change of the state is written to the log of the application."
             }
           ]

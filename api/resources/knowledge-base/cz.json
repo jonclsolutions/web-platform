@@ -4389,6 +4389,10 @@
             },
             {
               "type": "text",
+              "content": "Vyhledávače (Google, Seznam) dostanou u webu, e-shopu, rezervací a dotazníků zprávu, že jde o dočasný výpadek, a stránky si ve výsledcích nechají. Platí to jen krátce: trvá-li údržba déle než pár dní, mohou je začít vyřazovat. Změna se projeví do minuty."
+            },
+            {
+              "type": "text",
               "content": "Tlačítko vidí jen účty s oprávněním k režimu údržby dané aplikace, a jen když je stav aplikace známý. Každá změna stavu se zapisuje do logu aplikace."
             }
           ]

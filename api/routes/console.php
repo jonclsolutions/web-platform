@@ -24,6 +24,7 @@ use App\Console\Commands\RunSystemChecksCommand;
 use App\Console\Commands\UpdateIpDatabaseCommand;
 use App\Services\Security\IpNetwork;
 use App\Support\Apps\AppRegistry;
+use App\Support\Seo\MaintenanceFlags;
 use App\Support\SystemStatus\SystemHeartbeat;
 
 Artisan::command('inspire', function () {
@@ -120,6 +121,14 @@ Schedule::command(PruneOrphanFilesCommand::class)
 Schedule::call(fn () => SystemHeartbeat::touch(SystemHeartbeat::SCHEDULER))
     ->everyMinute()
     ->name('system-status-heartbeat');
+
+/**
+ * @description Applications in maintenance for the web server (MaintenanceFlags) every minute: their
+ * public pages answer 503, so search engines take it as a temporary outage.
+ */
+Schedule::call(fn () => MaintenanceFlags::sync())
+    ->everyMinute()
+    ->name('maintenance-flags');
 
 /**
  * @description System checks of the installation (RunSystemChecksCommand) every 10 minutes

@@ -33,9 +33,11 @@ use Illuminate\Http\Response;
 
 class PublicSeoController extends Controller
 {
-    /** @description Paths search engines should not crawl (private links, sign-in, utility pages);
-     *  the applications add their own (AppManifest::robotsDisallowed()). */
-    private const DISALLOWED = ['/admin', '/auth/', '/*/projects/', '/*/maintenance', '/*/shop/cart', '/*/shop/checkout'];
+    /** @description Paths search engines should not crawl (private links, utility pages); the
+     *  applications add their own (AppManifest::robotsDisallowed()). Not the admin and the sign-in:
+     *  those carry X-Robots-Tag: noindex (Caddyfile) and a search engine must be able to read it -
+     *  a page that is only disallowed can still be listed. */
+    private const DISALLOWED = ['/*/projects/', '/*/maintenance', '/*/shop/cart', '/*/shop/checkout'];
 
     /**
      * @description The bare domain: the home page in the visitor's language. The query string is

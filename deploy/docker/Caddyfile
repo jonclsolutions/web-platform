@@ -23,7 +23,8 @@
 #     (request_buffers), so a slowly sent request does not hold one of its 10 workers; bigger
 #     uploads go on as a stream, limited by read_body and by request_terminate_timeout of php-fpm;
 #   - the pages of the client portal and of the order form carry X-Robots-Tag: noindex (private
-#     links - the SPA also sets the robots meta tag).
+#     links - the SPA also sets the robots meta tag); so do the administration and the sign-in;
+#   - the public pages of an application in maintenance answer 503 (matchers @maintenance…).
 #   Validated automatically by CI (.github/workflows/ci.yml, job `caddyfile`); by hand before a
 #   release (no Caddy on the development machine is needed):
 #     docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
@@ -67,6 +68,23 @@
 		Cross-Origin-Opener-Policy "same-origin"
 		# HTTPS only for one year (no includeSubDomains - other subdomains may have no HTTPS).
 		Strict-Transport-Security "max-age=31536000"
+	}
+}
+
+# Answer of a public page in maintenance: the app (it shows the maintenance page) with 503. The
+# conditional headers are dropped - a browser with the page in its cache must get the whole page,
+# not an empty "not modified". Used together with security_headers (a snippet inside a snippet
+# inside `app` is not expanded).
+(maintenance_answer) {
+	header Cache-Control "no-store"
+	header Retry-After 3600
+	request_header -If-None-Match
+	request_header -If-Modified-Since
+	request_header -Range
+	root * /srv/www
+	rewrite * /index.html
+	file_server {
+		status 503
 	}
 }
 
@@ -207,6 +225,66 @@ www.{$SITE_DOMAIN} {
 			file_server
 		}
 
+		# Maintenance of the website / e-shop / reservations / surveys: the page looks the same (the app shows
+		# its maintenance page), but the answer is 503 + Retry-After - search engines keep the pages
+		# and come back later. The API keeps one empty file per application in maintenance
+		# (App\Support\Seo\MaintenanceFlags, every minute). The other sections of the
+		# site (portal, helpdesk, admin) are not touched by the maintenance of the website.
+		# Never on the internal door: the smoke test of a release needs 200 also in maintenance.
+		@maintenanceWeb {
+			path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?(/|$)
+			not path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/(shop|booking|survey|projects|helpdesk)(/|$)
+			not path_regexp \.[A-Za-z0-9]+$
+			not host 127.0.0.1
+			file {
+				root /srv/storage
+				try_files /maintenance/web
+			}
+		}
+		handle @maintenanceWeb {
+			import security_headers
+			import maintenance_answer
+		}
+		@maintenanceShop {
+			path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/shop(/|$)
+			not path_regexp \.[A-Za-z0-9]+$
+			not host 127.0.0.1
+			file {
+				root /srv/storage
+				try_files /maintenance/shop
+			}
+		}
+		handle @maintenanceShop {
+			import security_headers
+			import maintenance_answer
+		}
+		@maintenanceBooking {
+			path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/booking(/|$)
+			not path_regexp \.[A-Za-z0-9]+$
+			not host 127.0.0.1
+			file {
+				root /srv/storage
+				try_files /maintenance/booking
+			}
+		}
+		handle @maintenanceBooking {
+			import security_headers
+			import maintenance_answer
+		}
+		@maintenanceSurvey {
+			path_regexp ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/survey(/|$)
+			not path_regexp \.[A-Za-z0-9]+$
+			not host 127.0.0.1
+			file {
+				root /srv/storage
+				try_files /maintenance/surveys
+			}
+		}
+		handle @maintenanceSurvey {
+			import security_headers
+			import maintenance_answer
+		}
+
 		# Angular: an existing file; a path without a file extension that is no file is a
 		# client-side route → index.html. A missing file (/composer.json, /x.php …) is 404.
 		handle {
@@ -217,6 +295,10 @@ www.{$SITE_DOMAIN} {
 			# /cs/projects/…, the old /order_form/…) - private links, never in a search engine.
 			@portal path /projects/* /order_form/*
 			header @portal X-Robots-Tag "noindex, nofollow"
+			# The administration and the sign-in are not for search engines either. Not in robots.txt:
+			# a search engine has to open the page to see this header.
+			@signin path /admin /admin/* /auth /auth/*
+			header @signin X-Robots-Tag "noindex, nofollow"
 			@portalLang path_regexp portalLang ^/[A-Za-z]{2}(-[A-Za-z]{2,4})?/projects/
 			header @portalLang X-Robots-Tag "noindex, nofollow"
 

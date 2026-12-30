@@ -257,6 +257,7 @@ check_external() {
 
     code="$(status_of "$base/cs")"
     if [[ "$code" == "200" ]]; then report PASS external "$base/cs answers 200"
+    elif [[ "$code" == "503" && -n "$(header_value "$(headers "$base/cs")" retry-after)" ]]; then report WARN external "$base/cs answers 503 - the website is in maintenance"
     else report FAIL external "$base/cs answers $code"; return; fi
 
     if command -v openssl >/dev/null 2>&1; then
@@ -301,6 +302,10 @@ check_external() {
     value="$(header_value "$h" x-robots-tag)"
     if [[ "$value" == *noindex* ]]; then report PASS external "client portal is kept out of search engines ($value)"
     else report FAIL external "client portal has no X-Robots-Tag noindex"; fi
+
+    value="$(header_value "$(headers "$base/admin")" x-robots-tag)"
+    if [[ "$value" == *noindex* ]]; then report PASS external "administration is kept out of search engines ($value)"
+    else report FAIL external "administration has no X-Robots-Tag noindex"; fi
 
     local path
     for path in /.env /.git/config /api/.env /composer.json; do

@@ -100,6 +100,7 @@ s okrajem 24 px nahoře a dole. Při scrollu se vykreslí od středu.
   stránka** = cesta v `sitemapPaths()` manifestu aplikace (`WebApp`, `ShopApp`). Jazykové verze
   stránky (`hreflang` + `x-default`) a canonical doplňuje `SeoService` sám. Stránka, která do
   výsledků hledání nepatří (404, údržba), má v routě `data: { [SEO_NOINDEX_DATA]: true }`;
+  veřejné stránky aplikace v údržbě navíc odpovídají **503** (Caddyfile, `MaintenanceFlags`), aby je vyhledávač nevyřadil;
   soukromé odkazy s tajemstvím v adrese navíc v `robotsDisallowed()` manifestu (`BookingApp`).
   Odkaz na stránku musí být skutečné `<a routerLink>` (ne `div` / `button`), aby ho vyhledávač
   prošel.

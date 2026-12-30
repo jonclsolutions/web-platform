@@ -22,7 +22,9 @@ use App\Apps\Shop\Models\ShopProduct;
 use App\Apps\Shop\Models\ShopSiteSetting;
 use App\Apps\Web\Models\WebJob;
 use App\Apps\Web\Models\WebSiteSetting;
+use App\Support\Seo\MaintenanceFlags;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PublicSeoTest extends TestCase
@@ -84,21 +86,24 @@ class PublicSeoTest extends TestCase
     }
 
     /**
-     * @description robots.txt: admin, sign-in, portal, maintenance, cart and checkout disallowed;
-     *   the API is not (search engines render the pages with it); the sitemap address.
+     * @description robots.txt: portal, maintenance, cart and checkout disallowed; the API is not
+     *   (search engines render the pages with it), nor the admin and the sign-in (search engines have
+     *   to read their noindex); the sitemap address.
      * @input GET /robots.txt.
-     * @output 200 text/plain with the Disallow lines, no 'Disallow: /api', Sitemap https://example.com/sitemap.xml.
+     * @output 200 text/plain with the Disallow lines, no line for /api, /admin and /auth, Sitemap https://example.com/sitemap.xml.
      */
     public function test_robots(): void
     {
         $response = $this->get('/robots.txt')->assertOk();
         $this->assertStringStartsWith('text/plain', (string) $response->headers->get('Content-Type'));
         $text = $response->getContent();
-        foreach (['User-agent: *', 'Disallow: /admin', 'Disallow: /auth/', 'Disallow: /*/projects/', 'Disallow: /*/shop/checkout',
+        foreach (['User-agent: *', 'Disallow: /*/projects/', 'Disallow: /*/shop/checkout',
             'Sitemap: https://example.com/sitemap.xml'] as $line) {
             $this->assertStringContainsString($line, $text);
         }
-        $this->assertStringNotContainsString('Disallow: /api', $text);
+        foreach (['Disallow: /api', 'Disallow: /admin', 'Disallow: /auth'] as $line) {
+            $this->assertStringNotContainsString($line, $text);
+        }
     }
 
     /**
@@ -160,5 +165,34 @@ class PublicSeoTest extends TestCase
         $content = $this->get('/sitemap.xml')->assertOk()->getContent();
         $this->assertStringContainsString('<loc>https://example.com/cs/faq</loc>', $content);
         $this->assertStringNotContainsString('/shop/', $content);
+    }
+
+    /**
+     * @description Files for the web server: one per application in maintenance, removed when it ends;
+     *   an unknown old file goes too; nothing is written again when nothing changed.
+     * @input Web off, shop on, an old file; then the web on and the shop off; none stored at first.
+     * @output ['web']; ['shop']; the file of the same time after another run.
+     */
+    public function test_maintenance_flags_follow_the_applications(): void
+    {
+        $disk = Storage::fake('public');
+        $files = function () use ($disk): array {
+            MaintenanceFlags::sync();
+
+            return $disk->files('maintenance');
+        };
+        $this->assertSame([], $files());
+        $web = WebSiteSetting::create(['is_web_active' => false]);
+        $shop = ShopSiteSetting::create(['is_shop_active' => true]);
+        $disk->put('maintenance/old-app', '');
+        $this->assertSame(['maintenance/web'], $files());
+        touch($disk->path('maintenance/web'), 1000);
+        clearstatcache();
+        $files();
+        $this->assertSame(1000, $disk->lastModified('maintenance/web'));
+
+        $web->update(['is_web_active' => true]);
+        $shop->update(['is_shop_active' => false]);
+        $this->assertSame(['maintenance/shop'], $files());
     }
 }

@@ -1,5 +1,12 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "public",
+            "text": "Maintenance of the website, e-shop, reservations or surveys is reported to search engines as a temporary outage (503), so they keep the pages. The administration and the sign-in are no longer offered to search engines."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.12.4",

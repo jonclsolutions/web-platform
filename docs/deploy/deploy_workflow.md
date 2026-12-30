@@ -600,7 +600,8 @@ změna – digest zjistí `docker buildx imagetools inspect redis:<tag>` (řáde
 | tělo API do 256 KB | Caddyfile `request_buffers` | načte se celé před PHP | nic – větší požadavky jdou proudem jako dřív |
 | doba jednoho požadavku | php-fpm `request_terminate_timeout` | 300 s | synchronní operace delší než 5 min (patří do fronty) |
 | spojení z jedné IP | `bootstrap.sh` `CONN_LIMIT` (iptables, řetězec `DOCKER-USER`) | 100 | firma s mnoha uživateli za jednou IP; **Cloudflare / jiná proxy před serverem** (všichni přicházejí z pár adres) → `CONN_LIMIT=0` |
-| `X-Robots-Tag: noindex` | Caddyfile | `/projects/*`, `/<jazyk>/projects/*`, `/order_form/*` | nic – klientský portál a formulář objednávky nemají být ve vyhledávačích |
+| `X-Robots-Tag: noindex` | Caddyfile | `/projects/*`, `/<jazyk>/projects/*`, `/order_form/*`, `/admin/*`, `/auth/*` | nic – klientský portál, formulář objednávky, administrace a přihlášení nemají být ve vyhledávačích |
+| `503` v údržbě | Caddyfile `@maintenance…`, `MaintenanceFlags` | web, e-shop, rezervace, dotazníky v údržbě | externí hlídání webu ohlásí výpadek – je to záměr, vyhledávače tak stránky nevyřadí |
 
 Caddyfile a php-fpm přijdou s vydáním (jsou v image). **Limit spojení je nastavení serveru** –
 na běžícím serveru ho zapne nový běh `bootstrap.sh` (bezpečný, každý krok nejdřív zjistí stav):
@@ -622,6 +623,7 @@ docker run --rm -e SITE_DOMAIN=example.com -e ACME_EMAIL=a@example.com \
 ```
 
 Po vydání: `curl -sI https://<domena>/cs/projects/login/x | grep -i x-robots` → `noindex, nofollow`.
+V údržbě webu (do minuty po zapnutí): `curl -sI https://<domena>/cs | head -1` → `503`; po vypnutí `200`.
 
 ---
 
