@@ -1,79 +1,84 @@
 {
-    "unreleased": [
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "public",
-            "text": "Maintenance of the website, e-shop, reservations or surveys is reported to search engines as a temporary outage (503), so they keep the pages. The administration and the sign-in are no longer offered to search engines."
-        },
-        {
-            "type": "fixed",
-            "area": "web",
-            "part": "public",
-            "text": "Contact and careers: the checkbox of the forms says that the visitor acknowledges the privacy policy instead of agreeing to the processing - no consent is needed to answer an inquiry."
-        },
-        {
-            "type": "fixed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "Order form: the checkbox says that the client acknowledges the privacy policy instead of agreeing to the processing of personal data."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Company profile: the commercial register entry - it fills the legal documents and is shown in the footers. A field used by a legal document says which one needs it."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Legal documents: what is missing before publishing is listed in the language of the administration and a click leads to the field of the profile or to the section of the text."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "admin",
-            "text": "Legal documents: the preview, the archived versions and the sections are readable in the dark look."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "public",
-            "text": "The cookie bar is shown only when Google Analytics is switched on - necessary cookies need no consent. It offers analytics only, and refusing looks the same as accepting."
-        },
-        {
-            "type": "fixed",
-            "area": "core",
-            "part": "public",
-            "text": "A withdrawn consent stops Google Analytics at once, without reloading the page."
-        },
-        {
-            "type": "changed",
-            "area": "core",
-            "part": "admin",
-            "text": "Requests, applications, orders and reservations say that the visitor confirmed the privacy policy instead of agreeing to the processing."
-        },
-        {
-            "type": "changed",
-            "area": "project-portal",
-            "part": "public",
-            "text": "The order form and its confirmation e-mail say that the order is not binding - the contract is concluded only when signed. Texts edited in the administration stay."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "admin",
-            "text": "Legal documents: every published version can be downloaded as a PDF. The page uses the whole width."
-        },
-        {
-            "type": "added",
-            "area": "core",
-            "part": "public",
-            "text": "The terms and conditions can be downloaded as a PDF."
-        }
-    ],
+    "unreleased": [],
     "releases": [
+        {
+            "version": "v2026.12.5",
+            "date": "2026-12-31",
+            "changes": [
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "Maintenance of the website, e-shop, reservations or surveys is reported to search engines as a temporary outage (503), so they keep the pages. The administration and the sign-in are no longer offered to search engines."
+                },
+                {
+                    "type": "fixed",
+                    "area": "web",
+                    "part": "public",
+                    "text": "Contact and careers: the checkbox of the forms says that the visitor acknowledges the privacy policy instead of agreeing to the processing - no consent is needed to answer an inquiry."
+                },
+                {
+                    "type": "fixed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "Order form: the checkbox says that the client acknowledges the privacy policy instead of agreeing to the processing of personal data."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Company profile: the commercial register entry - it fills the legal documents and is shown in the footers. A field used by a legal document says which one needs it."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Legal documents: what is missing before publishing is listed in the language of the administration and a click leads to the field of the profile or to the section of the text."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Legal documents: the preview, the archived versions and the sections are readable in the dark look."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "The cookie bar is shown only when Google Analytics is switched on - necessary cookies need no consent. It offers analytics only, and refusing looks the same as accepting."
+                },
+                {
+                    "type": "fixed",
+                    "area": "core",
+                    "part": "public",
+                    "text": "A withdrawn consent stops Google Analytics at once, without reloading the page."
+                },
+                {
+                    "type": "changed",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Requests, applications, orders and reservations say that the visitor confirmed the privacy policy instead of agreeing to the processing."
+                },
+                {
+                    "type": "changed",
+                    "area": "project-portal",
+                    "part": "public",
+                    "text": "The order form and its confirmation e-mail say that the order is not binding - the contract is concluded only when signed. Texts edited in the administration stay."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "admin",
+                    "text": "Legal documents: every published version can be downloaded as a PDF. The page uses the whole width."
+                },
+                {
+                    "type": "added",
+                    "area": "core",
+                    "part": "public",
+                    "text": "The terms and conditions can be downloaded as a PDF."
+                }
+            ]
+        },
         {
             "version": "v2026.12.4",
             "date": "2026-12-28",
