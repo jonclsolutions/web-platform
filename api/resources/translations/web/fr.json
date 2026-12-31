@@ -99,6 +99,7 @@
         "group_support": "Assistance",
         "ico_label": "N° d'identification (IČO)",
         "dic_label": "N° de TVA",
+        "register_label": "Registre",
         "contact_header": "Contact",
         "copyright_text": "© {year} Tous droits réservés.",
         "language_label": "Langue"
@@ -682,8 +683,8 @@
         "form_cv_label": "CV",
         "form_cv_placeholder": "Cliquez ou faites glisser un fichier",
         "form_cv_error": "Veuillez joindre votre CV.",
-        "form_gdpr_text": "J'accepte le",
-        "form_gdpr_link_text": "traitement des données personnelles",
+        "form_gdpr_text": "J'ai pris connaissance de la",
+        "form_gdpr_link_text": "politique de confidentialité",
         "form_submit_btn": "Envoyer la candidature",
         "form_submitting": "Envoi en cours…",
         "form_error_generic": "Nous sommes désolés, la candidature n'a pas pu être envoyée. Veuillez réessayer plus tard.",
@@ -734,8 +735,8 @@
             "phone": "Téléphone",
             "message": "Message",
             "attachment": "Pièce jointe",
-            "gdpr_consent": "J'accepte le",
-            "gdpr_link": "traitement des données personnelles"
+            "gdpr_consent": "J'ai pris connaissance de la",
+            "gdpr_link": "politique de confidentialité"
         },
         "options": {
             "placeholder": "Choisissez un sujet…",
@@ -792,6 +793,7 @@
     "tos": {
         "header_main": "Conditions générales",
         "last_update_text": "Dernière mise à jour :",
+        "download_pdf_text": "Télécharger le PDF",
         "more_info_text": "Pour plus d'informations, consultez la",
         "more_info_link_text": "Politique de confidentialité",
         "effective_from_text": "Ces conditions sont en vigueur à compter du {date}.",
@@ -801,7 +803,7 @@
     "cookie_consent": {
         "aria_label": "Paramètres de consentement aux cookies",
         "title": "Nous utilisons des cookies",
-        "description": "Nous utilisons des cookies pour assurer le bon fonctionnement du site et, avec votre consentement, à des fins d'analyse et de marketing. Vous trouverez plus de détails dans notre politique relative aux cookies.",
+        "description": "Les cookies nécessaires permettent au site de fonctionner. Avec votre consentement, nous utilisons aussi des cookies analytiques (Google Analytics) afin d'améliorer le site. Vous pouvez modifier votre choix à tout moment dans la politique de cookies.",
         "policy_link": "Politique de cookies",
         "btn_settings": "Paramètres",
         "btn_necessary_only": "Nécessaires uniquement",
@@ -814,17 +816,9 @@
             "label": "Nécessaires",
             "desc": "Indispensables au fonctionnement de base du site (par ex. la langue choisie et votre choix de cookies). Sans ces cookies, le site ne peut pas fonctionner correctement."
         },
-        "cat_functional": {
-            "label": "Fonctionnels",
-            "desc": "Permettent des fonctions supplémentaires du site et une navigation plus confortable. La langue choisie du site est toujours enregistrée – elle est indispensable."
-        },
         "cat_analytics": {
             "label": "Analytiques",
             "desc": "Nous aident à comprendre comment les visiteurs utilisent le site afin de pouvoir l'améliorer progressivement (par ex. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketing",
-            "desc": "Utilisés pour afficher des publicités plus pertinentes en fonction de vos centres d'intérêt, y compris sur d'autres sites."
         }
     },
     "cookies_policy": {

@@ -52,7 +52,8 @@ class SiteConfigurationTest extends TestCase
     private function company(array $overrides = []): array
     {
         return array_merge([
-            'company_name' => 'Acme s.r.o.', 'ico' => '12345678', 'dic' => 'CZ12345678', 'contact_email' => 'info@acme.cz',
+            'company_name' => 'Acme s.r.o.', 'ico' => '12345678', 'dic' => 'CZ12345678', 'register_entry' => 'C 1, Městský soud v Praze',
+            'contact_email' => 'info@acme.cz',
             'contact_phone' => '+420 111 222 333', 'address' => 'Praha 1', 'brand_tagline' => 'Base', 'google_analytics_id' => 'G-ABC12345',
         ], $overrides);
     }
@@ -131,6 +132,32 @@ class SiteConfigurationTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['ico', 'contact_email', 'contact_phone', 'google_analytics_id']);
         $this->putJson('/api/legal/config/settings', $this->company(['brand_tagline_i18n' => ['cz' => str_repeat('a', 256)]]))
             ->assertStatus(422)->assertJsonValidationErrors(['brand_tagline_i18n']);
+    }
+
+    /**
+     * @description Entry in the register: required when switched on, public, and the profile says which documents
+     *   take data from it.
+     * @input PUT without it switched on / switched off / filled in; drafts GDPR [Commercial register entry] [Company ID],
+     *   TOS [Company ID] [Hosting provider].
+     * @output 422; 200 and null on the public pages; 200 and the entry; needed_by register_entry [GDPR], ico [GDPR, TOS].
+     */
+    public function test_register_entry(): void
+    {
+        $this->signIn($this->userWith(['core-legal-config-view', 'core-legal-config-update']));
+        $this->putJson('/api/legal/config/settings', $this->company(['hidden_fields' => [], 'register_entry' => '']))
+            ->assertStatus(422)->assertJsonValidationErrors(['register_entry']);
+        $this->putJson('/api/legal/config/settings', $this->company(['hidden_fields' => ['register_entry']]))->assertOk();
+        $this->getJson('/api/public/legal/config')->assertOk()->assertJsonPath('data.settings.register_entry', null);
+        $this->putJson('/api/legal/config/settings', $this->company(['hidden_fields' => []]))->assertOk();
+        $this->getJson('/api/public/legal/config')->assertOk()->assertJsonPath('data.settings.register_entry', 'C 1, Městský soud v Praze');
+
+        foreach (['gdpr' => '[Commercial register entry] [Company ID]', 'tos' => '[Company ID] [Hosting provider]'] as $slug => $content) {
+            $type = \App\Models\Legal\DocumentType::firstOrCreate(['slug' => $slug], ['title' => strtoupper($slug)]);
+            \App\Models\Legal\DocumentSection::where('document_type_id', $type->id)->delete();
+            \App\Models\Legal\DocumentSection::create(['document_type_id' => $type->id, 'position' => 1, 'heading' => 'H', 'content' => $content, 'lang' => 'cz']);
+        }
+        $this->getJson('/api/legal/config')->assertOk()
+            ->assertJsonPath('data.needed_by.register_entry', ['GDPR'])->assertJsonPath('data.needed_by.ico', ['GDPR', 'TOS']);
     }
 
     /**

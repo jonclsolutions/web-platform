@@ -99,6 +99,7 @@
         "group_support": "Support",
         "ico_label": "Firmen-ID (IČO)",
         "dic_label": "USt-IdNr.",
+        "register_label": "Register",
         "contact_header": "Kontakt",
         "copyright_text": "© {year} Alle Rechte vorbehalten.",
         "language_label": "Sprache"
@@ -682,8 +683,8 @@
         "form_cv_label": "Lebenslauf",
         "form_cv_placeholder": "Klicken oder Datei hierher ziehen",
         "form_cv_error": "Bitte fügen Sie Ihren Lebenslauf bei.",
-        "form_gdpr_text": "Ich stimme der",
-        "form_gdpr_link_text": "Verarbeitung personenbezogener Daten zu",
+        "form_gdpr_text": "Ich habe die",
+        "form_gdpr_link_text": "Datenschutzerklärung zur Kenntnis genommen",
         "form_submit_btn": "Bewerbung absenden",
         "form_submitting": "Wird gesendet…",
         "form_error_generic": "Leider konnte die Bewerbung nicht gesendet werden. Bitte versuchen Sie es später erneut.",
@@ -734,8 +735,8 @@
             "phone": "Telefon",
             "message": "Nachricht",
             "attachment": "Anhang",
-            "gdpr_consent": "Ich stimme der",
-            "gdpr_link": "Verarbeitung personenbezogener Daten zu"
+            "gdpr_consent": "Ich habe die",
+            "gdpr_link": "Datenschutzerklärung zur Kenntnis genommen"
         },
         "options": {
             "placeholder": "Thema auswählen…",
@@ -792,6 +793,7 @@
     "tos": {
         "header_main": "Allgemeine Geschäftsbedingungen",
         "last_update_text": "Letzte Aktualisierung:",
+        "download_pdf_text": "PDF herunterladen",
         "more_info_text": "Weitere Informationen finden Sie in der",
         "more_info_link_text": "Datenschutzerklärung",
         "effective_from_text": "Diese Bedingungen gelten ab dem {date}.",
@@ -801,7 +803,7 @@
     "cookie_consent": {
         "aria_label": "Cookie-Einwilligungseinstellungen",
         "title": "Wir verwenden Cookies",
-        "description": "Wir verwenden Cookies, um die Funktionalität der Website sicherzustellen, und mit Ihrer Einwilligung auch für Analyse- und Marketingzwecke. Einzelheiten finden Sie in unserer Cookie-Richtlinie.",
+        "description": "Notwendige Cookies brauchen wir, damit die Website funktioniert. Mit Ihrer Einwilligung verwenden wir auch Analyse-Cookies (Google Analytics), um die Website zu verbessern. Ihre Auswahl können Sie jederzeit in der Cookie-Richtlinie ändern.",
         "policy_link": "Cookie-Richtlinie",
         "btn_settings": "Einstellungen",
         "btn_necessary_only": "Nur notwendige",
@@ -814,17 +816,9 @@
             "label": "Notwendig",
             "desc": "Erforderlich für die grundlegende Funktion der Website (z. B. die gewählte Sprache und Ihre Cookie-Auswahl). Ohne diese Cookies kann die Website nicht richtig funktionieren."
         },
-        "cat_functional": {
-            "label": "Funktional",
-            "desc": "Ermöglichen zusätzliche Funktionen der Website und ein komfortableres Surfen. Die gewählte Sprache der Website wird immer gespeichert – sie ist erforderlich."
-        },
         "cat_analytics": {
             "label": "Analyse",
             "desc": "Helfen uns zu verstehen, wie Besucher die Website nutzen, damit wir sie schrittweise verbessern können (z. B. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketing",
-            "desc": "Werden verwendet, um relevantere Werbung basierend auf Ihren Interessen anzuzeigen, auch auf anderen Websites."
         }
     },
     "cookies_policy": {

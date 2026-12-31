@@ -14,6 +14,10 @@
     <h1>{{ t?.header_main }}</h1>
     <p class="last-update">
       <strong>{{ t?.last_update_text }}</strong> {{ data.last_update_date }}
+      @if (pdfUrl && t?.download_pdf_text) {
+        <!-- a plain link: the API answers with a file to download -->
+        <a class="legal-pdf" [href]="pdfUrl" download rel="nofollow">{{ t?.download_pdf_text }}</a>
+      }
     </p>
     @if (data.fallback_lang) {
       <!-- the visitor's language has no published version - another language is shown -->
@@ -22,7 +26,7 @@
 
     <app-legal-document-sections [sections]="data.sections ?? []" [numbered]="!!data.auto_numbering"></app-legal-document-sections>
 
-    @if (page.cookieSettings) {
+    @if (page.cookieSettings && (optionalCookies$ | async)) {
       <p class="legal-note">
         {{ t?.change_settings_text }} <button type="button" class="legal-link-button" (click)="openCookieSettings()">{{ t?.change_settings_link_text }}</button>.
       </p>

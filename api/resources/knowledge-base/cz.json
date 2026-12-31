@@ -1634,7 +1634,7 @@
               "cards": [
                 {
                   "title": "Zásady ochrany osobních údajů (GDPR)",
-                  "text": "Web: /privacy-policy, e-shop: /shop/privacy-policy. Odkazují na ně i formuláře, ve kterých návštěvník dává souhlas."
+                  "text": "Web: /privacy-policy, e-shop: /shop/privacy-policy. Odkazují na ně i formuláře, ve kterých návštěvník potvrzuje, že je bere na vědomí."
                 },
                 {
                   "title": "Obchodní podmínky (TOS)",
@@ -1642,7 +1642,7 @@
                 },
                 {
                   "title": "Cookies",
-                  "text": "Web: /cookies-policy. Na stránce je i tlačítko pro změnu nastavení cookies."
+                  "text": "Web: /cookies-policy. Se zapnutým Google Analytics je na stránce i tlačítko pro změnu nastavení cookies."
                 }
               ]
             },
@@ -1668,7 +1668,7 @@
                 },
                 {
                   "title": "Panel vydání",
-                  "text": "Ukazuje verzi, která platí nyní, verzi naplánovanou na později a zda koncept obsahuje nevydané změny. Je tu datum Platné od, tlačítko Vydat novou verzi, Náhled a Historie verzí."
+                  "text": "Ukazuje verzi, která platí nyní, verzi naplánovanou na později a zda koncept obsahuje nevydané změny. Je tu datum Platné od, tlačítko Vydat novou verzi, Náhled, Historie verzí a Stáhnout PDF."
                 },
                 {
                   "title": "Počet chybějících sekcí",
@@ -1688,7 +1688,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Úpravy sekcí se ukládají jen do konceptu – návštěvníci je nevidí. Teprve tlačítko Vydat novou verzi z konceptu udělá novou verzi (1, 2, 3 …), která platí od zvoleného dne. Vydané verze se už nemění a zůstávají v Historii verzí jako doklad, co v kterém období platilo."
+              "content": "Úpravy sekcí se ukládají jen do konceptu – návštěvníci je nevidí. Teprve tlačítko Vydat novou verzi z konceptu udělá novou verzi (1, 2, 3 …), která platí od zvoleného dne. Vydané verze se už nemění a zůstávají v Historii verzí jako doklad, co v kterém období platilo. Stáhnout PDF uloží verzi, která platí nyní, například jako přílohu smlouvy. Starší verzi stáhnete šipkou v Historii verzí. Koncept PDF nemá. Návštěvníci si na webu mohou stáhnout jen obchodní podmínky."
             },
             {
               "type": "flow",
@@ -1718,7 +1718,7 @@
             {
               "type": "note",
               "highlight": "Údaje firmy v textu",
-              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z [profilu společnosti](/admin/core/settings) (obchodní název, sídlo, IČO, DIČ, e-mail, telefon, adresa webu, den platnosti). Když v profilu některý údaj chybí, panel to ukáže s odkazem na profil a verzi nejde vydat. Zápis v obchodním rejstříku ([Commercial register entry]) a poskytovatele hostingu ([Hosting provider]) napište přímo do textu."
+              "content": "Zástupné údaje v hranatých závorkách (píší se anglicky, stejně jako ve výchozích vzorech) – [Company name], [Registered office], [Company ID], [VAT ID], [Commercial register entry], [Contact e-mail], [Phone], [Website] a [Effective date] – se při vydání doplní z [profilu společnosti](/admin/core/settings) (obchodní název, sídlo, IČO, DIČ, zápis v obchodním rejstříku, e-mail, telefon, adresa webu, den platnosti). Když některý údaj chybí, panel vypíše, co doplnit, a verzi nejde vydat. Kliknutí na údaj otevře profil u správného pole. Poskytovatele hostingu ([Hosting provider]) napište přímo do textu – kliknutí otevře sekci, ve které chybí."
             },
             {
               "type": "alert",
@@ -1929,7 +1929,7 @@
             {
               "type": "note",
               "highlight": "Zásady cookies",
-              "content": "Zásady cookies se zobrazují na webu (/cookies-policy) i v e-shopu (/shop/cookies-policy) a odkazuje na ně lišta cookies obou aplikací. Uveďte v nich, že web i e-shop po souhlasu měří návštěvnost přes Google Analytics."
+              "content": "Zásady cookies se zobrazují na webu (/cookies-policy) i v e-shopu (/shop/cookies-policy) a odkazuje na ně lišta cookies obou aplikací. Lišta se návštěvníkům ukáže jen se zapnutým Google Analytics – bez něj se ukládají jen nezbytné věci, ke kterým souhlas není potřeba. Než Google Analytics zapnete, uveďte ho v těchto zásadách a vydejte novou verzi."
             },
             {
               "type": "note",
@@ -2205,7 +2205,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "Stránka Firemní profil má tři záložky: Firemní údaje (název, IČO, DIČ, kontakty, adresa), Značka (logo a slogan) a Sociální sítě a měření (odkazy na profily, Google Analytics). Jsou tu jen údaje firmy jako celku - vidí je návštěvníci webu, e-shopu i portálu a jsou v e-mailech. Copyright v patičce je text každé aplikace (Texty webu, Texty e-shopu). Jak dlouho se uchovávají osobní údaje, nastavíte na stránce Právní dokumenty, záložka Retence dat."
+              "content": "Stránka Firemní profil má tři záložky: Firemní údaje (název, IČO, DIČ, zápis v obchodním rejstříku, kontakty, adresa), Značka (logo a slogan) a Sociální sítě a měření (odkazy na profily, Google Analytics). Jsou tu jen údaje firmy jako celku - vidí je návštěvníci webu, e-shopu i portálu a jsou v e-mailech. Copyright v patičce je text každé aplikace (Texty webu, Texty e-shopu). Jak dlouho se uchovávají osobní údaje, nastavíte na stránce Právní dokumenty, záložka Retence dat."
             },
             {
               "type": "text",
@@ -2260,8 +2260,12 @@
                   "text": "Identifikační a daňové číslo firmy."
                 },
                 {
+                  "title": "Zápis v obchodním rejstříku",
+                  "text": "Spisová značka a soud, například „C 52450, Městský soud v Praze“ (živnostník úřad, u kterého je zapsaný). Firma ho musí na webu uvádět - je v patičce a v právních dokumentech ([Commercial register entry])."
+                },
+                {
                   "title": "Telefon a Adresa",
-                  "text": "Kontaktní telefon a adresa sídla nebo provozovny."
+                  "text": "Kontaktní telefon a celá adresa sídla: ulice a číslo, PSČ a město. U pole, ze kterého berou údaje právní dokumenty, je napsané, pro které je potřebné."
                 }
               ]
             },
@@ -2372,7 +2376,7 @@
               "cards": [
                 {
                   "title": "Google Analytics 4 - Measurement ID",
-                  "text": "Identifikátor měření Google Analytics ve tvaru G-XXXXXXXXXX - jeden pro celou doménu, měří web i e-shop. Měření se spustí jen u návštěvníka, který v liště cookies souhlasí s analytickými cookies (souhlas platí pro web i e-shop). Prázdné nebo vypnuté pole = žádné měření."
+                  "text": "Identifikátor měření Google Analytics ve tvaru G-XXXXXXXXXX - jeden pro celou doménu, měří web i e-shop. Měření se spustí jen u návštěvníka, který v liště cookies souhlasí s analytickými cookies (souhlas platí pro web i e-shop). Prázdné nebo vypnuté pole = žádné měření a žádná lišta cookies."
                 }
               ]
             }

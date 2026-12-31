@@ -116,6 +116,14 @@ a:hover {
   padding-top: 14px;
 }
 
+/* Link to the PDF beside the date of the last update. */
+.legal-pdf {
+  display: inline-block;
+  margin-left: 14px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 /*
     @module: Notes of the document
     @description: Paragraphs under the sections (change cookie settings, more information); the

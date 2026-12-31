@@ -219,7 +219,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "A reservation holds the name, e-mail, phone and note of the visitor. The detail shows the proof of the consent to the processing (time and version of the privacy policy); reservations entered by the administration have no consent - you process the data to handle the reservation."
+              "content": "A reservation holds the name, e-mail, phone and note of the visitor. The detail shows the proof that the privacy policy was confirmed (time and version of the privacy policy); reservations entered by the administration have no consent - you process the data to handle the reservation."
             },
             {
               "type": "text",

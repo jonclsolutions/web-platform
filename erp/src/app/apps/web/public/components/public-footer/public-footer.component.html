@@ -59,7 +59,7 @@
           }
         </div>
 
-        @if (settings.ico || settings.dic) {
+        @if (settings.ico || settings.dic || settings.register_entry) {
           <div class="footer-company-meta">
             @if (settings.ico) {
               <span class="footer-meta-item">
@@ -71,6 +71,12 @@
               <span class="footer-meta-item">
                 <span class="footer-meta-label">{{ t.dic_label }}</span>
                 <span class="footer-meta-val">{{ settings.dic }}</span>
+              </span>
+            }
+            @if (settings.register_entry) {
+              <span class="footer-meta-item">
+                <span class="footer-meta-label">{{ t.register_label }}</span>
+                <span class="footer-meta-val">{{ settings.register_entry }}</span>
               </span>
             }
           </div>

@@ -22,6 +22,8 @@
  *   language is not complete - the language tabs and the brand tab count them (orange for a
  *   language visitors see, grey for a switched-off one), the field says it is missing.
  *   `?tab=brand&lang=de` (the window Jazyky of the text editors) opens the language.
+ * @note A field used by a legal document says which one needs it (`needed_by` of the API); `?field=address`
+ *   (the link of the legal documents) puts the cursor into the field.
  * @note Leaving the page with unsaved edits asks first (unsavedTextsGuard of the route,
  *   `confirmLeave()`); closing / reloading the browser tab is asked by the browser (beforeunload).
  * @note The administration has no editable browser titles (2026-11): its tab title is a text of
@@ -39,7 +41,7 @@
  * - AdminNotificationsService: the orange / grey dots of the missing texts follow a save at once.
  */
 
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
+import { Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
@@ -53,7 +55,7 @@ import { ResourceCacheService } from '../../../core/services/resource-cache.serv
 import { environment } from '../../../../environments/environment';
 import { CompanyOptionalField, LangMeta, SiteSetting, SocialLink } from './';
 import {
-  I18N_FIELD_TEXTS, SETTINGS_TABS, SettingsTab, TAB_TOGGLES, fieldOn, isWebUrl, mergeSocialLinks, missingTextsIn,
+  I18N_FIELD_TEXTS, SETTINGS_TABS, SettingsTab, TAB_FIELDS, TAB_TOGGLES, fieldOn, isWebUrl, mergeSocialLinks, missingTextsIn,
   settingsForTab, settingsTabDirty, socialLinkDirty, takeSavedTab, textMissing,
 } from './settings-form';
 import { AdminNotificationsService } from '../../../core/services/admin-notifications.service';
@@ -93,7 +95,7 @@ type SaveResult =
 /** @returns Empty company details (before the first load). */
 function emptySettings(): SiteSetting {
   return {
-    company_name: '', brand_name: '', ico: '', dic: '',
+    company_name: '', brand_name: '', ico: '', dic: '', register_entry: null,
     google_analytics_id: null,
     contact_email: '', contact_phone: '',
     address: '',
@@ -130,6 +132,8 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
   private resourceCache = inject(ResourceCacheService);
   /** Route of the page - the open tab is its `tab` query parameter, a language its `lang`. */
   private readonly tabRoute = inject(ActivatedRoute);
+  /** Element of the page - to find the field of `?field=`. */
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Notifications of the admin - refreshed after the texts are saved. */
   private readonly notifications = inject(AdminNotificationsService);
   /** Language named in the address (`?lang=`) before the languages are loaded. */
@@ -150,11 +154,17 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
   /** Stored company details (last load / save) - the base of the unsaved-changes checks. */
   private saved: SiteSetting = emptySettings();
 
+  /** Field => titles of the legal documents that cannot be published without it (from the API). */
+  neededBy: Partial<Record<string, string[]>> = {};
+  /** Field named in the address (`?field=`, a link of the legal documents) until it is focused. */
+  private requestedField: string | null = null;
+
   /** Label key (strings.field_*) of every optional field - order of the validation message. */
   private readonly optionalFieldLabels: Record<CompanyOptionalField, string> = {
     brand_tagline: 'field_brand_tagline',
     ico: 'field_ico',
     dic: 'field_dic',
+    register_entry: 'field_register',
     google_analytics_id: 'field_ga_label',
     contact_phone: 'field_phone',
     address: 'field_address',
@@ -196,6 +206,8 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
     this.tabRoute.queryParamMap.pipe(Core.takeUntil(this.destroy$)).subscribe(params => {
       const tab = params.get('tab') as SettingsTab | null;
       this.activeTab = tab && ADDRESS_TABS.includes(tab) ? tab : 'company';
+      this.requestedField = params.get('field');
+      this.focusRequestedField();
       const lang = params.get('lang');
       if (lang) {
         this.requestedLang = lang.toLowerCase();
@@ -410,6 +422,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
 
     const dirtyTabs = SETTINGS_TABS.filter(tab => settingsTabDirty(this.settings, this.saved, tab));
     this.saved = this.normalize(config?.settings);
+    this.neededBy = config?.needed_by ?? {};
     let form = this.withI18nDefaults(this.settings);
     for (const tab of SETTINGS_TABS) {
       if (!dirtyTabs.includes(tab)) form = takeSavedTab(form, this.saved, tab);
@@ -424,6 +437,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
     this.loading = false;
     this.errorMessage = null;
     this.cd.markForCheck();
+    this.focusRequestedField();
   }
 
   /** @description Opens the language named in the address once it is one of the languages. */
@@ -547,6 +561,41 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
    */
   isFieldOn(field: CompanyOptionalField): boolean {
     return fieldOn(this.settings, field);
+  }
+
+  /**
+   * @description Note at a field the legal documents take data from.
+   * @param field Field of the company details.
+   * @returns "Needed to publish: GDPR, TOS"; empty when no document uses the field.
+   */
+  neededNote(field: string): string {
+    const documents = this.neededBy[field] ?? [];
+    return documents.length ? this.t('needed_by_note').replace('{documents}', documents.join(', ')) : '';
+  }
+
+  /**
+   * @description Whether a document waits for the field: it is used and empty or switched off.
+   * @param field Optional field of the company details.
+   * @returns True = the note is highlighted.
+   */
+  isNeededMissing(field: CompanyOptionalField): boolean {
+    return !!this.neededBy[field]?.length && (!this.isFieldOn(field) || !String(this.settings[field] ?? '').trim());
+  }
+
+  /**
+   * @description Shows the field of `?field=` and puts the cursor into it once the form is drawn (into its
+   *   checkbox when the field is switched off).
+   */
+  private focusRequestedField(): void {
+    const field = this.requestedField;
+    if (!field || !this.loaded || !TAB_FIELDS.company.includes(field as keyof SiteSetting)) return;
+    this.requestedField = null;
+    setTimeout(() => {
+      const input = this.host.nativeElement.querySelector(`input[name="${field}"]`) as HTMLInputElement | null;
+      const target = input?.disabled ? input.closest('.ws-field')?.querySelector<HTMLInputElement>('.ws-field-toggle') : input;
+      target?.scrollIntoView({ block: 'center' });
+      target?.focus({ preventScroll: true });
+    });
   }
 
   /**
@@ -680,6 +729,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
       fd.append('brand_tagline_i18n', JSON.stringify(body.brand_tagline_i18n ?? {}));
       fd.append('ico', body.ico ?? '');
       fd.append('dic', body.dic ?? '');
+      fd.append('register_entry', body.register_entry ?? '');
       fd.append('google_analytics_id', body.google_analytics_id ?? '');
       fd.append('contact_email', body.contact_email ?? '');
       fd.append('contact_phone', body.contact_phone ?? '');
@@ -695,6 +745,7 @@ export class SettingsComponent extends BaseDataComponent<any> implements OnInit,
       brand_tagline_i18n: body.brand_tagline_i18n ?? {},
       ico: body.ico,
       dic: body.dic,
+      register_entry: body.register_entry?.trim() || null,
       google_analytics_id: body.google_analytics_id || null,
       contact_email: body.contact_email,
       contact_phone: body.contact_phone,

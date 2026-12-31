@@ -78,6 +78,13 @@
     @description: Checkbox "show on the website" inside the label (clicking the text toggles it);
         the text field is tied to the label through aria-labelledby.
   -->
+  <!-- Which legal documents need the field (highlighted while it is empty or switched off). -->
+  <ng-template #neededBy let-field="field">
+    @if (neededNote(field); as note) {
+      <p class="ws-field-note" [class.ws-field-note--missing]="isNeededMissing(field)">{{ note }}</p>
+    }
+  </ng-template>
+
   <ng-template #toggleLabel let-field="field" let-label="label" let-lang="lang">
     <label class="ws-label ws-label--toggle" [id]="'settings-label-' + field">
       <input type="checkbox" class="ws-field-toggle"
@@ -139,6 +146,7 @@
                   <input class="ws-input" type="tel" [(ngModel)]="settings.contact_phone" name="contact_phone"
                          aria-labelledby="settings-label-contact_phone" autocomplete="tel"
                          [disabled]="!isFieldOn('contact_phone')" [placeholder]="strings.field_phone_placeholder">
+                  <ng-container *ngTemplateOutlet="neededBy; context: { field: 'contact_phone' }"></ng-container>
                 </div>
 
                 <div class="ws-field" [class.ws-field--off]="!isFieldOn('ico')">
@@ -146,6 +154,7 @@
                   <input class="ws-input" type="text" [(ngModel)]="settings.ico" name="ico"
                          aria-labelledby="settings-label-ico" inputmode="numeric"
                          [disabled]="!isFieldOn('ico')" [placeholder]="strings.field_ico_placeholder">
+                  <ng-container *ngTemplateOutlet="neededBy; context: { field: 'ico' }"></ng-container>
                 </div>
 
                 <div class="ws-field" [class.ws-field--off]="!isFieldOn('dic')">
@@ -153,13 +162,25 @@
                   <input class="ws-input" type="text" [(ngModel)]="settings.dic" name="dic"
                          aria-labelledby="settings-label-dic"
                          [disabled]="!isFieldOn('dic')" [placeholder]="strings.field_dic_placeholder">
+                  <ng-container *ngTemplateOutlet="neededBy; context: { field: 'dic' }"></ng-container>
+                </div>
+
+                <div class="ws-field ws-field-full" [class.ws-field--off]="!isFieldOn('register_entry')">
+                  <ng-container *ngTemplateOutlet="toggleLabel; context: { field: 'register_entry', label: strings.field_register }"></ng-container>
+                  <input class="ws-input" type="text" [(ngModel)]="settings.register_entry" name="register_entry" maxlength="255"
+                         aria-labelledby="settings-label-register_entry" aria-describedby="settings-register-note"
+                         [disabled]="!isFieldOn('register_entry')" [placeholder]="strings.field_register_placeholder">
+                  <p class="ws-field-note" id="settings-register-note">{{ strings.register_note }}</p>
+                  <ng-container *ngTemplateOutlet="neededBy; context: { field: 'register_entry' }"></ng-container>
                 </div>
 
                 <div class="ws-field ws-field-full" [class.ws-field--off]="!isFieldOn('address')">
                   <ng-container *ngTemplateOutlet="toggleLabel; context: { field: 'address', label: strings.field_address }"></ng-container>
                   <input class="ws-input" type="text" [(ngModel)]="settings.address" name="address"
-                         aria-labelledby="settings-label-address" autocomplete="street-address"
+                         aria-labelledby="settings-label-address" autocomplete="street-address" aria-describedby="settings-address-note"
                          [disabled]="!isFieldOn('address')" [placeholder]="strings.field_address_placeholder">
+                  <p class="ws-field-note" id="settings-address-note">{{ strings.address_note }}</p>
+                  <ng-container *ngTemplateOutlet="neededBy; context: { field: 'address' }"></ng-container>
                 </div>
               </div>
             </fieldset>

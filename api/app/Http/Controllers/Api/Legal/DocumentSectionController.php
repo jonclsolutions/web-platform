@@ -15,7 +15,8 @@
  *   - update refuses (409) a section changed meanwhile by somebody else (expected_updated_at),
  *     unless the admin chose to overwrite (the field left out);
  *   - publicShow: the version that applies today in the visitor's language, else Czech, else any
- *     language (`fallback_lang` tells the page to say so); 404 while nothing is published.
+ *     language (`fallback_lang` tells the page to say so); 404 while nothing is published;
+ *   - publicPdf: the same version as a PDF (terms only - LegalDocumentPdf::PUBLIC_SLUGS).
  * @dependencies DocumentSection, DocumentType, LegalDocuments, LogsActivity (CoreLog).
  */
 
@@ -28,12 +29,14 @@ use App\Models\Core\CoreLog;
 use App\Http\Resources\Legal\DocumentSectionResource;
 use App\Http\Requests\Legal\DocumentSection\StoreDocumentSectionRequest;
 use App\Http\Requests\Legal\DocumentSection\UpdateDocumentSectionRequest;
+use App\Support\Legal\LegalDocumentPdf;
 use App\Support\Legal\LegalDocuments;
 use App\Support\Http\RequestText;
 use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -246,10 +249,7 @@ class DocumentSectionController extends Controller
         if (!$documentType) {
             return response()->json(['message' => 'Document not found.'], 404);
         }
-        $lang = RequestText::of($request, 'lang', LegalDocuments::FALLBACK_LANG);
-        if (!preg_match('/^[a-z]{2}$/', $lang)) {
-            $lang = LegalDocuments::FALLBACK_LANG;
-        }
+        $lang = $this->visitorLang($request);
 
         $version = LegalDocuments::forVisitor($documentType->id, $lang);
         if ($version === null) {
@@ -271,5 +271,31 @@ class DocumentSectionController extends Controller
             'auto_numbering'   => $version->auto_numbering,
             'sections'         => $sections,
         ]);
+    }
+
+    /**
+     * @description The published version of a document for a visitor as a PDF - the same version as publicShow().
+     * @param Request $request `lang`.
+     * @param string $slug One of LegalDocumentPdf::PUBLIC_SLUGS.
+     * @return JsonResponse|Response application/pdf; 404 for another document or when nothing is published.
+     */
+    public function publicPdf(Request $request, string $slug): JsonResponse|Response
+    {
+        $type = in_array($slug, LegalDocumentPdf::PUBLIC_SLUGS, true) ? DocumentType::where('slug', $slug)->first() : null;
+        $version = $type ? LegalDocuments::forVisitor($type->id, $this->visitorLang($request)) : null;
+
+        return $version ? LegalDocumentPdf::download($version) : response()->json(['message' => 'Document not found.'], 404);
+    }
+
+    /**
+     * @description Language of the visitor (2 lowercase letters, default Czech).
+     * @param Request $request `lang`.
+     * @return string
+     */
+    private function visitorLang(Request $request): string
+    {
+        $lang = RequestText::of($request, 'lang', LegalDocuments::FALLBACK_LANG);
+
+        return preg_match('/^[a-z]{2}$/', $lang) ? $lang : LegalDocuments::FALLBACK_LANG;
     }
 }

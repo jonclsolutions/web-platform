@@ -24,6 +24,7 @@
         "address_label": "Address",
         "ico_label": "Company ID",
         "dic_label": "VAT ID",
+        "register_label": "Register",
         "quick_links_header": "Quick links",
         "contact_header": "Contact",
         "email_label": "E-mail",
@@ -552,6 +553,7 @@
     "tos": {
         "header_main": "Terms and conditions",
         "last_update_text": "Last updated:",
+        "download_pdf_text": "Download PDF",
         "more_info_text": "You will find more information in the",
         "more_info_link_text": "Privacy policy",
         "effective_from_text": "These terms are effective from {date}.",
@@ -573,7 +575,7 @@
     "cookie_consent": {
         "aria_label": "Cookie consent settings",
         "title": "We use cookies",
-        "description": "We use cookies to make the shop work and, with your consent, also for analytics and marketing. You will find the details in our cookie policy.",
+        "description": "We need necessary cookies for the shop to work. With your consent we also use analytics cookies (Google Analytics) to learn how to improve it. You can change your choice at any time in the cookie policy.",
         "policy_link": "Cookie policy",
         "btn_settings": "Settings",
         "btn_necessary_only": "Necessary only",
@@ -586,17 +588,9 @@
             "label": "Necessary",
             "desc": "Needed for the basic functions of the shop (e.g. the cart, the chosen language and your cookie choice). The shop cannot work properly without these cookies."
         },
-        "cat_functional": {
-            "label": "Functional",
-            "desc": "Allow extra functions of the shop and more convenient shopping. The chosen language of the shop is always stored – it is one of the necessary ones."
-        },
         "cat_analytics": {
             "label": "Analytics",
-            "desc": "Help us understand how visitors use the shop so that we can keep improving it (e.g. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketing",
-            "desc": "Used to show more relevant advertising based on your interests, also on other websites."
+            "desc": "Help us understand how visitors use the shop so that we can improve it. We use Google Analytics by Google Ireland Limited, the cookies _ga and _ga_* last up to 2 years."
         }
     },
     "cookies_policy": {

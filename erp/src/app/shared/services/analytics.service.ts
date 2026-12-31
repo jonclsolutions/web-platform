@@ -19,8 +19,8 @@
  *    regardless of whether the Measurement ID is known yet.
  * 2) The gtag.js script is injected only when BOTH conditions are met: the Measurement ID is
  *    known AND the user accepted the "Analytics" category.
- * 3) On any further consent change a `consent update` signal is sent - the script is not
- *    removed, GA only stops / starts collecting data by the signal.
+ * 3) On any further consent change a `consent update` signal is sent - the script is not removed;
+ *    a withdrawn consent switches it off (`ga-disable-<ID>`), a new one on again.
  * @note Off in the visual text editor of the admin (PublicTextEditorService.active): a look of
  *   the administrator into the editor is not a visit - no script, no consent state.
  * @note Audit of the public part (2026-11):
@@ -86,6 +86,7 @@ export class AnalyticsService {
     // 3) React to (any) change of the VALID consent - also repeated.
     this.cookieConsentService.validConsent$.subscribe(consent => {
       this.updateConsentState(consent);
+      this.switchCollecting(!!consent?.analytics);
       if (consent && !consent.analytics) this.clearAnalyticsCookies();
       this.maybeLoadGtag();
     });
@@ -108,17 +109,26 @@ export class AnalyticsService {
 
   /**
    * @description Updates the Consent Mode signals by the current consent state.
-   *              Marketing cookies drive the ad_* signals, analytics drive analytics_storage.
+   *              Only analytics_storage follows the visitor; advertising is never allowed (the site has none).
    */
   private updateConsentState(consent: CookieConsentState | null): void {
     if (!consent) return;
 
     this.gtag('consent', 'update', {
       analytics_storage: consent.analytics ? 'granted' : 'denied',
-      ad_storage: consent.marketing ? 'granted' : 'denied',
-      ad_user_data: consent.marketing ? 'granted' : 'denied',
-      ad_personalization: consent.marketing ? 'granted' : 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied',
     });
+  }
+
+  /**
+   * @description Stops gtag.js already loaded in this document at once when the consent is withdrawn or runs
+   *   out - without it the script would go on sending signals without cookies until the page is left.
+   * @param allowed The visitor agrees with analytics.
+   */
+  private switchCollecting(allowed: boolean): void {
+    if (this.gaLoaded && this.measurementId) (window as any)[`ga-disable-${this.measurementId}`] = !allowed;
   }
 
   /**

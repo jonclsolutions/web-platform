@@ -27,14 +27,16 @@ export interface LegalPageDefinition {
   cookieSettings: boolean;
   /** "More information" paragraph linking the privacy policy. */
   privacyLink: boolean;
+  /** Link to the PDF (LegalDocumentPdf::PUBLIC_SLUGS of the API). */
+  pdf: boolean;
 }
 
 /** @description Pages of the legal documents. */
 export const LEGAL_PAGES: Record<LegalDocumentSlug, LegalPageDefinition> = {
-  gdpr:    { path: 'privacy-policy', translationKey: 'privacy_policy', cookieSettings: false, privacyLink: false },
-  tos:     { path: 'tos',            translationKey: 'tos',            cookieSettings: false, privacyLink: true },
-  cookies: { path: 'cookies-policy', translationKey: 'cookies_policy', cookieSettings: true,  privacyLink: true },
-  accessibility: { path: 'accessibility', translationKey: 'accessibility_statement', cookieSettings: false, privacyLink: false },
+  gdpr:    { path: 'privacy-policy', translationKey: 'privacy_policy', cookieSettings: false, privacyLink: false, pdf: false },
+  tos:     { path: 'tos',            translationKey: 'tos',            cookieSettings: false, privacyLink: true, pdf: true },
+  cookies: { path: 'cookies-policy', translationKey: 'cookies_policy', cookieSettings: true,  privacyLink: true, pdf: false },
+  accessibility: { path: 'accessibility', translationKey: 'accessibility_statement', cookieSettings: false, privacyLink: false, pdf: false },
 };
 
 /** @description Route data key with the document of the page. */

@@ -23,6 +23,9 @@
           @if (siteSettings.dic) {
             <p><strong>{{ t?.dic_label }}:</strong> {{ siteSettings.dic }}</p>
           }
+          @if (siteSettings.register_entry) {
+            <p><strong>{{ t?.register_label }}:</strong> {{ siteSettings.register_entry }}</p>
+          }
         }
         <div class="social-links">
           @for (link of socialLinks; track link.url) {

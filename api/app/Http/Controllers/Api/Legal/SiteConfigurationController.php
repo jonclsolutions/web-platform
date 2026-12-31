@@ -47,13 +47,15 @@ class SiteConfigurationController extends Controller
     /**
      * Fetches current corporate settings and social media configuration.
      *
-     * @return JsonResponse Returns configuration settings and ordered social links.
+     * @return JsonResponse Returns configuration settings, ordered social links and the documents using the fields.
      */
     public function index(): JsonResponse
     {
         return $this->respond([
             'settings'     => SiteSetting::first(),
             'social_links' => SocialLink::orderBy('position', 'asc')->get(),
+            // field => titles of the documents that cannot be published without it
+            'needed_by'    => (object) LegalDocuments::profileFieldsInUse(),
         ]);
     }
 
@@ -78,6 +80,7 @@ class SiteConfigurationController extends Controller
             'brand_name'           => 'nullable|string|max:255',
             'ico'                  => $rule('ico', 'required|string|max:20'),
             'dic'                  => $rule('dic', 'required|string|max:20'),
+            'register_entry'       => $rule('register_entry', 'required|string|max:255'),
             'google_analytics_id'  => $rule('google_analytics_id', 'required|string|max:20|regex:/^G-[A-Z0-9]{6,10}$/'),
             'brand_tagline'        => 'nullable|string|max:255',
             'brand_tagline_i18n'   => 'nullable',

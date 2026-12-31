@@ -64,6 +64,10 @@ přeskočí (pending), místo aby selhal. `tests/module_removal/check.sh <id>|al
 testy (sady API Core, Other a zbývající aplikace; všechny specy erp) v kopii repozitáře bez
 aplikace – viz [docs/architecture.md](../architecture.md).
 
+**Obrázky v testech:** Chrome kóduje `canvas.toBlob` až ve chvíli, kdy je stránka v klidu – na vytíženém serveru čeká
+sekundu i déle na každý obrázek a test nestihne limit 5 s. Proto `erp/src/testing/canvas-setup.ts` (načítá se sám před
+všemi specy) kóduje hned. Aplikace samotná se nemění.
+
 ## Spouštění
 
 **V Dockeru (běžný způsob):** vývojový image má vše (PHP 8.5 + pcov, Node.js, Chromium) –

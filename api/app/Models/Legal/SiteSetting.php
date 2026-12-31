@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  *   registered name is used (displayName()) - e-mail headings, Contact page, tab title, SEO.
  * @property string $ico The company identification number.
  * @property string $dic The tax identification number.
+ * @property string|null $register_entry Entry in the commercial / trade register, e.g. "C 52450, Městský soud v Praze".
  * @property string|null $google_analytics_id GA4 Measurement ID (format "G-XXXXXXXXXX").
  * @property array $brand_tagline_i18n Internationalized brand taglines.
  * @property array<int, string>|null $hidden_fields Keys of the switched-off fields (HIDEABLE_FIELDS).
@@ -46,6 +47,7 @@ class SiteSetting extends Model
         'brand_tagline'       => ['brand_tagline', 'brand_tagline_i18n'],
         'ico'                 => ['ico'],
         'dic'                 => ['dic'],
+        'register_entry'      => ['register_entry'],
         'google_analytics_id' => ['google_analytics_id'],
         'contact_phone'       => ['contact_phone'],
         'address'             => ['address'],
@@ -68,6 +70,7 @@ class SiteSetting extends Model
         'brand_name',
         'ico',
         'dic',
+        'register_entry',
         'google_analytics_id',
         'brand_tagline',
         'brand_tagline_i18n',

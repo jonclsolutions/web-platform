@@ -12,7 +12,8 @@
     "language_label": "Jazyk",
     "copyright_text": "© {year} Všechna práva vyhrazena.",
     "ico_label": "IČO",
-    "dic_label": "DIČ"
+    "dic_label": "DIČ",
+    "register_label": "Rejstřík"
   },
   "list": {
     "heading": "Rezervace",

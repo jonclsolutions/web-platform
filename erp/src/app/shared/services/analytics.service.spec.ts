@@ -29,8 +29,8 @@ describe('AnalyticsService', () => {
   let scripts: HTMLScriptElement[];
   /** dataLayer entries as plain arrays (the service pushes `arguments` objects, like gtag()). */
   const layer = () => ((window as any).dataLayer as ArrayLike<unknown>[]).map(e => Array.from(e));
-  const consent = (analytics: boolean, marketing = false): CookieConsentState =>
-    ({ necessary: true, functional: false, analytics, marketing, timestamp: '', version: 1 });
+  const consent = (analytics: boolean): CookieConsentState =>
+    ({ necessary: true, functional: false, analytics, marketing: false, timestamp: '', version: 1 });
 
   beforeEach(() => {
     delete (window as any).dataLayer;
@@ -72,9 +72,9 @@ describe('AnalyticsService', () => {
   });
 
   /**
-   * @description Analytics consent + id → gtag script once with js / config entries; marketing
-   *   choices map to the ad_* signals; a later id change does not load a second script.
-   * @input consent analytics only; id G-1; consent analytics + marketing; id G-2.
+   * @description Analytics consent + id → gtag script once with js / config entries; the ad_*
+   *   signals stay denied; a later id change does not load a second script.
+   * @input consent analytics; id G-1; id G-2.
    * @output 1 script ?id=G-1; consent update granted/denied; config G-1; still 1 script.
    */
   it('loads gtag once after analytics consent', () => {
@@ -90,11 +90,34 @@ describe('AnalyticsService', () => {
     expect(layer()).toContain(['config', 'G-1']);
     expect(layer().some(e => e[0] === 'js' && e[1] instanceof Date)).toBeTrue();
 
-    consent$.next(consent(true, true));
-    expect(layer()).toContain(['consent', 'update', { analytics_storage: 'granted', ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' }]);
     settings$.next({ settings: { google_analytics_id: 'G-2' } });
     settings$.next({ settings: {} });
     expect(scripts.length).toBe(1);
+  });
+
+  /**
+   * @description A consent withdrawn while the script is loaded switches it off at once (no signals without
+   *   cookies until the page is left); a new consent switches it on again.
+   * @input consent, id G-9; consent refused; no valid consent; consent again.
+   * @output ga-disable-G-9: false / unset before; true; true; false; one script.
+   */
+  it('stops a loaded script when the consent is withdrawn', () => {
+    const off = () => !!(window as any)['ga-disable-G-9'];
+    try {
+      service.init();
+      settings$.next({ settings: { google_analytics_id: 'G-9' } });
+      consent$.next(consent(true));
+      expect(off()).toBeFalse();
+      consent$.next(consent(false));
+      expect(off()).toBeTrue();
+      consent$.next(null);
+      expect(off()).toBeTrue();
+      consent$.next(consent(true));
+      expect(off()).toBeFalse();
+      expect(scripts.length).toBe(1);
+    } finally {
+      delete (window as any)['ga-disable-G-9'];
+    }
   });
 
   /**

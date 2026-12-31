@@ -355,6 +355,8 @@
   border-style: dashed;
   cursor: not-allowed;
 }
+/* The example in an empty field is not a value - only a stored value is struck through */
+.ws-field--off .ws-input:placeholder-shown { text-decoration: none; }
 
 .ws-input,
 .ws-textarea {
@@ -402,6 +404,8 @@
   line-height: 1.5;
   color: var(--color-zinc-500);
 }
+/* A legal document waits for the field */
+.ws-field-note--missing { color: var(--color-amber-700, #b45309); }
 .ws-textarea {
   resize: vertical;
   min-height: 74px;

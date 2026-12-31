@@ -8,7 +8,7 @@
  * @description Placeholders of the legal document templates ([Company name], [VAT ID] …) filled in
  *   from the company profile when a version is published (and in its preview), so visitors never
  *   see a bracket. A known placeholder without a value (an empty field, or one the profile does not
- *   keep - [Commercial register entry], [Hosting provider]) is reported by unresolved(): the
+ *   keep - [Hosting provider]) is reported by unresolved(): the
  *   version cannot be published until the text is written instead of it. Another text in
  *   brackets (e.g. "[masked]") is left alone.
  * @note [Effective date] = the date from which the published version applies (d.m.Y).
@@ -31,7 +31,7 @@ final class LegalPlaceholders
         'Phone'                     => 'contact_phone',
         'Website'                   => null,
         'Effective date'            => null,
-        'Commercial register entry' => null,
+        'Commercial register entry' => 'register_entry',
         'Hosting provider'          => null,
         // Accessibility statement: only the operator knows how the e-shop was checked and what does not work.
         'Accessibility check'           => null,
@@ -99,6 +99,18 @@ final class LegalPlaceholders
         }
 
         return array_keys($found);
+    }
+
+    /**
+     * @description Columns of the company profile a text takes data from.
+     * @param string|null $text Heading or content with placeholders.
+     * @return list<string> Columns, e.g. ['company_name', 'ico'].
+     */
+    public static function profileFields(?string $text): array
+    {
+        preg_match_all(self::pattern(), (string) $text, $m);
+
+        return array_values(array_unique(array_filter(array_map(fn (string $name) => self::PROFILE_FIELDS[$name], $m[1]))));
     }
 
     /**

@@ -197,7 +197,7 @@
               "steps": [
                 {
                   "label": "Formulář na webu",
-                  "text": "Návštěvník na stránce Kontakt vybere téma, vyplní kontaktní e-mail, telefon a popis požadavku a potvrdí souhlas se zpracováním osobních údajů – bez souhlasu server poptávku nepřijme. Formulář je chráněný proti robotům a proti zahlcení; pole, které server odmítne (třeba telefon v neplatném tvaru), formulář označí přímo pod ním.",
+                  "text": "Návštěvník na stránce Kontakt vybere téma, vyplní kontaktní e-mail, telefon a popis požadavku a potvrdí, že bere na vědomí zásady ochrany osobních údajů – bez potvrzení server poptávku nepřijme. Formulář je chráněný proti robotům a proti zahlcení; pole, které server odmítne (třeba telefon v neplatném tvaru), formulář označí přímo pod ním.",
                   "active": true
                 },
                 {
@@ -782,7 +782,7 @@
                 },
                 {
                   "title": "Lišta cookies a nabídka jazyka",
-                  "text": "Na webu se ukazují jen novým návštěvníkům, proto mají v seznamu stránek editoru vlastní položku (poslední). Ukáže hlavní stránku s lištou cookies i nabídkou jazyka; texty upravíte kliknutím, Nastavení přepne na panel kategorií. Ostatní tlačítka tu nic neuloží."
+                  "text": "Na webu se ukazují jen novým návštěvníkům (lišta cookies jen se zapnutým Google Analytics), proto mají v seznamu stránek editoru vlastní položku (poslední). Ukáže hlavní stránku s lištou cookies i nabídkou jazyka; texty upravíte kliknutím, Nastavení přepne na panel kategorií. Ostatní tlačítka tu nic neuloží."
                 },
                 {
                   "title": "Titulek v prohlížeči",
@@ -1178,7 +1178,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Uchazeč na detailu pracovní pozice vyplní jméno, příjmení, e-mail, telefon, průvodní zprávu (nejvýš 5 000 znaků), přiloží životopis (jeden soubor do 20 MB - PDF, Word, ODT, Pages, RTF, TXT, obrázek nebo archiv) a potvrdí souhlas se zpracováním osobních údajů. Žádost se uloží se stavem Nový uchazeč a pozicí, na kterou reagoval – server ji bere z pozice na webu, takže na skrytou nebo smazanou pozici žádost neprojde (uchazeč dostane vysvětlení). Uchazeči se automaticky nic neposílá. Formulář je chráněný proti robotům; v režimu údržby webu nefunguje."
+              "content": "Uchazeč na detailu pracovní pozice vyplní jméno, příjmení, e-mail, telefon, průvodní zprávu (nejvýš 5 000 znaků), přiloží životopis (jeden soubor do 20 MB - PDF, Word, ODT, Pages, RTF, TXT, obrázek nebo archiv) a potvrdí, že bere na vědomí zásady ochrany osobních údajů. Žádost se uloží se stavem Nový uchazeč a pozicí, na kterou reagoval – server ji bere z pozice na webu, takže na skrytou nebo smazanou pozici žádost neprojde (uchazeč dostane vysvětlení). Uchazeči se automaticky nic neposílá. Formulář je chráněný proti robotům; v režimu údržby webu nefunguje."
             }
           ]
         },

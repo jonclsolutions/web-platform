@@ -438,6 +438,7 @@ final class TestSchema
             $t->string('brand_name')->nullable();
             $t->string('ico', 20)->nullable();
             $t->string('dic', 20)->nullable();
+            $t->string('register_entry')->nullable();
             $t->string('google_analytics_id', 20)->nullable();
             $t->string('brand_tagline')->nullable();
             $t->longText('brand_tagline_i18n')->nullable();

@@ -99,6 +99,7 @@
         "group_support": "Support",
         "ico_label": "Company ID",
         "dic_label": "VAT ID",
+        "register_label": "Register",
         "contact_header": "Contact",
         "copyright_text": "© {year} All rights reserved.",
         "language_label": "Language"
@@ -951,8 +952,8 @@
         "form_cv_label": "CV",
         "form_cv_placeholder": "Click or drag a file here",
         "form_cv_error": "Please attach your CV.",
-        "form_gdpr_text": "I agree to the",
-        "form_gdpr_link_text": "processing of personal data",
+        "form_gdpr_text": "I acknowledge the",
+        "form_gdpr_link_text": "privacy policy",
         "form_submit_btn": "Submit application",
         "form_submitting": "Sending…",
         "form_error_generic": "Sorry, the application could not be sent. Please try again later.",
@@ -1036,8 +1037,8 @@
             "phone": "Phone",
             "message": "Message",
             "attachment": "Attachment",
-            "gdpr_consent": "I agree to the",
-            "gdpr_link": "processing of personal data"
+            "gdpr_consent": "I acknowledge the",
+            "gdpr_link": "privacy policy"
         },
         "options": {
             "placeholder": "Select a topic…",
@@ -1111,6 +1112,7 @@
     "tos": {
         "header_main": "Terms and Conditions",
         "last_update_text": "Last updated:",
+        "download_pdf_text": "Download PDF",
         "more_info_text": "For more information, see the",
         "more_info_link_text": "Privacy Policy",
         "effective_from_text": "These terms are effective from {date}.",
@@ -1120,7 +1122,7 @@
     "cookie_consent": {
         "aria_label": "Cookie consent settings",
         "title": "We use cookies",
-        "description": "We use cookies to ensure the website works properly and, with your consent, for analytics and marketing purposes. You can find details in our cookie policy.",
+        "description": "We need necessary cookies for the website to work. With your consent we also use analytics cookies (Google Analytics) to learn how to improve it. You can change your choice at any time in the cookie policy.",
         "policy_link": "Cookies policy",
         "btn_settings": "Settings",
         "btn_necessary_only": "Necessary only",
@@ -1133,17 +1135,9 @@
             "label": "Necessary",
             "desc": "Required for the basic functioning of the website (e.g. the selected language and your cookie choice). The website cannot work properly without these cookies."
         },
-        "cat_functional": {
-            "label": "Functional",
-            "desc": "Allow additional functions of the website and more convenient browsing. The selected language of the website is always stored - it is necessary."
-        },
         "cat_analytics": {
             "label": "Analytics",
-            "desc": "Help us understand how visitors use the website so we can gradually improve it (e.g. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketing",
-            "desc": "Used to display more relevant advertising based on your interests, including on other websites."
+            "desc": "Help us understand how visitors use the website so that we can improve it. We use Google Analytics by Google Ireland Limited, the cookies _ga and _ga_* last up to 2 years."
         }
     },
     "cookies_policy": {

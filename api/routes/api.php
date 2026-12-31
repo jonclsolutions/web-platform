@@ -105,6 +105,9 @@ Route::prefix('public/legal')->middleware('throttle:600,1,public-read')->group(f
     Route::get('/page-titles', [PageTitleController::class, 'publicIndex']);
     Route::get('/{slug}',      [DocumentSectionController::class, 'publicShow']);
 });
+// The document as a PDF - drawn on every request, so with a limit of its own.
+Route::get('public/legal/{slug}/pdf', [DocumentSectionController::class, 'publicPdf'])
+    ->where('slug', '[a-z0-9-]+')->middleware('throttle:10,1,public-legal-pdf');
 
 /*
 |--------------------------------------------------------------------------
@@ -533,6 +536,8 @@ Route::prefix('legal')->group(function () {
     });
     Route::get('document-versions/{id}', [LegalDocumentController::class, 'version'])
         ->whereNumber('id')->middleware('permission:core-legal-documents-view');
+    Route::get('document-versions/{id}/pdf', [LegalDocumentController::class, 'pdf'])
+        ->whereNumber('id')->middleware(['throttle:30,1,legal-pdf', 'permission:core-legal-documents-view']);
 
     Route::prefix('config')->group(function () {
         Route::get('/',              [SiteConfigurationController::class, 'index'])

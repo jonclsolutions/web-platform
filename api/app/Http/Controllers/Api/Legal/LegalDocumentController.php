@@ -11,10 +11,11 @@
  *     of the draft with the company profile filled in (today) and its placeholders without a
  *     value, and the archive of all versions;
  *   - publish: the draft becomes the next version applying from the given day (today or later);
- *   - version: the full wording of one archived version (what a customer was shown).
+ *   - version: the full wording of one archived version (what a customer was shown);
+ *   - pdf: an archived version as a PDF (the annex of a contract).
  * @dependencies LegalDocuments, LegalPlaceholders (through it), DocumentType, DocumentVersion,
  *   LogsActivity (CoreLog).
- * @security The routes require core-legal-documents-view (status, version) and
+ * @security The routes require core-legal-documents-view (status, version, pdf) and
  *   core-legal-documents-update (publish).
  */
 
@@ -24,11 +25,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Core\CoreLog;
 use App\Models\Legal\DocumentType;
 use App\Models\Legal\DocumentVersion;
+use App\Support\Legal\LegalDocumentPdf;
 use App\Support\Legal\LegalDocuments;
 use App\Support\Time\AppTime;
 use App\Traits\LogsActivity;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use RuntimeException;
 
 class LegalDocumentController extends Controller
@@ -117,6 +120,16 @@ class LegalDocumentController extends Controller
         $version = DocumentVersion::with('publisher:id,full_name')->findOrFail($id);
 
         return $this->respond([...$this->summary($version), 'sections' => array_values($version->sections ?? [])]);
+    }
+
+    /**
+     * @description One archived version as a PDF.
+     * @param int|string $id Version.
+     * @return Response application/pdf
+     */
+    public function pdf($id): Response
+    {
+        return LegalDocumentPdf::download(DocumentVersion::with('documentType')->findOrFail($id));
     }
 
     /**

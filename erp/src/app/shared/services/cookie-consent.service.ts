@@ -30,14 +30,16 @@ import { environment } from '../../../environments/environment';
 import { migrateLegacyKey } from '../utils/legacy-storage';
 import { PublicDataService } from './public-data.service';
 
+/** Optional categories the site really uses. */
 export interface CookieConsentCategories {
-  functional: boolean;
   analytics: boolean;
-  marketing: boolean;
 }
 
 export interface CookieConsentState extends CookieConsentCategories {
   necessary: true;
+  /** Always false - the site has no functional or marketing cookies (the record of the consent keeps the fields). */
+  functional: false;
+  marketing: false;
   timestamp: string;
   version: number;
   /** Random id of the visitor's consent record on the server (UUID); missing in decisions stored by older versions. */
@@ -71,8 +73,20 @@ export class CookieConsentService {
     distinctUntilChanged()
   );
 
-  /** Whether the bar has to ask - no valid consent (also after a new cookie policy took effect). */
-  readonly decisionNeeded$: Observable<boolean> = this.validConsent$.pipe(map(consent => consent === null), distinctUntilChanged());
+  private readonly optionalInUseSubject = new BehaviorSubject<boolean>(false);
+
+  /**
+   * Whether the site uses anything that needs a consent - Google Analytics is switched on in the company
+   * profile. Without it only necessary things are stored: no consent is asked and there is nothing to set
+   * (Section 89(3) of Act No. 127/2005 Coll.; Czech data protection authority, FAQ on the cookie bar).
+   */
+  readonly optionalInUse$: Observable<boolean> = this.optionalInUseSubject.pipe(distinctUntilChanged());
+
+  /** Whether the bar has to ask - optional cookies are in use and no valid consent exists (also after a new cookie policy took effect). */
+  readonly decisionNeeded$: Observable<boolean> = combineLatest([this.validConsent$, this.optionalInUse$]).pipe(
+    map(([consent, inUse]) => inUse && consent === null),
+    distinctUntilChanged()
+  );
 
   /** Current consent state (also an expired / outdated one, which the bar pre-fills) - null until the user decided. */
   readonly consent$ = this.consentSubject.asObservable();
@@ -83,6 +97,7 @@ export class CookieConsentService {
       if (data === null || data === undefined) return;
       const marker = data?.cookie_policy_version;
       this.policyVersionSubject.next(typeof marker === 'number' ? marker : null);
+      this.optionalInUseSubject.next(!!data?.settings?.google_analytics_id);
     });
   }
 
@@ -135,9 +150,9 @@ export class CookieConsentService {
   save(categories: CookieConsentCategories): void {
     const state: CookieConsentState = {
       necessary: true,
-      functional: categories.functional,
+      functional: false,
       analytics: categories.analytics,
-      marketing: categories.marketing,
+      marketing: false,
       timestamp: new Date().toISOString(),
       version: this.CONSENT_VERSION,
       consentId: this.current?.consentId ?? newUuid(),
@@ -157,12 +172,12 @@ export class CookieConsentService {
 
   /** Shortcut for the "Accept all" button. */
   acceptAll(): void {
-    this.save({ functional: true, analytics: true, marketing: true });
+    this.save({ analytics: true });
   }
 
   /** Shortcut for the "Necessary only" button. */
   rejectNonEssential(): void {
-    this.save({ functional: false, analytics: false, marketing: false });
+    this.save({ analytics: false });
   }
 
   /**

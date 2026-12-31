@@ -30,7 +30,7 @@ describe('LegalPageComponent', () => {
   let ctx: PublicPageContext;
   let fixture: ComponentFixture<LegalPageComponent>;
   let legal: jasmine.SpyObj<LegalDocsService>;
-  const texts = { header_main: 'Header', last_update_text: 'Updated', change_settings_text: 'Settings:', change_settings_link_text: 'Change', more_info_text: 'More:', more_info_link_text: 'Privacy' };
+  const texts = { header_main: 'Header', last_update_text: 'Updated', download_pdf_text: 'PDF', change_settings_text: 'Settings:', change_settings_link_text: 'Change', more_info_text: 'More:', more_info_link_text: 'Privacy' };
   const doc = (lang: string) => ({
     last_update_date: '1. 1. 2026', footer_effective: 'Effective ' + lang,
     sections: [{ id: 1, heading: 'Section ' + lang, content: 'Body', subsections: [{ id: 2, heading: 'Sub', text: 'Text', list: ['Bullet A', 'Bullet B'] }] }],
@@ -77,8 +77,26 @@ describe('LegalPageComponent', () => {
   });
 
   /**
+   * @description Only the terms offer their PDF, in the language of the page.
+   * @input route 'tos' in cz, then en; the privacy policy.
+   * @output a link to public/legal/tos/pdf?lang=cz, then lang=en; no link.
+   */
+  it('offers the PDF of the terms', () => {
+    create('tos');
+    const link = () => (fixture.nativeElement as HTMLElement).querySelector('a.legal-pdf');
+    expect(link()!.getAttribute('href')).toContain('/public/legal/tos/pdf?lang=cz');
+    ctx.localization.currentLanguage$.next('en');
+    fixture.detectChanges();
+    expect(link()!.getAttribute('href')).toContain('lang=en');
+
+    TestBed.resetTestingModule();
+    create('gdpr');
+    expect(link()).toBeNull();
+  });
+
+  /**
    * @description The notes depend on the document: privacy policy none, terms the privacy link,
-   *   cookies both; the cookie button reopens the cookie bar.
+   *   cookies both while Google Analytics is switched on (else nothing to set); the cookie button reopens the cookie bar.
    * @input no route data; 'tos'; 'cookies' + click on the button.
    * @output slug 'gdpr' without notes; the privacy link; openSettings called, two notes.
    */
@@ -95,6 +113,10 @@ describe('LegalPageComponent', () => {
 
     TestBed.resetTestingModule();
     create('cookies');
+    expect(fixture.nativeElement.querySelectorAll('.legal-note').length).toBe(1);
+    expect(fixture.nativeElement.querySelector('button.legal-link-button')).toBeNull();
+    ctx.publicData.siteSettingsValue$.next({ settings: { google_analytics_id: 'G-1' } });
+    fixture.detectChanges();
     const consent = TestBed.inject(CookieConsentService);
     spyOn(consent, 'openSettings');
     (fixture.nativeElement.querySelector('button.legal-link-button') as HTMLButtonElement).click();

@@ -30,9 +30,9 @@ class SalesOrderEmailTemplate extends I18nEmailTemplate
      *   migration of 2026-11 filled the empty Czech texts with these.
      */
     public const DEFAULTS = [
-        'subject'           => 'Vaše objednávka byla přijata',
-        'title'             => 'Vaše objednávka byla přijata',
-        'intro'             => 'děkujeme za Vaši objednávku. Byla úspěšně přijata a náš tým se jí bude v nejbližší době věnovat.',
+        'subject'           => 'Přijali jsme vaši nezávaznou objednávku',
+        'title'             => 'Přijali jsme vaši nezávaznou objednávku',
+        'intro'             => 'děkujeme za zájem o spolupráci. Vaše podklady projdeme a ozveme se vám. Objednávka vás k ničemu nezavazuje, smlouva vznikne až podpisem.',
         'outro'             => 'V případě dotazů nás neváhejte kontaktovat.',
         'greeting'          => 'Dobrý den',
         'summary_header'    => 'Rekapitulace objednávky',

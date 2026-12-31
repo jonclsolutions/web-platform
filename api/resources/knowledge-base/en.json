@@ -1634,7 +1634,7 @@
               "cards": [
                 {
                   "title": "Privacy policy (GDPR)",
-                  "text": "Website: /privacy-policy, e-shop: /shop/privacy-policy. Forms in which a visitor gives consent link to it too."
+                  "text": "Website: /privacy-policy, e-shop: /shop/privacy-policy. Forms in which a visitor confirms that they acknowledge it link to it too."
                 },
                 {
                   "title": "Terms of service (TOS)",
@@ -1642,7 +1642,7 @@
                 },
                 {
                   "title": "Cookies",
-                  "text": "Website: /cookies-policy. The page also has a button to change the cookie settings."
+                  "text": "Website: /cookies-policy. With Google Analytics switched on, the page also has a button to change the cookie settings."
                 }
               ]
             },
@@ -1668,7 +1668,7 @@
                 },
                 {
                   "title": "Publishing panel",
-                  "text": "Shows the version in force now, a version scheduled for later and whether the draft has unpublished changes. It has the Effective from date, Publish a new version, Preview and Version history."
+                  "text": "Shows the version in force now, a version scheduled for later and whether the draft has unpublished changes. It has the Effective from date, Publish a new version, Preview, Version history and Download PDF."
                 },
                 {
                   "title": "Number of missing sections",
@@ -1688,7 +1688,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Section edits are saved to the draft only – visitors do not see them. Only Publish a new version turns the draft into a new version (1, 2, 3 …) that applies from the chosen day. Published versions never change and stay in the Version history as proof of what applied when."
+              "content": "Section edits are saved to the draft only – visitors do not see them. Only Publish a new version turns the draft into a new version (1, 2, 3 …) that applies from the chosen day. Published versions never change and stay in the Version history as proof of what applied when. Download PDF saves the version in force, for example as an annex of a contract. An older version is saved with the arrow in the Version history. A draft has no PDF. Visitors can download only the terms and conditions on the website."
             },
             {
               "type": "flow",
@@ -1718,7 +1718,7 @@
             {
               "type": "note",
               "highlight": "Company details in the text",
-              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the [company profile](/admin/core/settings) when publishing ([Company name] = the registered name). When the profile lacks a detail, the panel says so with a link to the profile and the version cannot be published. Write the commercial register entry ([Commercial register entry]) and the hosting provider ([Hosting provider]) straight into the text."
+              "content": "Placeholders in square brackets – [Company name], [Registered office], [Company ID], [VAT ID], [Commercial register entry], [Contact e-mail], [Phone], [Website] and [Effective date] – are filled in from the [company profile](/admin/core/settings) when publishing ([Company name] = the registered name). When a detail is missing, the panel lists what to fill in and the version cannot be published. A click on the detail opens the profile at the right field. Write the hosting provider ([Hosting provider]) straight into the text – a click opens the section where it is missing."
             },
             {
               "type": "alert",
@@ -1929,7 +1929,7 @@
             {
               "type": "note",
               "highlight": "Cookies policy",
-              "content": "The cookies policy is shown on the website (/cookies-policy) and in the e-shop (/shop/cookies-policy), and the cookie bars of both applications link to it. State in it that the website and the e-shop measure visits with Google Analytics after consent."
+              "content": "The cookies policy is shown on the website (/cookies-policy) and in the e-shop (/shop/cookies-policy), and the cookie bars of both applications link to it. Visitors see the bar only with Google Analytics switched on – without it only necessary things are stored, which need no consent. Before you switch Google Analytics on, state it in this policy and publish a new version."
             },
             {
               "type": "note",
@@ -2205,7 +2205,7 @@
           "blocks": [
             {
               "type": "lead",
-              "content": "The Company profile page has three tabs: Company details (name, company ID, VAT ID, contacts, address), Brand (logo and tagline) and Social media and measuring (profile links, Google Analytics). It holds only the details of the company as a whole - visitors of the website, the e-shop and the portal see them and they are in e-mails. The copyright line of a footer is a text of each application (Website texts, E-shop texts). How long personal data are kept is set on the Legal documents page, tab Data retention."
+              "content": "The Company profile page has three tabs: Company details (name, company ID, VAT ID, commercial register entry, contacts, address), Brand (logo and tagline) and Social media and measuring (profile links, Google Analytics). It holds only the details of the company as a whole - visitors of the website, the e-shop and the portal see them and they are in e-mails. The copyright line of a footer is a text of each application (Website texts, E-shop texts). How long personal data are kept is set on the Legal documents page, tab Data retention."
             },
             {
               "type": "text",
@@ -2260,8 +2260,12 @@
                   "text": "The registration and tax numbers of the company."
                 },
                 {
+                  "title": "Commercial register entry",
+                  "text": "The file number and the court, for example 'C 52450, Městský soud v Praze' (a sole trader writes the office of registration). A company must state it on its website - it is in the footer and in the legal documents ([Commercial register entry])."
+                },
+                {
                   "title": "Phone and Address",
-                  "text": "The contact phone and the address of the registered office or premises."
+                  "text": "The contact phone and the whole address of the registered office: street and number, postal code and city. A field the legal documents take data from says which of them need it."
                 }
               ]
             },
@@ -2372,7 +2376,7 @@
               "cards": [
                 {
                   "title": "Google Analytics 4 - Measurement ID",
-                  "text": "The Google Analytics measurement ID in the form G-XXXXXXXXXX - one for the whole domain, it measures the website and the e-shop. Measuring starts only for a visitor who agrees to analytics cookies in the cookie bar (the consent holds for the website and the e-shop). An empty or switched-off field = no measuring."
+                  "text": "The Google Analytics measurement ID in the form G-XXXXXXXXXX - one for the whole domain, it measures the website and the e-shop. Measuring starts only for a visitor who agrees to analytics cookies in the cookie bar (the consent holds for the website and the e-shop). An empty or switched-off field = no measuring and no cookie bar."
                 }
               ]
             }

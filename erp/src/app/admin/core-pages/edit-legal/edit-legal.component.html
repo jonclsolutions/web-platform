@@ -31,7 +31,8 @@
 
   @if (showRetention) {
     <app-retention-settings />
-  } @else {
+  } @else if (strings.version_short) {
+    <!-- (once the texts of the page are loaded - the data may come first) -->
 
     @if (languages.length > 1) {
       <!-- Languages (only when there is a choice): the count of missing sections - orange switched
@@ -74,9 +75,20 @@
 
         @if (status.unresolved.length > 0 || publishPlaceholders.length > 0) {
           <div class="publish-placeholders" role="alert">
-            {{ strings.placeholders_missing }}
-            <strong>{{ (status.unresolved.length ? status.unresolved : publishPlaceholders).join(', ') }}</strong>.
-            <a routerLink="/admin/core/settings" class="publish-link">{{ strings.placeholders_link }}</a>
+            <span>{{ strings.placeholders_missing }}</span>
+            <ul class="publish-missing">
+              @for (item of missingData; track item.name) {
+                <li>
+                  @if (item.field) {
+                    <a routerLink="/admin/core/settings" [queryParams]="{ field: item.field }" class="publish-link">{{ item.label }}</a>
+                    <span class="publish-where">{{ strings.placeholders_in_profile }}</span>
+                  } @else {
+                    <button type="button" class="publish-link" (click)="editPlaceholder(item.name)" [disabled]="!canEdit">{{ item.label }}</button>
+                    <span class="publish-where">{{ strings.placeholders_in_text }}</span>
+                  }
+                </li>
+              }
+            </ul>
           </div>
         }
 
@@ -100,6 +112,13 @@
               {{ strings.history_button.replace('{count}', '' + status.versions.length) }}
             </button>
           }
+          @if (status.current; as current) {
+            <!-- the version in force; the older ones are in the history -->
+            <button type="button" class="action-btn" (click)="downloadPdf(current)" [disabled]="pdfOf !== null"
+                    [title]="strings.pdf_title.replace('{version}', '' + current.version)">
+              <app-admin-icon name="download" [size]="14" /> {{ strings.pdf_button }}
+            </button>
+          }
         </div>
         <p class="publish-hint">{{ strings.publish_hint }}</p>
 
@@ -107,6 +126,7 @@
           <ul class="version-list">
             @for (v of status.versions; track v.id) {
               <li class="version-row">
+                <div class="version-head">
                 <button type="button" class="version-btn" (click)="toggleVersion(v)" [attr.aria-expanded]="openVersion?.id === v.id">
                   <strong>{{ strings.version_short.replace('{version}', '' + v.version) }}</strong>
                   <span>{{ strings.effective_since.replace('{date}', formatDay(v.effective_from)) }}</span>
@@ -116,6 +136,11 @@
                   @if (v.id === status.current?.id) { <span class="version-tag">{{ strings.current_tag }}</span> }
                   @if (v.id === status.upcoming?.id) { <span class="version-tag version-tag--planned">{{ strings.upcoming_tag }}</span> }
                 </button>
+                <button type="button" class="action-btn icon-btn" (click)="downloadPdf(v)" [disabled]="pdfOf !== null"
+                        [attr.aria-label]="strings.pdf_title.replace('{version}', '' + v.version)" [title]="strings.pdf_title.replace('{version}', '' + v.version)">
+                  <app-admin-icon name="download" [size]="14" />
+                </button>
+                </div>
                 @if (openVersion?.id === v.id) {
                   <div class="legal-preview">
                     <app-legal-document-sections [sections]="openVersionSections" [numbered]="openVersion!.auto_numbering" />
@@ -159,7 +184,7 @@
         </div>
       }
 
-      <div class="legal-sections">
+      <div class="legal-section-cards">
 
         @if (loadFailed) {
           <div class="legal-empty legal-empty--error" role="alert">

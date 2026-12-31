@@ -10,9 +10,9 @@
  */
 
 return [
-    'sales_order_email_subject_i18n' => ['cz' => 'Vaše objednávka byla přijata', 'en' => 'Your order has been received'],
-    'sales_order_email_title_i18n' => ['cz' => 'Vaše objednávka byla přijata', 'en' => 'Your order has been received'],
-    'sales_order_email_intro_i18n' => ['cz' => 'děkujeme za Vaši objednávku. Byla úspěšně přijata a náš tým se jí bude v nejbližší době věnovat.', 'en' => 'thank you for your order. It has been successfully received and our team will attend to it shortly.'],
+    'sales_order_email_subject_i18n' => ['cz' => 'Přijali jsme vaši nezávaznou objednávku', 'en' => 'We have received your non-binding order'],
+    'sales_order_email_title_i18n' => ['cz' => 'Přijali jsme vaši nezávaznou objednávku', 'en' => 'We have received your non-binding order'],
+    'sales_order_email_intro_i18n' => ['cz' => 'děkujeme za zájem o spolupráci. Vaše podklady projdeme a ozveme se vám. Objednávka vás k ničemu nezavazuje, smlouva vznikne až podpisem.', 'en' => 'thank you for your interest in working with us. We will go through your materials and get back to you. The order does not bind you to anything, the contract is concluded only when signed.'],
     'sales_order_email_outro_i18n' => ['cz' => 'V případě dotazů nás neváhejte kontaktovat.', 'en' => 'If you have any questions, please do not hesitate to contact us.'],
     'sales_order_email_labels_i18n' => [
         'cz' => [

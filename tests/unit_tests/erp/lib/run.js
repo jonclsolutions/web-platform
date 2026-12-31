@@ -186,7 +186,8 @@ function runKarma(specs, coverage) {
   fs.writeFileSync(tsconfig, JSON.stringify({
     extends: path.join(ERP, 'tsconfig.spec.json'),
     compilerOptions: { typeRoots: [path.join(ERP, 'node_modules', '@types')] },
-    files: specs.map(s => path.join(ERP, s)),
+    // the setup of the test browser is a polyfill of the target "test" (angular.json)
+    files: [path.join(ERP, 'src/testing/canvas-setup.ts'), ...specs.map(s => path.join(ERP, s))],
     include: [path.join(ERP, 'src', '**', '*.d.ts')]
   }, null, 2));
 

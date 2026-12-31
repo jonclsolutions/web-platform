@@ -575,6 +575,7 @@
       "server": "Server error",
       "header_main": "Main heading",
       "last_update_text": "Last update",
+      "download_pdf_text": "Link to download the PDF",
       "more_info_text": "More information – text",
       "more_info_link_text": "More information – link",
       "effective_from_text": "Effective from",

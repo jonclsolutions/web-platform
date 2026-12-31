@@ -8,6 +8,9 @@
       "jasmine"
     ]
   },
+  "files": [
+    "src/testing/canvas-setup.ts"
+  ],
   "include": [
     "src/**/*.spec.ts",
     "src/**/*.d.ts"

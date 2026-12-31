@@ -219,7 +219,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Rezervace obsahuje jméno, e-mail, telefon a poznámku návštěvníka. V detailu je doklad souhlasu se zpracováním (čas a verze zásad ochrany osobních údajů); rezervace zadané administrací souhlas nemají - údaje zpracováváte k vyřízení rezervace."
+              "content": "Rezervace obsahuje jméno, e-mail, telefon a poznámku návštěvníka. V detailu je doklad, že potvrdil zásady ochrany osobních údajů (čas a verze zásad ochrany osobních údajů); rezervace zadané administrací souhlas nemají - údaje zpracováváte k vyřízení rezervace."
             },
             {
               "type": "text",

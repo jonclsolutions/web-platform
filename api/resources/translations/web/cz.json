@@ -99,6 +99,7 @@
         "group_support": "Podpora",
         "ico_label": "IČO",
         "dic_label": "DIČ",
+        "register_label": "Rejstřík",
         "contact_header": "Kontakt",
         "copyright_text": "© {year} Všechna práva vyhrazena.",
         "language_label": "Jazyk"
@@ -951,8 +952,8 @@
         "form_cv_label": "Životopis",
         "form_cv_placeholder": "Klikněte nebo přetáhněte soubor",
         "form_cv_error": "Prosím přiložte životopis.",
-        "form_gdpr_text": "Souhlasím se",
-        "form_gdpr_link_text": "zpracováním osobních údajů",
+        "form_gdpr_text": "Beru na vědomí",
+        "form_gdpr_link_text": "zásady ochrany osobních údajů",
         "form_submit_btn": "Odeslat přihlášku",
         "form_submitting": "Odesílám…",
         "form_error_generic": "Omlouváme se, přihlášku se nepodařilo odeslat. Zkuste to prosím později.",
@@ -1036,8 +1037,8 @@
             "phone": "Telefon",
             "message": "Zpráva",
             "attachment": "Příloha",
-            "gdpr_consent": "Souhlasím se",
-            "gdpr_link": "zpracováním osobních údajů"
+            "gdpr_consent": "Beru na vědomí",
+            "gdpr_link": "zásady ochrany osobních údajů"
         },
         "options": {
             "placeholder": "Vyberte téma…",
@@ -1111,6 +1112,7 @@
     "tos": {
         "header_main": "Obchodní podmínky",
         "last_update_text": "Poslední aktualizace:",
+        "download_pdf_text": "Stáhnout PDF",
         "more_info_text": "Více informací naleznete v",
         "more_info_link_text": "Zásadách ochrany osobních údajů",
         "effective_from_text": "Tyto podmínky jsou účinné od {date}.",
@@ -1120,7 +1122,7 @@
     "cookie_consent": {
         "aria_label": "Nastavení souhlasu s cookies",
         "title": "Používáme cookies",
-        "description": "Používáme cookies pro zajištění funkčnosti webu a s vaším souhlasem i pro analytické a marketingové účely. Podrobnosti najdete v našich zásadách používání cookies.",
+        "description": "Nezbytné cookies potřebujeme, aby web fungoval. S vaším souhlasem použijeme i analytické (Google Analytics), abychom věděli, jak web zlepšit. Volbu můžete kdykoli změnit v Zásadách cookies.",
         "policy_link": "Zásady cookies",
         "btn_settings": "Nastavení",
         "btn_necessary_only": "Jen nezbytné",
@@ -1133,17 +1135,9 @@
             "label": "Nezbytné",
             "desc": "Nutné pro základní fungování webu (např. zvolený jazyk a vaše volba cookies). Bez těchto cookies web nemůže správně fungovat."
         },
-        "cat_functional": {
-            "label": "Funkční",
-            "desc": "Umožňují doplňkové funkce webu a pohodlnější prohlížení. Zvolený jazyk webu se ukládá vždy – patří k nezbytným."
-        },
         "cat_analytics": {
             "label": "Analytické",
-            "desc": "Pomáhají nám pochopit, jak návštěvníci web používají, abychom ho mohli postupně vylepšovat (např. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketingové",
-            "desc": "Používají se k zobrazování relevantnější reklamy na základě vašeho zájmu, a to i na jiných webech."
+            "desc": "Pomáhají nám pochopit, jak návštěvníci web používají, abychom ho mohli zlepšovat. Používáme Google Analytics od Google Ireland Limited, cookies _ga a _ga_* platí až 2 roky."
         }
     },
     "cookies_policy": {

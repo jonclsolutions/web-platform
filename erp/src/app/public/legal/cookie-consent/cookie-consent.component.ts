@@ -5,8 +5,9 @@
  * @author JS
  * @created 2026
  * @description Cookie consent bar of the public web - three actions (Accept all / Necessary only
- * / Settings), where "Settings" expands a panel with 4 categories (Necessary always on and
- * locked, Functional / Analytics / Marketing with their own switches).
+ * / Settings), where "Settings" expands a panel with 2 categories (Necessary always on and locked,
+ * Analytics with its own switch). Shown only while the site uses something that needs a consent -
+ * Google Analytics (CookieConsentService.optionalInUse$).
  * @dependencies
  * - BasePublicComponent: Provides `t` (translations), `cdr`, `destroy$`.
  * - CookieConsentService: Storing / reading the consent state (localStorage) and the signal for
@@ -53,11 +54,7 @@ export class CookieConsentComponent extends BasePublicComponent {
   showSettings = false;
 
   /** Unsaved selection of the settings panel before "Save settings" is sent. */
-  draft: CookieConsentCategories = {
-    functional: false,
-    analytics: false,
-    marketing: false,
-  };
+  draft: CookieConsentCategories = { analytics: false };
 
   protected override onInit(): void {
     if (this.textEditor.active) {
@@ -69,6 +66,8 @@ export class CookieConsentComponent extends BasePublicComponent {
     this.consentService.decisionNeeded$
       .pipe(takeUntil(this.destroy$))
       .subscribe(needed => {
+        // switched off in the meantime (the settings changed) - nothing to ask about any more
+        if (!needed && this.visible && !this.showSettings) this.close();
         if (needed && !this.visible) {
           this.visible = true;
           this.syncDraftFromCurrent();
@@ -137,11 +136,7 @@ export class CookieConsentComponent extends BasePublicComponent {
    */
   private syncDraftFromCurrent(): void {
     const current = this.consentService.current;
-    this.draft = {
-      functional: current?.functional ?? false,
-      analytics: current?.analytics ?? false,
-      marketing: current?.marketing ?? false,
-    };
+    this.draft = { analytics: current?.analytics ?? false };
   }
 
   private close(): void {

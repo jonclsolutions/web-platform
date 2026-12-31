@@ -11,6 +11,8 @@
 
 # Helpdesk a ochrana osobních údajů
 
+Text je už součástí připravených zásad jonclsolutions.com ([content.md](../web/content.md)).
+
 **Návrh, ne právní rada.** Před zveřejněním ho má zkontrolovat právník. Text se vkládá ručně:
 Core → Právní dokumenty → Zásady ochrany osobních údajů → nová verze.
 

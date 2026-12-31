@@ -99,6 +99,7 @@
         "group_support": "Wsparcie",
         "ico_label": "Nr identyfikacyjny (IČO)",
         "dic_label": "NIP / VAT",
+        "register_label": "Rejestr",
         "contact_header": "Kontakt",
         "copyright_text": "© {year} Wszelkie prawa zastrzeżone.",
         "language_label": "Język"
@@ -682,8 +683,8 @@
         "form_cv_label": "CV",
         "form_cv_placeholder": "Kliknij lub przeciągnij plik",
         "form_cv_error": "Dołącz swoje CV.",
-        "form_gdpr_text": "Wyrażam zgodę na",
-        "form_gdpr_link_text": "przetwarzanie danych osobowych",
+        "form_gdpr_text": "Przyjmuję do wiadomości",
+        "form_gdpr_link_text": "politykę prywatności",
         "form_submit_btn": "Wyślij aplikację",
         "form_submitting": "Wysyłanie…",
         "form_error_generic": "Przepraszamy, nie udało się wysłać aplikacji. Spróbuj ponownie później.",
@@ -734,8 +735,8 @@
             "phone": "Telefon",
             "message": "Wiadomość",
             "attachment": "Załącznik",
-            "gdpr_consent": "Wyrażam zgodę na",
-            "gdpr_link": "przetwarzanie danych osobowych"
+            "gdpr_consent": "Przyjmuję do wiadomości",
+            "gdpr_link": "politykę prywatności"
         },
         "options": {
             "placeholder": "Wybierz temat…",
@@ -792,6 +793,7 @@
     "tos": {
         "header_main": "Regulamin",
         "last_update_text": "Ostatnia aktualizacja:",
+        "download_pdf_text": "Pobierz PDF",
         "more_info_text": "Więcej informacji znajdziesz w",
         "more_info_link_text": "Polityce prywatności",
         "effective_from_text": "Niniejszy regulamin obowiązuje od {date}.",
@@ -801,7 +803,7 @@
     "cookie_consent": {
         "aria_label": "Ustawienia zgody na pliki cookie",
         "title": "Używamy plików cookie",
-        "description": "Używamy plików cookie, aby zapewnić prawidłowe działanie strony, a za Twoją zgodą także w celach analitycznych i marketingowych. Szczegóły znajdziesz w naszej polityce plików cookie.",
+        "description": "Niezbędne pliki cookie są potrzebne do działania strony. Za Twoją zgodą użyjemy też analitycznych (Google Analytics), aby wiedzieć, jak ulepszyć stronę. Wybór możesz w każdej chwili zmienić w polityce plików cookie.",
         "policy_link": "Polityka cookies",
         "btn_settings": "Ustawienia",
         "btn_necessary_only": "Tylko niezbędne",
@@ -814,17 +816,9 @@
             "label": "Niezbędne",
             "desc": "Wymagane do podstawowego działania strony (np. wybrany język i Twój wybór plików cookie). Bez tych plików cookie strona nie może działać prawidłowo."
         },
-        "cat_functional": {
-            "label": "Funkcjonalne",
-            "desc": "Umożliwiają dodatkowe funkcje strony i wygodniejsze przeglądanie. Wybrany język strony jest zawsze zapisywany – jest niezbędny."
-        },
         "cat_analytics": {
             "label": "Analityczne",
             "desc": "Pomagają nam zrozumieć, jak odwiedzający korzystają ze strony, abyśmy mogli ją stopniowo ulepszać (np. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketingowe",
-            "desc": "Służą do wyświetlania bardziej trafnych reklam na podstawie Twoich zainteresowań, również na innych stronach."
         }
     },
     "cookies_policy": {

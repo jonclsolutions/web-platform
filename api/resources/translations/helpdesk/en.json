@@ -12,7 +12,8 @@
         "language_label": "Language",
         "copyright_text": "© {year} All rights reserved.",
         "ico_label": "Company ID",
-        "dic_label": "VAT ID"
+        "dic_label": "VAT ID",
+        "register_label": "Register"
     },
     "page": {
         "heading": "Helpdesk",

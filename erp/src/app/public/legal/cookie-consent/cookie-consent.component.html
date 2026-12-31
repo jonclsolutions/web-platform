@@ -4,7 +4,8 @@
     @project: JS web-platform
     @author: JS
     @created: 2026
-    @description: Template of the cookie consent component.
+    @description: Template of the cookie consent component. Refusing and accepting look the same and are
+        one click each - neither choice may be pushed.
 -->
 
 @if (visible) {
@@ -27,10 +28,10 @@
             <button type="button" class="cc-btn cc-btn--ghost" (click)="toggleSettings()">
               {{ t?.btn_settings }}
             </button>
-            <button type="button" class="cc-btn cc-btn--outline" (click)="rejectNonEssential()">
+            <button type="button" class="cc-btn cc-btn--choice" (click)="rejectNonEssential()">
               {{ t?.btn_necessary_only }}
             </button>
-            <button type="button" class="cc-btn cc-btn--accent" (click)="acceptAll()">
+            <button type="button" class="cc-btn cc-btn--choice" (click)="acceptAll()">
               {{ t?.btn_accept_all }}
             </button>
           </div>
@@ -59,17 +60,6 @@
 
             <div class="cc-category">
               <div class="cc-category-row">
-                <span class="cc-category-name">{{ t?.cat_functional?.label }}</span>
-                <label class="cc-switch">
-                  <input type="checkbox" [(ngModel)]="draft.functional">
-                  <span class="cc-switch-track"></span>
-                </label>
-              </div>
-              <p class="cc-category-desc">{{ t?.cat_functional?.desc }}</p>
-            </div>
-
-            <div class="cc-category">
-              <div class="cc-category-row">
                 <span class="cc-category-name">{{ t?.cat_analytics?.label }}</span>
                 <label class="cc-switch">
                   <input type="checkbox" [(ngModel)]="draft.analytics">
@@ -79,27 +69,16 @@
               <p class="cc-category-desc">{{ t?.cat_analytics?.desc }}</p>
             </div>
 
-            <div class="cc-category">
-              <div class="cc-category-row">
-                <span class="cc-category-name">{{ t?.cat_marketing?.label }}</span>
-                <label class="cc-switch">
-                  <input type="checkbox" [(ngModel)]="draft.marketing">
-                  <span class="cc-switch-track"></span>
-                </label>
-              </div>
-              <p class="cc-category-desc">{{ t?.cat_marketing?.desc }}</p>
-            </div>
-
           </div>
 
           <div class="cc-actions cc-actions--settings">
             <button type="button" class="cc-btn cc-btn--ghost" (click)="toggleSettings()">
               {{ t?.btn_back }}
             </button>
-            <button type="button" class="cc-btn cc-btn--outline" (click)="rejectNonEssential()">
+            <button type="button" class="cc-btn cc-btn--choice" (click)="rejectNonEssential()">
               {{ t?.btn_necessary_only }}
             </button>
-            <button type="button" class="cc-btn cc-btn--accent" (click)="saveSettings()">
+            <button type="button" class="cc-btn cc-btn--choice" (click)="saveSettings()">
               {{ t?.btn_save_settings }}
             </button>
           </div>

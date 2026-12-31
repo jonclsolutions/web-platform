@@ -31,7 +31,7 @@ describe('SettingsComponent', () => {
 
   const config = () => ({
     settings: {
-      id: 1, company_name: 'RPSW', ico: '1', dic: 'CZ1', contact_email: 'a@b.cz', brand_tagline: 'Tag', logo_path: 'logo.png',
+      id: 1, company_name: 'RPSW', ico: '1', dic: 'CZ1', register_entry: 'C 1', contact_email: 'a@b.cz', brand_tagline: 'Tag', logo_path: 'logo.png',
       hidden_fields: ['google_analytics_id', 'contact_phone', 'address']
     },
     social_links: [
@@ -84,6 +84,31 @@ describe('SettingsComponent', () => {
       expect(component.settings.brand_tagline_i18n).toEqual({ cz: 'Tag', en: '' });
       expect(component.socialLinks.map(s => s.name)).toEqual(['LinkedIn', 'Facebook']);
       expect([component.loaded, component.loading, component.hasUnsavedChanges]).toEqual([true, false, false]);
+      discardPeriodicTasks();
+    }));
+
+    /**
+     * @description A field a legal document needs says so and is highlighted while empty or switched off;
+     *   `?field=` puts the cursor into the field, into its checkbox when it is switched off.
+     * @input  needed_by { ico: [GDPR, TOS], address: [GDPR] } (address switched off); ?field=ico, ?field=address
+     * @output notes 'GDPR, TOS' / ''; missing address true, ico false, dic false; focus ico, then the checkbox
+     */
+    it('shows which documents need a field and focuses the field of the address', fakeAsync(() => {
+      const get = (ctx.dataHandler as any).get;
+      get.and.callFake((url: string) => of(url === 'languages' ? languages
+        : { ...config(), needed_by: { ico: ['GDPR', 'TOS'], address: ['GDPR'] } }));
+      ctx.i18n.getValue.and.callFake((key: string) => (key === 'settings.needed_by_note' ? '{documents}' : key));
+      document.body.appendChild(fixture.nativeElement);
+      params$.next(convertToParamMap({ field: 'ico' }));
+      fixture.detectChanges();
+      tick();
+      expect((document.activeElement as HTMLInputElement).name).toBe('ico');
+      expect([component.neededNote('ico'), component.neededNote('dic')]).toEqual(['GDPR, TOS', '']);
+      expect([component.isNeededMissing('address'), component.isNeededMissing('ico'), component.isNeededMissing('dic')]).toEqual([true, false, false]);
+      params$.next(convertToParamMap({ field: 'address' }));
+      fixture.detectChanges();
+      tick();
+      expect(document.activeElement?.classList).toContain('ws-field-toggle');
       discardPeriodicTasks();
     }));
 

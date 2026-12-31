@@ -66,3 +66,31 @@
 - **Tabulka rozsahu** (`services.pricing.features`): nový řádek přidej do všech jazyků. Buňka je `true` (ano),
   `false` (ne), nebo krátký text. `translations:sync` porovnává seznam jako celek: když je v administraci
   upravená jediná buňka nebo popisek tabulky, zůstane celá tabulka ve znění serveru a nové řádky se nepřidají.
+
+## Právní dokumenty jonclsolutions.com (GDPR, cookies, obchodní podmínky)
+
+Připravená znění jsou v `api/resources/legal/jonclsolutions/` (`gdpr`, `cookies`, `tos`, česky a anglicky). Do konceptu je vloží
+příkaz, který se pouští ručně (vydání ho samo nespustí, protože text je jen pro tuto firmu, ne pro weby klientů):
+
+```bash
+docker compose exec app php artisan legal:load-draft gdpr            # na serveru v /srv/app
+php artisan legal:load-draft gdpr                                    # lokálně ve složce api
+```
+
+- Jazyk, který už koncept má, zůstane beze změny a příkaz to ohlásí. Nahradí ho až s `--replace` – původní koncept
+  tím zmizí, vydané verze zůstanou.
+- Potom v Core → Právní dokumenty zkontrolujte náhled a vydejte češtinu i angličtinu. Závorky se doplní z firemního profilu
+  včetně zápisu v obchodním rejstříku; co chybí, panel vypíše s odkazem na správné pole.
+- Když se změní lhůty mazání, příjemci údajů nebo se zapne Google Analytics, upravte koncept v administraci a vydejte
+  novou verzi. Zásady cookies musí říkat totéž (příkaz `legal:load-draft cookies`).
+- **Obchodní podmínky** (`legal:load-draft tos`) popisují vývoj na zakázku, Monitoring a údržbu, hosting a audity. Opakují
+  sliby webu (pevná cena, platba po dokončení, opravy zdarma) – měňte obojí zároveň. Smlouva musí určit, co je na míru
+  a co je společné jádro. Pro e-shop nejsou, ten potřebuje vlastní podmínky.
+- **PDF** se tvoří z vydané verze (`LegalDocumentPdf`), koncept ho nemá. V administraci jde stáhnout každá verze, na webu jen
+  obchodní podmínky (`GET public/legal/tos/pdf`, 10 stažení za minutu z jedné adresy).
+- **Lišta cookies** se ukazuje jen se zapnutým Google Analytics (Firemní profil). Bez něj web ukládá jen nezbytné věci a
+  souhlas nepotřebuje (§ 89 odst. 3 zákona č. 127/2005 Sb.). Postup zapnutí: doplnit Google Analytics do obou zásad,
+  vydat je a teprve potom vyplnit ID.
+- Nová cookie nebo klíč v úložišti prohlížeče na veřejné stránce patří do Zásad cookies dřív, než se vydá. Totéž platí,
+  když na tomto webu poběží e-shop (`shop_cart`, `shop_currency`, `shop_favorites`, `shop_checkout_form`,
+  `shop_cart_reminder`) nebo dotazníky (rozepsané odpovědi).

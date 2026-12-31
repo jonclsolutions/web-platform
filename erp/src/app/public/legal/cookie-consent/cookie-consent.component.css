@@ -113,25 +113,13 @@
   border-color: rgba(255, 255, 255, 0.25);
 }
 
-.cc-btn--outline {
-  background: transparent;
-  color: #d8d8d9;
-  border-color: rgba(198, 242, 78, 0.4);
-}
-.cc-btn--outline:hover {
-  border-color: #c6f24e;
-  background: rgba(198, 242, 78, 0.08);
-}
-
-.cc-btn--accent {
+/* Accept, refuse and save: the same look, so no choice is pushed (free consent, GDPR Art. 4(11)). */
+.cc-btn--choice {
   background: #c6f24e;
   color: #161617;
   border-color: #c6f24e;
 }
-.cc-btn--accent:hover {
-  background: #d2f678;
-  transform: translateY(-1px);
-}
+.cc-btn--choice:hover { background: #d2f678; }
 
 /* ── Settings panel (categories) ────────────────────────────────── */
 .cc-settings {

@@ -72,13 +72,16 @@
               }
             </div>
           }
-          @if (settings?.ico || settings?.dic) {
+          @if (settings?.ico || settings?.dic || settings?.register_entry) {
             <div class="spf-meta">
               @if (settings?.ico) {
                 <span class="spf-meta-item"><span class="spf-meta-label">{{ footer?.['ico_label'] }}</span><span>{{ settings.ico }}</span></span>
               }
               @if (settings?.dic) {
                 <span class="spf-meta-item"><span class="spf-meta-label">{{ footer?.['dic_label'] }}</span><span>{{ settings.dic }}</span></span>
+              }
+              @if (settings?.register_entry) {
+                <span class="spf-meta-item"><span class="spf-meta-label">{{ footer?.['register_label'] }}</span><span>{{ settings.register_entry }}</span></span>
               }
             </div>
           }

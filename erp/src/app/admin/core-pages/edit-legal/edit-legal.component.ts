@@ -15,13 +15,14 @@
  *   - the publishing panel: the version visitors see now, a version for a later day, whether the
  *     draft changed, the placeholders of the company profile without a value, "Publish a new
  *     version" from a chosen day (today or later), the preview of what would be published (the
- *     company profile filled in) and the archive of the versions with their full wording;
+ *     company profile filled in) and the archive of the versions with their full wording; every
+ *     published version can be saved as a PDF (the annex of a contract), a draft cannot;
  *   - missing translations: positions of other languages missing in the open one - orange for a
  *     switched-on language, grey for one being prepared (the header counts the switched-on ones).
  *   `?lang=` opens a language (the link of the Languages window), `?tab=retention` the Data
  *   retention tab (GDPR periods, RetentionSettingsComponent).
  * @dependencies BaseDataComponent (permissions, texts), DataHandler (legal/document-sections,
- *   legal/documents/{type}/status|publish, legal/document-versions/{id}), ConfirmDialogService,
+ *   legal/documents/{type}/status|publish, legal/document-versions/{id}[/pdf]), ConfirmDialogService,
  *   AlertDialogService, ResourceCacheService, RowButtonBuilderComponent, LegalDocumentSectionsComponent
  *   (preview / archive), LegalTextComponent (formatted section text), unsavedTextsGuard.
  */
@@ -29,9 +30,10 @@
 import { Component, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin, of, Observable } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, finalize, map } from 'rxjs/operators';
 import * as Core from '../../../shared/imports/core-providers';
 import { BaseDataComponent } from '../../components/base-data/base-data.component';
 import { ConfirmDialogService } from '../../../core/services/confirm-dialog.service';
@@ -43,6 +45,9 @@ import { RowButton, RowButtonItems, languageRowButtons } from '../../components/
 import { RetentionSettingsComponent } from '../settings/retention-settings/retention-settings.component';
 import { LegalDocumentSectionsComponent } from '../../../public/legal/legal-document-sections/legal-document-sections.component';
 import { LegalTextComponent } from '../../../shared/components/legal-text/legal-text.component';
+import { AdminIconComponent } from '../../components/admin-icon/admin-icon.component';
+import { environment } from '../../../../environments/environment';
+import { saveBlob } from '../../../shared/utils/save-blob';
 import { LeaveConfirmable } from '../../components/translation-editor/unsaved-texts.guard';
 
 /** Value of the Data retention tab in the row of the document types (the others are ids). */
@@ -87,6 +92,33 @@ export interface VersionSummary {
   auto_numbering: boolean;
 }
 
+/**
+ * Placeholders of the texts (LegalPlaceholders of the API) => the key of their name in the texts of the
+ * page and the field of the company profile that fills them (none = written straight into the text).
+ */
+const PLACEHOLDERS: Readonly<Record<string, { label: string; field?: string }>> = {
+  'Company name': { label: 'placeholder_company_name', field: 'company_name' },
+  'Registered office': { label: 'placeholder_address', field: 'address' },
+  'Company ID': { label: 'placeholder_ico', field: 'ico' },
+  'VAT ID': { label: 'placeholder_dic', field: 'dic' },
+  'Contact e-mail': { label: 'placeholder_email', field: 'contact_email' },
+  'Phone': { label: 'placeholder_phone', field: 'contact_phone' },
+  'Commercial register entry': { label: 'placeholder_register', field: 'register_entry' },
+  'Hosting provider': { label: 'placeholder_hosting' },
+  'Accessibility check': { label: 'placeholder_accessibility_check' },
+  'Known accessibility limitations': { label: 'placeholder_accessibility_limits' },
+};
+
+/** A detail without which the document cannot be published. */
+export interface MissingData {
+  /** Placeholder as written in the text. */
+  name: string;
+  /** Its name in the language of the administration. */
+  label: string;
+  /** Field of the company profile; undefined = it is written into the text of the document. */
+  field?: string;
+}
+
 /** Publishing state of the open document and language. */
 export interface PublishStatus {
   lang: string;
@@ -110,7 +142,7 @@ interface OpenVersion extends VersionSummary {
   selector: 'app-edit-legal',
   standalone: true,
   imports: [CommonModule, FormsModule, RouterLink, PageHeaderComponent, RowButtonBuilderComponent, RetentionSettingsComponent,
-    LegalDocumentSectionsComponent, LegalTextComponent],
+    LegalDocumentSectionsComponent, LegalTextComponent, AdminIconComponent],
   templateUrl: './edit-legal.component.html',
   styleUrl: './edit-legal.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -124,6 +156,7 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
 
   private resourceCache = inject(ResourceCacheService);
   private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
 
   /** Document types (tabs). */
   documentTypes: DocumentTypeItem[] = [];
@@ -168,6 +201,8 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
   versionsOpen = false;
   /** Archived version shown with its wording. */
   openVersion: OpenVersion | null = null;
+  /** Version whose PDF is being prepared. */
+  pdfOf: number | null = null;
 
   constructor(
     protected override dataHandler: Core.DataHandler,
@@ -567,6 +602,38 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
     this.cd.markForCheck();
   }
 
+  /**
+   * @description Details the document waits for, named in the language of the administration (after a refused
+   *   publishing the ones the API returned).
+   */
+  get missingData(): MissingData[] {
+    const names = this.status?.unresolved.length ? this.status.unresolved : this.publishPlaceholders;
+    return names.map(name => {
+      const known = PLACEHOLDERS[name];
+      return { name, label: (known && this.strings[known.label]) || name, field: known?.field };
+    });
+  }
+
+  /**
+   * @description Opens the first section with a placeholder that is written straight into the text and selects it.
+   * @param name Placeholder without the brackets.
+   */
+  async editPlaceholder(name: string): Promise<void> {
+    const mark = `[${name}]`;
+    const item = this.data.find(section => `${section.heading}\n${section.content}`.includes(mark));
+    if (!item) return;
+    this.showPreview = false;
+    await this.startEdit(item);
+    if (this.editingId !== item.id) return;
+    setTimeout(() => {
+      const area = document.getElementById(`legal-content-${item.id}`) as HTMLTextAreaElement | null;
+      const start = area?.value.indexOf(mark) ?? -1;
+      area?.scrollIntoView({ block: 'center' });
+      area?.focus({ preventScroll: true });
+      if (area && start >= 0) area.setSelectionRange(start, start + mark.length);
+    });
+  }
+
   /** @description Ends the edit without saving. */
   cancelEdit(): void {
     this.editingId = null;
@@ -781,6 +848,23 @@ export class EditLegalComponent extends BaseDataComponent<DocumentSection> imple
       this.openVersion = full;
       this.cd.markForCheck();
     });
+  }
+
+  /**
+   * @description Saves a published version as a PDF.
+   * @param version Summary.
+   */
+  downloadPdf(version: VersionSummary): void {
+    if (this.pdfOf !== null) return;
+    this.pdfOf = version.id;
+    const slug = this.documentTypes.find(t => t.id === this.activeTabId)?.slug ?? 'document';
+    this.http.get(`${environment.base_api_url}/legal/document-versions/${version.id}/pdf`, { responseType: 'blob', observe: 'response' })
+      .pipe(finalize(() => { this.pdfOf = null; this.cd.markForCheck(); }))
+      .subscribe({
+        next: res => saveBlob(res.body!, /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1]
+          ?? `${slug}-v${version.version}-${version.lang}.pdf`),
+        error: () => this.alertDialog.open(this.t('shared.error'), this.strings.pdf_error, 'danger'),
+      });
   }
 
   /**

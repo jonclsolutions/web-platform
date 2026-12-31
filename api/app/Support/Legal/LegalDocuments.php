@@ -24,6 +24,7 @@
 namespace App\Support\Legal;
 
 use App\Models\Legal\DocumentSection;
+use App\Models\Legal\DocumentType;
 use App\Models\Legal\DocumentVersion;
 use App\Support\Time\AppTime;
 use Illuminate\Support\Carbon;
@@ -65,6 +66,26 @@ final class LegalDocuments
             'heading' => LegalPlaceholders::fill($s['heading'], $values),
             'content' => (string) LegalPlaceholders::fill($s['content'], $values),
         ], self::draft($typeId, $lang));
+    }
+
+    /**
+     * @description Which data of the company profile the drafts use: such a document cannot be published while
+     *   the field is empty or switched off (the note at the field in the company profile).
+     * @return array<string, list<string>> Column of the profile => titles of the documents.
+     */
+    public static function profileFieldsInUse(): array
+    {
+        $used = [];
+        $titles = DocumentType::query()->orderBy('id')->pluck('title', 'id');
+        $sections = DocumentSection::query()->where('content', 'like', '%[%')->orWhere('heading', 'like', '%[%')
+            ->orderBy('document_type_id')->get(['document_type_id', 'heading', 'content']);
+        foreach ($sections as $section) {
+            foreach (LegalPlaceholders::profileFields($section->heading . "\n" . $section->content) as $field) {
+                $used[$field][$section->document_type_id] = (string) ($titles[$section->document_type_id] ?? '');
+            }
+        }
+
+        return array_map(fn (array $documents) => array_values(array_filter($documents)), $used);
     }
 
     /**

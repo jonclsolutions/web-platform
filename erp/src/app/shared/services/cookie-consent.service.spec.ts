@@ -60,7 +60,7 @@ describe('CookieConsentService', () => {
     localStorage.setItem(KEY, '{broken');
     expect(create().current).toBeNull();
 
-    localStorage.setItem(KEY, JSON.stringify({ necessary: true as const, functional: true, analytics: true, marketing: true, timestamp: new Date().toISOString(), version: 0 }));
+    localStorage.setItem(KEY, JSON.stringify({ necessary: true as const, functional: false as const, analytics: true, marketing: false as const, timestamp: new Date().toISOString(), version: 0 }));
     expect(create().hasValidConsent()).toBeFalse();
   });
 
@@ -80,10 +80,10 @@ describe('CookieConsentService', () => {
 
   /**
    * @description save() stores the choice with timestamp + version and emits it; it is valid for
-   *   180 days; acceptAll / rejectNonEssential set all optional categories.
-   * @input save({functional true, analytics false, marketing false}) on 2026-01-01; +179 d; +181 d.
+   *   180 days; acceptAll / rejectNonEssential set the analytics, functional and marketing stay false.
+   * @input save({analytics false}) on 2026-01-01; +179 d; +181 d.
    * @output Stored + emitted state, necessary always true; valid, valid, invalid; restored by a
-   *   new instance; acceptAll → all true; reject → all false.
+   *   new instance; acceptAll → analytics true only; reject → all false.
    */
   it('saves consent and expires it after 180 days', () => {
     jasmine.clock().install();
@@ -92,8 +92,8 @@ describe('CookieConsentService', () => {
     const emitted: any[] = [];
     service.consent$.subscribe(c => emitted.push(c));
 
-    service.save({ functional: true, analytics: false, marketing: false });
-    const state: CookieConsentState = { necessary: true, functional: true, analytics: false, marketing: false, timestamp: '2026-01-01T00:00:00.000Z', version: 1, consentId: service.current!.consentId, policyVersion: null };
+    service.save({ analytics: false });
+    const state: CookieConsentState = { necessary: true, functional: false, analytics: false, marketing: false, timestamp: '2026-01-01T00:00:00.000Z', version: 1, consentId: service.current!.consentId, policyVersion: null };
     expect(state.consentId).toMatch(/^[0-9a-f-]{36}$/);
     expect(service.current).toEqual(state);
     expect(emitted).toEqual([null, state]);
@@ -106,7 +106,7 @@ describe('CookieConsentService', () => {
     expect(service.hasValidConsent()).toBeFalse();
 
     service.acceptAll();
-    expect([service.current!.functional, service.current!.analytics, service.current!.marketing]).toEqual([true, true, true]);
+    expect([service.current!.functional, service.current!.analytics, service.current!.marketing]).toEqual([false, true, false]);
     service.rejectNonEssential();
     expect([service.current!.functional, service.current!.analytics, service.current!.marketing]).toEqual([false, false, false]);
   });
@@ -131,23 +131,42 @@ describe('CookieConsentService', () => {
     service.validConsent$.subscribe(c => valid.push(c));
     service.decisionNeeded$.subscribe(n => needed.push(n));
 
-    settings$.next({ settings: {}, cookie_policy_version: 3 });
+    settings$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: 3 });
     expect(service.validConsent()).toEqual(stored);
-    settings$.next({ settings: {}, cookie_policy_version: null });
+    settings$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: null });
     expect(service.hasValidConsent()).toBeTrue();
 
-    settings$.next({ settings: {}, cookie_policy_version: 4 });
+    settings$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: 4 });
     expect(service.hasValidConsent()).toBeFalse();
     expect(service.validConsent()).toBeNull();
     expect(service.current).toEqual(stored);
     expect(valid).toEqual([stored, null]);
     expect(needed).toEqual([false, true]);
 
-    service.save({ functional: false, analytics: true, marketing: false });
+    service.save({ analytics: true });
     expect(service.current!.policyVersion).toBe(4);
     expect(service.current!.consentId).toBe('c1');
     expect(service.hasValidConsent()).toBeTrue();
     expect(needed).toEqual([false, true, false]);
+  });
+
+  /**
+   * @description Without Google Analytics only necessary things are stored - no consent is asked; the question
+   *   comes with the ID and goes away when it is switched off again.
+   * @input No consent; configuration unknown, without the ID, with it, without it.
+   * @output decisionNeeded$ [false, true, false]; optionalInUse$ the same.
+   */
+  it('asks only while Google Analytics is switched on', () => {
+    const service = create();
+    const needed: boolean[] = [];
+    const inUse: boolean[] = [];
+    service.decisionNeeded$.subscribe(n => needed.push(n));
+    service.optionalInUse$.subscribe(n => inUse.push(n));
+    settings$.next({ settings: { google_analytics_id: null }, cookie_policy_version: 1 });
+    settings$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: 1 });
+    settings$.next({ settings: {}, cookie_policy_version: 1 });
+    expect(needed).toEqual([false, true, false]);
+    expect(inUse).toEqual([false, true, false]);
   });
 
   /**
@@ -188,8 +207,8 @@ describe('CookieConsentService', () => {
     expect(beacon.calls.argsFor(0)[0]).toBe('/api/cookie-consents');
     expect((beacon.calls.argsFor(0)[1] as Blob).type).toBe('application/json');
     const [first, second, third] = await Promise.all([beaconBody(0), beaconBody(1), beaconBody(2)]);
-    expect(first).toEqual({ consent_id: jasmine.stringMatching(/^[0-9a-f-]{36}$/), version: 1, policy_version_id: 7, functional: true, analytics: true, marketing: true });
-    expect(second).toEqual({ ...first, functional: false, analytics: false, marketing: false });
+    expect(first).toEqual({ consent_id: jasmine.stringMatching(/^[0-9a-f-]{36}$/), version: 1, policy_version_id: 7, functional: false, analytics: true, marketing: false });
+    expect(second).toEqual({ ...first, analytics: false });
     expect(third.consent_id).toBe(first.consent_id);
     expect(JSON.parse(localStorage.getItem(KEY)!).consentId).toBe(first.consent_id);
   });

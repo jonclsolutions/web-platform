@@ -24,6 +24,7 @@
         "address_label": "Adresa",
         "ico_label": "IČO",
         "dic_label": "DIČ",
+        "register_label": "Rejstřík",
         "quick_links_header": "Rychlé odkazy",
         "contact_header": "Kontakt",
         "email_label": "Email",
@@ -552,6 +553,7 @@
     "tos": {
         "header_main": "Obchodní podmínky",
         "last_update_text": "Poslední aktualizace:",
+        "download_pdf_text": "Stáhnout PDF",
         "more_info_text": "Více informací naleznete v",
         "more_info_link_text": "Zásadách ochrany osobních údajů",
         "effective_from_text": "Tyto podmínky jsou účinné od {date}.",
@@ -573,7 +575,7 @@
     "cookie_consent": {
         "aria_label": "Nastavení souhlasu s cookies",
         "title": "Používáme cookies",
-        "description": "Používáme cookies pro zajištění funkčnosti e-shopu a s vaším souhlasem i pro analytické a marketingové účely. Podrobnosti najdete v našich zásadách používání cookies.",
+        "description": "Nezbytné cookies potřebujeme, aby e-shop fungoval. S vaším souhlasem použijeme i analytické (Google Analytics), abychom věděli, jak e-shop zlepšit. Volbu můžete kdykoli změnit v Zásadách cookies.",
         "policy_link": "Zásady cookies",
         "btn_settings": "Nastavení",
         "btn_necessary_only": "Jen nezbytné",
@@ -586,17 +588,9 @@
             "label": "Nezbytné",
             "desc": "Nutné pro základní fungování e-shopu (např. košík, zvolený jazyk a vaše volba cookies). Bez těchto cookies e-shop nemůže správně fungovat."
         },
-        "cat_functional": {
-            "label": "Funkční",
-            "desc": "Umožňují doplňkové funkce e-shopu a pohodlnější nakupování. Zvolený jazyk e-shopu se ukládá vždy – patří k nezbytným."
-        },
         "cat_analytics": {
             "label": "Analytické",
-            "desc": "Pomáhají nám pochopit, jak návštěvníci e-shop používají, abychom ho mohli postupně vylepšovat (např. Google Analytics)."
-        },
-        "cat_marketing": {
-            "label": "Marketingové",
-            "desc": "Používají se k zobrazování relevantnější reklamy na základě vašeho zájmu, a to i na jiných webech."
+            "desc": "Pomáhají nám pochopit, jak návštěvníci e-shop používají, abychom ho mohli zlepšovat. Používáme Google Analytics od Google Ireland Limited, cookies _ga a _ga_* platí až 2 roky."
         }
     },
     "cookies_policy": {

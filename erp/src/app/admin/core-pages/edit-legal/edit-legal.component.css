@@ -12,7 +12,8 @@
 
 .legal-container {
   width: 100%;
-  max-width: 860px;
+  /* the boxes take the whole width of the page, the running text in them keeps a readable line */
+  --legal-line-width: 860px;
   color: var(--color-zinc-900);
   display: flex;
   flex-direction: column;
@@ -87,7 +88,7 @@
   border-color: var(--color-amber-500);
 }
 
-.legal-sections {
+.legal-section-cards {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -205,6 +206,12 @@
   /* the paragraphs / lists are drawn by app-legal-text - compact spacing through its custom properties */
   --legal-text-block-margin: 0 0 0.5em;
   --legal-text-list-indent: 1.2em;
+}
+
+.section-content-preview app-legal-text,
+.legal-preview app-legal-document-sections {
+  display: block;
+  max-width: var(--legal-line-width);
 }
 
 .section-edit-header {
@@ -542,9 +549,21 @@
   border-radius: 10px;
 }
 
+.publish-missing {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.publish-where { margin-left: 4px; }
+
 .publish-link {
-  margin-left: 4px;
+  padding: 0;
+  font: inherit;
   color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
   font-weight: 700;
   text-decoration: underline;
 }
@@ -586,8 +605,15 @@
   gap: 6px;
 }
 
+.version-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .version-btn {
-  width: 100%;
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -639,6 +665,14 @@
   --legal-h3-size: 0.95rem;
   --legal-h2-margin: 14px 0 6px;
   --legal-h3-margin: 14px 0 6px;
+  /* colours of the administration - they follow its light / dark look */
+  --legal-heading: var(--color-zinc-900);
+  --legal-strong: var(--color-zinc-900);
+  --legal-body: var(--color-zinc-700);
+  --legal-em: var(--color-zinc-600);
+  --legal-link: var(--color-zinc-900);
+  --legal-link-hover: var(--color-zinc-600);
+  --legal-line: var(--color-zinc-200);
 }
 
 .legal-preview-title {

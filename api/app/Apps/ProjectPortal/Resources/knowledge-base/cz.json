@@ -258,7 +258,7 @@
                 },
                 {
                   "label": "Formulář",
-                  "text": "Klient na odkazu vidí objednávkový formulář s předvyplněnými údaji z leadu. Doplní název nebo jméno, IČO, e-mail, telefon, adresu, popis objednávky, přílohy a potvrdí souhlas s obchodními podmínkami a se zpracováním osobních údajů.",
+                  "text": "Klient na odkazu vidí objednávkový formulář s předvyplněnými údaji z leadu. Doplní název nebo jméno, IČO, e-mail, telefon, adresu, popis objednávky, přílohy a potvrdí, že bere na vědomí obchodní podmínky a zásady ochrany osobních údajů. Objednávka je nezávazná, smlouva vzniká až podpisem.",
                   "active": false
                 }
               ]
@@ -400,7 +400,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Sloupce: ID, Klient, Obchodník, IČO, Projekt (číslo projektu z objednávky, nebo „bez projektu“), Vytvořeno; filtry podle ID, klienta, obchodníka, IČO a Bez projektu. Detail ukáže e-mail, telefon, adresu, popis objednávky, interní poznámku, souhlas se zpracováním údajů (GDPR), souhlas s obchodními podmínkami, doklad obou souhlasů (čas a verze zásad ochrany osobních údajů / obchodních podmínek, kterým klient souhlasil; u starších objednávek „nezaznamenáno“), přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
+              "content": "Sloupce: ID, Klient, Obchodník, IČO, Projekt (číslo projektu z objednávky, nebo „bez projektu“), Vytvořeno; filtry podle ID, klienta, obchodníka, IČO a Bez projektu. Detail ukáže e-mail, telefon, adresu, popis objednávky, interní poznámku, potvrzení zásad ochrany údajů (GDPR), potvrzení obchodních podmínek, doklad obou (čas a verze zásad ochrany osobních údajů / obchodních podmínek, které klient potvrdil; u starších objednávek „nezaznamenáno“), přílohy (Zobrazit / Stáhnout) a data vytvoření a poslední změny."
             },
             {
               "type": "alert",

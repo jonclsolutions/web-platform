@@ -14,7 +14,8 @@
  *   ResourceCacheService (real)
  */
 
-import { ComponentFixture, TestBed, fakeAsync, flush, discardPeriodicTasks } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { ComponentFixture, TestBed, fakeAsync, flush, flushMicrotasks, discardPeriodicTasks, tick } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 
 import { EditLegalComponent, PublishStatus } from './edit-legal.component';
@@ -82,6 +83,29 @@ describe('EditLegalComponent', () => {
   afterEach(() => fixture.destroy());
 
   const init = () => { component.ngOnInit(); };
+
+  /**
+   * @description A published version is saved as a PDF under the name given by the API; one at a time; a failure is said.
+   * @input  downloadPdf(version 1) twice, the answer with a name; then a 500
+   * @output one request to .../7/pdf, a download named tos-v1-cz.pdf; the error dialog
+   */
+  it('downloads a published version as a PDF', () => {
+    const http = TestBed.inject(HttpTestingController);
+    const names: string[] = [];
+    spyOn(HTMLAnchorElement.prototype, 'click').and.callFake(function (this: HTMLAnchorElement) { names.push(this.download); });
+    const version = { id: 7, version: 1, lang: 'cz' } as any;
+    component.downloadPdf(version);
+    component.downloadPdf(version);
+    http.expectOne(r => r.url.endsWith('/legal/document-versions/7/pdf'))
+      .flush(new Blob(['x']), { headers: { 'Content-Disposition': 'attachment; filename="tos-v1-cz.pdf"' } });
+    expect(names).toEqual(['tos-v1-cz.pdf']);
+    expect(component.pdfOf).toBeNull();
+
+    component.downloadPdf(version);
+    http.expectOne(r => r.url.endsWith('/7/pdf')).flush(new Blob(), { status: 500, statusText: 'Error' });
+    expect(ctx.alert.open).toHaveBeenCalled();
+    expect(component.pdfOf).toBeNull();
+  });
 
   /**
    * @description Init loads the document types, all languages (switched-off too), the sections and
@@ -286,6 +310,71 @@ describe('EditLegalComponent', () => {
     expect(ctx.confirm.open).toHaveBeenCalledWith('Delete', 'Úvod in Čeština, English');
     expect((ctx.dataHandler as any).delete).toHaveBeenCalledWith('legal/document-sections/11');
     expect(ctx.alert.open).toHaveBeenCalledWith('shared.success', 'deleted', 'success');
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description The preview takes the colours of the administration (readable in the dark look too) and its global
+   *   stylesheet does not reach the section cards of the page.
+   * @input  preview open; the look of the administration dark
+   * @output heading, text and line of the preview = the zinc tokens of the dark look; no .legal-sections outside the preview
+   */
+  it('draws the preview in the colours of the administration', fakeAsync(() => {
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.legal-section-cards')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.legal-sections')).toBeNull();
+    ([...fixture.nativeElement.querySelectorAll('.publish-actions button')] as HTMLButtonElement[])
+      .find(button => button.textContent?.trim() === 'preview_button')!.click();
+    tick();
+    fixture.detectChanges();
+    const preview = fixture.nativeElement.querySelector('.legal-preview') as HTMLElement;
+    preview.style.setProperty('--color-zinc-900', 'rgb(250, 250, 250)');
+    preview.style.setProperty('--color-zinc-700', 'rgb(200, 200, 200)');
+    const heading = preview.querySelector('.legal-sections h2') as HTMLElement;
+    // the properties of the host are resolved on the host - the look changes the tokens there
+    expect(getComputedStyle(preview).getPropertyValue('--legal-heading').trim()).toBe('rgb(250, 250, 250)');
+    expect(getComputedStyle(preview).getPropertyValue('--legal-body').trim()).toBe('rgb(200, 200, 200)');
+    expect(getComputedStyle(heading).color).toBe('rgb(250, 250, 250)');
+    flush();
+    discardPeriodicTasks();
+  }));
+
+  /**
+   * @description What the document waits for: named by the texts of the administration, a detail of the company
+   *   profile links to its field, one written into the text opens the section and selects the placeholder.
+   * @input  unresolved Commercial register entry, Hosting provider, Other; section 12 with [Hosting provider]
+   * @output labels 'Zápis', the key, 'Other'; fields register_entry, none, none; editPlaceholder: section 12 edited,
+   *   '[Hosting provider]' selected; an unknown placeholder opens nothing
+   */
+  it('names the missing data and leads to them', fakeAsync(async () => {
+    sections[1]['cz'][1].content = 'Hosting: [Hosting provider].';
+    status = { ...status, unresolved: ['Commercial register entry', 'Hosting provider', 'Other'] };
+    ctx.i18n.getMergedSection.and.returnValue(new Proxy({ placeholder_register: 'Zápis' } as Record<string, string>,
+      { get: (target, key) => target[String(key)] ?? String(key) }));
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    expect(component.missingData.map(item => [item.label, item.field])).toEqual([
+      ['Zápis', 'register_entry'], ['placeholder_hosting', undefined], ['Other', undefined],
+    ]);
+    const link = fixture.nativeElement.querySelector('.publish-missing a') as HTMLAnchorElement;
+    expect(link.getAttribute('href')).toContain('/admin/core/settings?field=register_entry');
+
+    await component.editPlaceholder('Nothing');
+    expect(component.editingId).toBeNull();
+    component.editPlaceholder('Hosting provider');
+    flushMicrotasks();
+    expect(component.editingId).toBe(12);
+    fixture.detectChanges();
+    tick();
+    fixture.detectChanges();
+    const area = document.getElementById('legal-content-12') as HTMLTextAreaElement;
+    expect(area).not.toBeNull();
     flush();
     discardPeriodicTasks();
   }));

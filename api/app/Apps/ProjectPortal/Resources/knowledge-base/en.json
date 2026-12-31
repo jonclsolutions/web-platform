@@ -258,7 +258,7 @@
                 },
                 {
                   "label": "Form",
-                  "text": "On the link the client sees the order form prefilled with the data of the lead. They add the name or company name, company ID, e-mail, phone, address, the order description, attachments and confirm the consent to the terms and conditions and to the processing of personal data.",
+                  "text": "On the link the client sees the order form prefilled with the data of the lead. They add the name or company name, company ID, e-mail, phone, address, the order description, attachments and acknowledge the terms and conditions and the privacy policy. The order is not binding, the contract is concluded only when signed.",
                   "active": false
                 }
               ]
@@ -400,7 +400,7 @@
           "blocks": [
             {
               "type": "text",
-              "content": "Columns: ID, Client, Salesperson, Company ID, Project (the number of the project from the order, or \"no project\"), Created; filters by ID, client, salesperson, company ID and Without a project. The detail shows the e-mail, phone, address, order description, internal note, the consent to the processing of personal data (GDPR), the consent to the terms and conditions, the proof of both consents (time and version of the privacy policy / the terms the client agreed to; \"not recorded\" for older orders), attachments (View / Download) and the dates of creation and the last change."
+              "content": "Columns: ID, Client, Salesperson, Company ID, Project (the number of the project from the order, or \"no project\"), Created; filters by ID, client, salesperson, company ID and Without a project. The detail shows the e-mail, phone, address, order description, internal note, the confirmed privacy policy (GDPR), the confirmed terms and conditions, the proof of both (time and version of the privacy policy / the terms the client confirmed; \"not recorded\" for older orders), attachments (View / Download) and the dates of creation and the last change."
             },
             {
               "type": "alert",

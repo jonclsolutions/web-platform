@@ -28,6 +28,8 @@ export interface SiteSetting {
   brand_tagline_i18n: I18nMap;
   ico: string | null;
   dic: string | null;
+  /** Entry in the commercial / trade register, e.g. "C 52450, Městský soud v Praze". */
+  register_entry?: string | null;
   /** GA4 Measurement ID (format "G-XXXXXXXXXX"). Optional - the web works the same without GA. */
   google_analytics_id?: string | null;
   contact_email: string;
@@ -43,7 +45,7 @@ export interface SiteSetting {
  * line and the footer text are texts of the applications (2026-11) - not company details.
  */
 export type CompanyOptionalField =
-  | 'brand_tagline' | 'ico' | 'dic'
+  | 'brand_tagline' | 'ico' | 'dic' | 'register_entry'
   | 'google_analytics_id' | 'contact_phone' | 'address';
 
 /** Stored version of a social link (the unsaved-changes check of its row). */

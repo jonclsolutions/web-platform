@@ -10,7 +10,7 @@
  *   language (fallback_lang), "being prepared" while nothing is published (the service answers
  *   null for a 404), the "change
  *   cookie settings" / "more information" paragraphs of the document and the translated
- *   "effective from" footer. Dark look by default, light in a light public area.
+ *   "effective from" footer; the terms offer their PDF. Dark look by default, light in a light public area.
  * @note Loading goes through LegalDocsService, which caches by slug + language (prefetched by
  *   AppBootstrapService, so the page usually renders without a network wait).
  * @dependencies BasePublicComponent (texts of the area), LegalDocsService, CookieConsentService,
@@ -18,6 +18,7 @@
  */
 
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { AsyncPipe } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntil } from 'rxjs/operators';
 import { BasePublicComponent } from '../../base-public.component';
@@ -26,12 +27,13 @@ import { LegalDocsService } from '../../../shared/services/legal-docs.service';
 import { CookieConsentService } from '../../../shared/services/cookie-consent.service';
 import { LangMeta } from '../../../shared/services/localization.service';
 import { LegalDocumentSectionsComponent } from '../legal-document-sections/legal-document-sections.component';
+import { environment } from '../../../../environments/environment';
 import { LEGAL_DOCUMENT_DATA, LEGAL_PAGES, LegalDocumentSlug } from './legal-page.config';
 
 @Component({
   selector: 'app-legal-page',
   standalone: true,
-  imports: [RouterLink, LegalDocumentSectionsComponent],
+  imports: [AsyncPipe, RouterLink, LegalDocumentSectionsComponent],
   templateUrl: './legal-page.component.html',
   styleUrl: './legal-page.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -50,12 +52,16 @@ export class LegalPageComponent extends BasePublicComponent {
 
   /** The loaded document (null until it arrives). */
   data: any = null;
+  /** Address of the PDF of the shown document (terms only). */
+  pdfUrl: string | null = null;
   /** Nothing is published for the document (404) - the page says it is being prepared. */
   unpublished = false;
 
   /** Protected: the template builds the translated footer with it (effectiveFooter()). */
   protected readonly legalDocsService = inject(LegalDocsService);
   private readonly cookieConsentService = inject(CookieConsentService);
+  /** The site uses cookies that need a consent - only then there is something to set. */
+  readonly optionalCookies$ = this.cookieConsentService.optionalInUse$;
 
   protected override onInit(): void {
     this.currentLanguage$
@@ -75,6 +81,7 @@ export class LegalPageComponent extends BasePublicComponent {
           // null = LegalDocsService could not get it (404: nothing published in any language)
           this.data = res;
           this.unpublished = !res;
+          this.pdfUrl = res && this.page.pdf ? `${environment.base_api_url}/public/legal/${this.slug}/pdf?lang=${encodeURIComponent(lang)}` : null;
           this.cdr.markForCheck();
         },
         error: err => console.error(`Error loading legal document ${this.slug}:`, err),

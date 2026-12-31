@@ -28,7 +28,7 @@ describe('CookieConsentComponent', () => {
 
   /** Creates the banner after the storage was prepared. */
   function create(): void {
-    ctx = createPublicPageContext({ translations: { cookie_consent: t } });
+    ctx = createPublicPageContext({ translations: { cookie_consent: t }, settings: { settings: { google_analytics_id: 'G-1' } } });
     TestBed.configureTestingModule({ imports: [CookieConsentComponent], providers: ctx.providers });
     consent = TestBed.inject(CookieConsentService);
     fixture = TestBed.createComponent(CookieConsentComponent);
@@ -41,7 +41,7 @@ describe('CookieConsentComponent', () => {
   /**
    * @description No consent → banner shown; accept all stores everything and hides it.
    * @input Empty storage; acceptAll().
-   * @output visible; consent all true; hidden.
+   * @output visible; consent analytics true, marketing false; hidden.
    */
   it('asks for consent and accepts all', () => {
     create();
@@ -50,7 +50,31 @@ describe('CookieConsentComponent', () => {
     fixture.componentInstance.acceptAll();
     fixture.detectChanges();
     expect(consent.current!.analytics).toBeTrue();
-    expect(consent.current!.marketing).toBeTrue();
+    expect(consent.current!.marketing).toBeFalse();
+    expect(visible()).toBeFalse();
+  });
+
+  /**
+   * @description Without Google Analytics nothing needs a consent - no bar; it appears when the ID comes and goes
+   *   away with it. Refusing and accepting look the same (no pushed choice) and are one click each.
+   * @input Configuration without the ID; with it; without it.
+   * @output hidden; visible, both buttons cc-btn--choice with one background; hidden.
+   */
+  it('is shown only while Google Analytics is switched on', () => {
+    ctx = createPublicPageContext({ translations: { cookie_consent: t }, settings: { settings: { google_analytics_id: null } } });
+    TestBed.configureTestingModule({ imports: [CookieConsentComponent], providers: ctx.providers });
+    consent = TestBed.inject(CookieConsentService);
+    fixture = TestBed.createComponent(CookieConsentComponent);
+    fixture.detectChanges();
+    expect(visible()).toBeFalse();
+    ctx.publicData.siteSettingsValue$.next({ settings: { google_analytics_id: 'G-1' } });
+    fixture.detectChanges();
+    expect(visible()).toBeTrue();
+    const buttons = [...fixture.nativeElement.querySelectorAll('.cc-btn--choice')] as HTMLElement[];
+    expect(buttons.map(b => b.textContent?.trim())).toEqual(['Necessary', 'Accept all']);
+    expect(getComputedStyle(buttons[0]).backgroundColor).toBe(getComputedStyle(buttons[1]).backgroundColor);
+    ctx.publicData.siteSettingsValue$.next({ settings: { google_analytics_id: null } });
+    fixture.detectChanges();
     expect(visible()).toBeFalse();
   });
 
@@ -69,8 +93,8 @@ describe('CookieConsentComponent', () => {
   /**
    * @description Existing valid consent → hidden; an "open settings" request shows the settings
    *   pre-filled with the stored choice; a custom selection is saved; toggling back closes the panel.
-   * @input Stored {analytics true}; openSettings(); draft.marketing = true; saveSettings(); toggleSettings ×2.
-   * @output Hidden; visible + showSettings + draft {analytics true}; stored marketing true; panel toggled.
+   * @input Stored {analytics true}; openSettings(); draft.analytics = false; saveSettings(); toggleSettings ×2.
+   * @output Hidden; visible + showSettings + draft {analytics true}; stored analytics false; panel toggled.
    */
   it('re-opens the settings with the current choice', () => {
     localStorage.setItem('jsw_cookie_consent', JSON.stringify({ necessary: true, functional: false, analytics: true, marketing: false, timestamp: new Date().toISOString(), version: 1 }));
@@ -81,15 +105,14 @@ describe('CookieConsentComponent', () => {
     consent.openSettings();
     expect(banner.visible).toBeTrue();
     expect(banner.showSettings).toBeTrue();
-    expect(banner.draft).toEqual({ functional: false, analytics: true, marketing: false });
+    expect(banner.draft).toEqual({ analytics: true });
 
     banner.toggleSettings();
     expect(banner.showSettings).toBeFalse();
     banner.toggleSettings();
-    banner.draft.marketing = true;
+    banner.draft.analytics = false;
     banner.saveSettings();
-    expect(consent.current!.marketing).toBeTrue();
-    expect(consent.current!.analytics).toBeTrue();
+    expect(consent.current!.analytics).toBeFalse();
     expect(banner.visible).toBeFalse();
     expect(banner.showSettings).toBeFalse();
   });
@@ -106,14 +129,14 @@ describe('CookieConsentComponent', () => {
     localStorage.setItem('jsw_cookie_consent', JSON.stringify({ necessary: true, functional: false, analytics: true, marketing: false, timestamp: new Date().toISOString(), version: 1, policyVersion: 1 }));
     create();
     const banner = fixture.componentInstance;
-    ctx.publicData.siteSettingsValue$.next({ settings: {}, cookie_policy_version: 1 });
+    ctx.publicData.siteSettingsValue$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: 1 });
     expect(banner.visible).toBeFalse();
 
-    ctx.publicData.siteSettingsValue$.next({ settings: {}, cookie_policy_version: 2 });
+    ctx.publicData.siteSettingsValue$.next({ settings: { google_analytics_id: 'G-1' }, cookie_policy_version: 2 });
     fixture.detectChanges();
     expect(banner.visible).toBeTrue();
     expect(visible()).toBeTrue();
-    expect(banner.draft).toEqual({ functional: false, analytics: true, marketing: false });
+    expect(banner.draft).toEqual({ analytics: true });
 
     banner.acceptAll();
     expect(consent.current!.policyVersion).toBe(2);
@@ -170,7 +193,7 @@ describe('CookieConsentComponent', () => {
    *   preventDefault only in the editor
    */
   it('links the cookies policy of the application', () => {
-    const ctx = createPublicPageContext({ translations: { cookie_consent: { ...t, policy_link: 'Policy' } } });
+    const ctx = createPublicPageContext({ translations: { cookie_consent: { ...t, policy_link: 'Policy' } }, settings: { settings: { google_analytics_id: 'G-1' } } });
     TestBed.configureTestingModule({ imports: [CookieConsentComponent], providers: ctx.providers });
     fixture = TestBed.createComponent(CookieConsentComponent);
     fixture.componentRef.setInput('policyRoute', '/shop/cookies-policy');

@@ -26,5 +26,5 @@ return [
     'contact_email'       => 'info@example.com',
     'contact_phone'       => '+420 000 000 000',
     'address'             => 'Street 1, 100 00 City',
-    'hidden_fields'       => ['google_analytics_id'],
+    'hidden_fields'       => ['google_analytics_id', 'register_entry'],
 ];

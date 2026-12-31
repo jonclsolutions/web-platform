@@ -398,7 +398,7 @@ class DatabaseSetupTest extends TestCase
         $this->assertSame('Company name Ltd.', $company->company_name);
         $this->assertSame('info@example.com', $company->contact_email);
         $this->assertNull($company->google_analytics_id);
-        $this->assertSame(['google_analytics_id'], $company->hidden_fields);
+        $this->assertSame(['google_analytics_id', 'register_entry'], $company->hidden_fields);
         $homeTitle = json_decode((string) DB::table('legal_page_titles')->where('area', 'web')->where('page_key', 'home')->value('title_i18n'), true);
         $this->assertSame('Home | Company name', $homeTitle['en']);
         $this->assertSame(0, DB::table('legal_page_titles')->where('title_i18n', 'like', '%JonclSolutions%')->count());
@@ -411,7 +411,7 @@ class DatabaseSetupTest extends TestCase
             $this->assertSame(['en'], $sections->pluck('lang')->unique()->values()->all());
             $this->assertSame(range(1, $sections->count()), $sections->pluck('position')->all());
         }
-        $this->assertSame(['gdpr' => 8, 'tos' => 10, 'cookies' => 7], $counts);
+        $this->assertSame(['gdpr' => 8, 'tos' => 10, 'cookies' => 6], $counts);
         // the accessibility statement also in Czech, both languages with the same sections
         $statement = DocumentSection::where('document_type_id', DocumentType::where('slug', 'accessibility')->value('id'))->get()->groupBy('lang');
         $this->assertSame([range(1, 8), range(1, 8)], [$statement['cz']->sortBy('position')->pluck('position')->all(), $statement['en']->sortBy('position')->pluck('position')->all()]);
