@@ -1,5 +1,12 @@
 {
-    "unreleased": [],
+    "unreleased": [
+        {
+            "type": "fixed",
+            "area": "core",
+            "part": "admin",
+            "text": "A release is no longer taken back because of a wrongly cancelled check of the security monitoring after the start of the new version."
+        }
+    ],
     "releases": [
         {
             "version": "v2026.12.5",

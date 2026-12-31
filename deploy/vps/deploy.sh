@@ -415,10 +415,15 @@ smoke_test() {
     # BusyBox wget prints no body of a 404, so a raw request through BusyBox nc: the probe
     # fallback answers the body "Not Found." - Caddy's own 404 has no body. (The internal door
     # is never recorded as a probe - routes/seo.php.)
-    local probe
-    probe="$(dc exec -T proxy sh -c "printf 'GET /wp-login.php HTTP/1.0\r\nHost: 127.0.0.1:8080\r\n\r\n' | nc -w 5 127.0.0.1 8080" 2>/dev/null || true)"
+    # `sleep` keeps the input of nc open: at its end nc closes its half of the connection, Caddy takes
+    # that for a visitor who left and drops the request (499) - release v2026.12.5 failed on it.
+    local probe=""
+    for _ in 1 2 3; do
+        probe="$(dc exec -T proxy sh -c "{ printf 'GET /wp-login.php HTTP/1.0\r\nHost: 127.0.0.1:8080\r\n\r\n'; sleep 4; } | nc -w 10 127.0.0.1 8080" 2>/dev/null || true)"
+        [[ "$probe" == "HTTP/1."?" 404"* && "$probe" == *$'\r\n\r\nNot Found.' ]] && break
+    done
     if [[ "$probe" != "HTTP/1."?" 404"* || "$probe" != *$'\r\n\r\nNot Found.' ]]; then
-        warn "/wp-login.php does not reach the security monitoring (matcher @probe of the Caddyfile)"
+        warn "/wp-login.php does not reach the security monitoring (matcher @probe of the Caddyfile): ${probe%%$'\r'*}"
         return 1
     fi
     info "/wp-login.php = 404 of the security monitoring"
@@ -428,9 +433,9 @@ smoke_test() {
     # older than 1.8.1, another APP_KEY); its internal addresses are not served by Caddy (only
     # the WebSocket /realtime/app/* is). A release without the service (a rollback to an older
     # one) is not checked; one without realtime:check only for the answer of the server.
-    if realtime_enabled && dc config --services 2>/dev/null | grep -qx realtime; then
+    if realtime_enabled && dc config --services 2>/dev/null | grep -x realtime >/dev/null; then
         local realtime_state
-        if dc exec -T app php artisan list --raw 2>/dev/null | grep -q '^realtime:check'; then
+        if dc exec -T app php artisan list --raw 2>/dev/null | grep '^realtime:check' >/dev/null; then
             if ! realtime_state="$(dc exec -T app php artisan realtime:check 2>&1)"; then
                 warn "instant updates: ${realtime_state:0:200} (docker compose logs realtime; laravel/reverb 1.8.1 or newer installed?)"
                 return 1

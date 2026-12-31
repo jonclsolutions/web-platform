@@ -522,6 +522,7 @@ organizace a soukromý fork by GitHub smazal spolu s originálem.
 | Actions: `Host key verification failed` | `DEPLOY_KNOWN_HOSTS` nesedí (reinstalace VPS = nový otisk) – krok 5 |
 | `command not allowed for the deploy key` | workflow posílá jiný příkaz – jen `release <tag>`, `rollback`, `status` |
 | `cannot pull …` / `denied` | `IMAGE_PREFIX` v `.env` není přesně `ghcr.io/<owner>/<repo>` malými písmeny; balíček není propojený s repozitářem (Packages → Package settings → Manage Actions access) |
+| `/wp-login.php does not reach the security monitoring` a verze před v2026.12.6 | chyba kontroly, ne aplikace: zkopíruj na server nový `deploy/vps/deploy.sh` (krok výše) a vydej znovu |
 | `error(s) in /srv/app/.env` | oprav vypsané hodnoty, `/srv/app/deploy.sh check` |
 | Vydání spadlo na changelogu / testech / buildu (na server nic nešlo) | oprav, commitni a pushni; tag ještě nikdy nenasazený přesuň na opravený commit: `git tag -d vX && git push origin :refs/tags/vX && git tag -a vX -m "Release vX" && git push origin vX` (sekce changelogu zůstává) |
 | Vydání selhalo a vrátilo se | log v Actions; `cd /srv/app && docker compose logs --tail=200 app`; oprav, nový tag |
