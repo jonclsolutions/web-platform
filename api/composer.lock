@@ -21,16 +21,16 @@
                 "shasum": ""
             },
             "require": {
-                "php": "^8.1",
+                "dasprid/enum": "^1.0.3",
                 "ext-iconv": "*",
-                "dasprid/enum": "^1.0.3"
+                "php": "^8.1"
             },
             "require-dev": {
+                "phly/keep-a-changelog": "^2.12",
                 "phpunit/phpunit": "^10.5.11 || ^11.0.4",
                 "spatie/phpunit-snapshot-assertions": "^5.1.5",
                 "spatie/pixelmatch-php": "^1.2.0",
-                "squizlabs/php_codesniffer": "^3.9",
-                "phly/keep-a-changelog": "^2.12"
+                "squizlabs/php_codesniffer": "^3.9"
             },
             "suggest": {
                 "ext-imagick": "to generate QR code images"
@@ -661,12 +661,12 @@
                     "lib/"
                 ]
             },
-            "notification-url": "https://packagist.org/downloads/",
             "autoload-dev": {
                 "psr-4": {
                     "Dompdf\\Tests\\": "tests/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "LGPL-2.1"
             ],
@@ -707,12 +707,12 @@
                     "FontLib\\": "src/FontLib"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "autoload-dev": {
                 "psr-4": {
                     "FontLib\\Tests\\": "tests/FontLib"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "scripts": {
                 "test": [
                     "phpunit"
@@ -759,12 +759,12 @@
                     "Svg\\": "src/Svg"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "autoload-dev": {
                 "psr-4": {
                     "Svg\\Tests\\": "tests/Svg"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "LGPL-3.0-or-later"
             ],
@@ -1091,22 +1091,22 @@
         },
         {
             "name": "guzzlehttp/guzzle",
-            "version": "7.19.1",
+            "version": "7.19.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/guzzle.git",
-                "reference": "b63861354193ae6b39c8fba17338076742d3d38e"
+                "reference": "aa93127dc199759e92aaba876cea19f9d1631fd7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/b63861354193ae6b39c8fba17338076742d3d38e",
-                "reference": "b63861354193ae6b39c8fba17338076742d3d38e",
+                "url": "https://api.github.com/repos/guzzle/guzzle/zipball/aa93127dc199759e92aaba876cea19f9d1631fd7",
+                "reference": "aa93127dc199759e92aaba876cea19f9d1631fd7",
                 "shasum": ""
             },
             "require": {
                 "ext-json": "*",
-                "guzzlehttp/promises": "^2.6.2",
-                "guzzlehttp/psr7": "^2.13.8",
+                "guzzlehttp/promises": "^2.6.5",
+                "guzzlehttp/psr7": "^2.13.9",
                 "php": "^7.2.5 || ^8.0",
                 "psr/http-client": "^1.0",
                 "symfony/deprecation-contracts": "^2.5 || ^3.0",
@@ -1199,7 +1199,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/guzzle/issues",
-                "source": "https://github.com/guzzle/guzzle/tree/7.19.1"
+                "source": "https://github.com/guzzle/guzzle/tree/7.19.2"
             },
             "funding": [
                 {
@@ -1215,20 +1215,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-17T00:46:39+00:00"
+            "time": "2026-12-26T16:10:38+00:00"
         },
         {
             "name": "guzzlehttp/promises",
-            "version": "2.6.2",
+            "version": "2.6.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/promises.git",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd"
+                "reference": "293a170c8f93052adda4a6b96d56f50e434fa36e"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/promises/zipball/72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
-                "reference": "72e93ed2b1f3d8c09d1460c950bd5726face7ccd",
+                "url": "https://api.github.com/repos/guzzle/promises/zipball/293a170c8f93052adda4a6b96d56f50e434fa36e",
+                "reference": "293a170c8f93052adda4a6b96d56f50e434fa36e",
                 "shasum": ""
             },
             "require": {
@@ -1283,7 +1283,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/promises/issues",
-                "source": "https://github.com/guzzle/promises/tree/2.6.2"
+                "source": "https://github.com/guzzle/promises/tree/2.6.5"
             },
             "funding": [
                 {
@@ -1299,20 +1299,20 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-11-21T03:45:23+00:00"
+            "time": "2026-12-26T16:04:05+00:00"
         },
         {
             "name": "guzzlehttp/psr7",
-            "version": "2.13.8",
+            "version": "2.13.9",
             "source": {
                 "type": "git",
                 "url": "https://github.com/guzzle/psr7.git",
-                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3"
+                "reference": "028e99fa327daac5d032c42c70d2f2c3eee69886"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/guzzle/psr7/zipball/18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
-                "reference": "18359f9bc85cd6827f5dc59fc820499fc2ddd9f3",
+                "url": "https://api.github.com/repos/guzzle/psr7/zipball/028e99fa327daac5d032c42c70d2f2c3eee69886",
+                "reference": "028e99fa327daac5d032c42c70d2f2c3eee69886",
                 "shasum": ""
             },
             "require": {
@@ -1402,7 +1402,7 @@
             ],
             "support": {
                 "issues": "https://github.com/guzzle/psr7/issues",
-                "source": "https://github.com/guzzle/psr7/tree/2.13.8"
+                "source": "https://github.com/guzzle/psr7/tree/2.13.9"
             },
             "funding": [
                 {
@@ -1418,7 +1418,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-12-15T23:17:28+00:00"
+            "time": "2026-12-26T16:05:29+00:00"
         },
         {
             "name": "guzzlehttp/uri-template",
@@ -1508,16 +1508,16 @@
         },
         {
             "name": "laravel/framework",
-            "version": "v12.77.0",
+            "version": "v12.78.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/laravel/framework.git",
-                "reference": "13b943329224ce9908dc72fadf34c1d4f90c07b9"
+                "reference": "ad0d93eb6fcfb2a3236fe6f524ff37b0c496ae82"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/framework/zipball/13b943329224ce9908dc72fadf34c1d4f90c07b9",
-                "reference": "13b943329224ce9908dc72fadf34c1d4f90c07b9",
+                "url": "https://api.github.com/repos/laravel/framework/zipball/ad0d93eb6fcfb2a3236fe6f524ff37b0c496ae82",
+                "reference": "ad0d93eb6fcfb2a3236fe6f524ff37b0c496ae82",
                 "shasum": ""
             },
             "require": {
@@ -1726,7 +1726,7 @@
                 "issues": "https://github.com/laravel/framework/issues",
                 "source": "https://github.com/laravel/framework"
             },
-            "time": "2026-12-10T17:29:40+00:00"
+            "time": "2026-12-22T15:27:42+00:00"
         },
         {
             "name": "laravel/prompts",
@@ -2122,16 +2122,16 @@
         },
         {
             "name": "league/commonmark",
-            "version": "2.10.15",
+            "version": "2.11.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/thephpleague/commonmark.git",
-                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9"
+                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/6834fd5fd833f721fdfe2786b91a06516a47acd9",
-                "reference": "6834fd5fd833f721fdfe2786b91a06516a47acd9",
+                "url": "https://api.github.com/repos/thephpleague/commonmark/zipball/e2a3df68b1ab87afda1929016432f63f9c429809",
+                "reference": "e2a3df68b1ab87afda1929016432f63f9c429809",
                 "shasum": ""
             },
             "require": {
@@ -2168,7 +2168,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-main": "2.11-dev"
+                    "dev-main": "2.12-dev"
                 }
             },
             "autoload": {
@@ -2221,7 +2221,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-18T04:09:16+00:00"
+            "time": "2026-12-25T14:33:09+00:00"
         },
         {
             "name": "league/config",
@@ -2709,12 +2709,12 @@
                     "Masterminds\\": "src"
                 }
             },
-            "notification-url": "https://packagist.org/downloads/",
             "autoload-dev": {
                 "psr-4": {
                     "Masterminds\\HTML5\\Tests\\": "test/HTML5"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -2917,16 +2917,16 @@
         },
         {
             "name": "nesbot/carbon",
-            "version": "3.16.0",
+            "version": "3.17.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/CarbonPHP/carbon.git",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c"
+                "reference": "05dde16e4a413e72ac500454b4890fb5e4c27057"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
-                "reference": "17cc63d03fd9ccef4e72e5c6f9bfe884f3d3467c",
+                "url": "https://api.github.com/repos/CarbonPHP/carbon/zipball/05dde16e4a413e72ac500454b4890fb5e4c27057",
+                "reference": "05dde16e4a413e72ac500454b4890fb5e4c27057",
                 "shasum": ""
             },
             "require": {
@@ -3015,7 +3015,7 @@
                     "type": "opencollective"
                 }
             ],
-            "time": "2026-12-17T21:43:21+00:00"
+            "time": "2026-12-26T11:48:04+00:00"
         },
         {
             "name": "nette/schema",
@@ -3086,16 +3086,16 @@
         },
         {
             "name": "nette/utils",
-            "version": "v4.1.6",
+            "version": "v4.1.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nette/utils.git",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01"
+                "reference": "08d394957db169a7295fcd455f63af200721610d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nette/utils/zipball/6bf24518accf32cf845bca305e0b92078700fd01",
-                "reference": "6bf24518accf32cf845bca305e0b92078700fd01",
+                "url": "https://api.github.com/repos/nette/utils/zipball/08d394957db169a7295fcd455f63af200721610d",
+                "reference": "08d394957db169a7295fcd455f63af200721610d",
                 "shasum": ""
             },
             "require": {
@@ -3145,35 +3145,28 @@
                 {
                     "name": "David Grudl",
                     "homepage": "https://davidgrudl.com"
-                },
-                {
-                    "name": "Nette Community",
-                    "homepage": "https://nette.org/contributors"
                 }
             ],
-            "description": "🛠  Nette Utils: lightweight utilities for string & array manipulation, image handling, safe JSON encoding/decoding, validation, slug or strong password generating etc.",
-            "homepage": "https://nette.org",
+            "description": "🛠 Nette Utils: small, well-tested helpers you would otherwise write yourself. Strings and arrays with UTF-8 in mind, safe JSON, images, validators, the file system and more.",
+            "homepage": "https://doc.nette.org/utils",
             "keywords": [
-                "array",
-                "core",
-                "datetime",
+                "arrays",
+                "filesystem",
+                "helpers",
                 "images",
                 "json",
                 "nette",
-                "paginator",
-                "password",
-                "slugify",
-                "string",
-                "unicode",
+                "slug",
+                "strings",
                 "utf-8",
-                "utility",
+                "utilities",
                 "validation"
             ],
             "support": {
                 "issues": "https://github.com/nette/utils/issues",
-                "source": "https://github.com/nette/utils/tree/v4.1.6"
+                "source": "https://github.com/nette/utils/tree/v4.1.7"
             },
-            "time": "2026-10-20T17:07:56+00:00"
+            "time": "2026-12-26T19:58:23+00:00"
         },
         {
             "name": "nikic/php-parser",
@@ -4782,12 +4775,12 @@
                     "src/RuleSet/RuleContainer.php"
                 ]
             },
-            "notification-url": "https://packagist.org/downloads/",
             "autoload-dev": {
                 "psr-4": {
                     "Sabberworm\\CSS\\Tests\\": "tests/"
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "scripts": {
                 "check": [
                     "@check:static",
@@ -7617,16 +7610,16 @@
         },
         {
             "name": "voku/portable-ascii",
-            "version": "2.1.1",
+            "version": "2.1.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/voku/portable-ascii.git",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f"
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/8e1051fe39379367aecf014f41744ce7539a856f",
-                "reference": "8e1051fe39379367aecf014f41744ce7539a856f",
+                "url": "https://api.github.com/repos/voku/portable-ascii/zipball/50c513ec5ab7a47b81b6fce04a61eba791f37f55",
+                "reference": "50c513ec5ab7a47b81b6fce04a61eba791f37f55",
                 "shasum": ""
             },
             "require": {
@@ -7663,7 +7656,7 @@
             ],
             "support": {
                 "issues": "https://github.com/voku/portable-ascii/issues",
-                "source": "https://github.com/voku/portable-ascii/tree/2.1.1"
+                "source": "https://github.com/voku/portable-ascii/tree/2.1.2"
             },
             "funding": [
                 {
@@ -7687,7 +7680,7 @@
                     "type": "tidelift"
                 }
             ],
-            "time": "2026-04-26T05:33:54+00:00"
+            "time": "2026-12-27T14:30:30+00:00"
         }
     ],
     "packages-dev": [
@@ -8048,16 +8041,16 @@
         },
         {
             "name": "filp/whoops",
-            "version": "2.19.3",
+            "version": "2.19.5",
             "source": {
                 "type": "git",
                 "url": "https://github.com/filp/whoops.git",
-                "reference": "d5480d53f10069dc4620a39f87e38e8945d47322"
+                "reference": "02574d08703aa9999b33dd91e847804fd149167a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/filp/whoops/zipball/d5480d53f10069dc4620a39f87e38e8945d47322",
-                "reference": "d5480d53f10069dc4620a39f87e38e8945d47322",
+                "url": "https://api.github.com/repos/filp/whoops/zipball/02574d08703aa9999b33dd91e847804fd149167a",
+                "reference": "02574d08703aa9999b33dd91e847804fd149167a",
                 "shasum": ""
             },
             "require": {
@@ -8107,7 +8100,7 @@
             ],
             "support": {
                 "issues": "https://github.com/filp/whoops/issues",
-                "source": "https://github.com/filp/whoops/tree/2.19.3"
+                "source": "https://github.com/filp/whoops/tree/2.19.5"
             },
             "funding": [
                 {
@@ -8115,7 +8108,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-09T23:30:17+00:00"
+            "time": "2026-12-14T00:10:13+00:00"
         },
         {
             "name": "hamcrest/hamcrest-php",
@@ -8529,16 +8522,16 @@
         },
         {
             "name": "nunomaduro/collision",
-            "version": "v8.9.6",
+            "version": "v8.10.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/nunomaduro/collision.git",
-                "reference": "68806f9257968f23775bee62970cb90925b79d51"
+                "reference": "53f370ed010d1f6f3efabbc7b071ad4d66815e36"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/nunomaduro/collision/zipball/68806f9257968f23775bee62970cb90925b79d51",
-                "reference": "68806f9257968f23775bee62970cb90925b79d51",
+                "url": "https://api.github.com/repos/nunomaduro/collision/zipball/53f370ed010d1f6f3efabbc7b071ad4d66815e36",
+                "reference": "53f370ed010d1f6f3efabbc7b071ad4d66815e36",
                 "shasum": ""
             },
             "require": {
@@ -8621,7 +8614,7 @@
                     "type": "patreon"
                 }
             ],
-            "time": "2026-11-10T17:06:52+00:00"
+            "time": "2026-12-18T18:38:12+00:00"
         },
         {
             "name": "phar-io/manifest",
